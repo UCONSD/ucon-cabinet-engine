@@ -399,8 +399,18 @@ module UCON
     # c: { scene:, axis: :x/:y, depth:, a0:, a1:, zmax:, pts: [], blocks: [], zones: [], ref: { at:, text: } }
     def mep_elevation(skp, c, zone)
       axis = c[:axis]; depth = c[:depth]
+      # FRAME (2026-11-16, Inessa diagonal wall): c[:frame] = { o: [x, y] mm, u: [ux, uy] unit along the wall } - a wall at any
+      # angle; 'along' = distance from o along u. Without it the wall runs along X or Y as before.
+      fr = c[:frame]
       p3 = lambda do |am, zm|
-        axis == :x ? Geom::Point3d.new(am / 25.4, depth / 25.4, zm / 25.4) : Geom::Point3d.new(depth / 25.4, am / 25.4, zm / 25.4)
+        if fr then Geom::Point3d.new((fr[:o][0] + fr[:u][0] * am) / 25.4, (fr[:o][1] + fr[:u][1] * am) / 25.4, zm / 25.4)
+        else axis == :x ? Geom::Point3d.new(am / 25.4, depth / 25.4, zm / 25.4) : Geom::Point3d.new(depth / 25.4, am / 25.4, zm / 25.4) end
+      end
+      along_xy = ->(x, y) { (x - fr[:o][0]) * fr[:u][0] + (y - fr[:o][1]) * fr[:u][1] }
+      zone_span = lambda do |zn|
+        next [zn['a0'], zn['a1']] if zn['a0'] # a zone may give its own span along the wall
+        next (axis == :x ? [zn['x0'], zn['x1']] : [zn['y0'], zn['y1']]) unless fr
+        [along_xy.(zn['x0'], zn['y0']), along_xy.(zn['x1'], zn['y1'])].minmax
       end
       zx, zy, zw, zh = zone
       # c[:scale] (1791 Powder 2026-11-04): a narrow wall reads better at 1" = 1'-0"; default 1/2"
@@ -431,7 +441,7 @@ module UCON
         text(du[:label].sub(' DOWN TO ', " DOWN\nTO "), [u.x, v.x].max + 0.06, [u.y, v.y].max - 0.24, l, size: 6, font: MONO, c: INK2)
       end
       Array(c[:notes]).each { |txt, am, zm| q = vp.model_to_paper_point(p3.(am, zm)); note_text(txt, q.x, q.y) }
-      am_of = ->(p) { axis == :x ? p['x'] : p['y'] }
+      am_of = ->(p) { fr ? along_xy.(p['x'], p['y']) : (axis == :x ? p['x'] : p['y']) }
       # blocking bands
       c[:blocks].each do |b|
         u = vp.model_to_paper_point(p3.(b['a0'], b['cl'] + b['h'] / 2.0)); v = vp.model_to_paper_point(p3.(b['a1'], b['cl'] - b['h'] / 2.0))
@@ -490,7 +500,7 @@ module UCON
       # four edges dimensioned replaces a dimension per box. A zone may carry 'label' / 'tag' / 'color'; default = plumbing.
       zones = Array(c[:zones])
       zones.each do |zn|
-        za0 = axis == :x ? zn['x0'] : zn['y0']; za1 = axis == :x ? zn['x1'] : zn['y1']
+        za0, za1 = zone_span.(zn)
         u = vp.model_to_paper_point(p3.(za0, zn['z1'])); v = vp.model_to_paper_point(p3.(za1, zn['z0']))
         x = [u.x, v.x].min; y = [u.y, v.y].min
         zc = zn['color'] || [0x1F, 0x5F, 0x9E]
@@ -539,7 +549,7 @@ module UCON
       u = mep_unit(o, vp.model_to_paper_point(p3.(ra + 1000, zb)))
       hf = free.map { |p| q = vp.model_to_paper_point(p3.(am_of.(p), p['z'])); [Geom::Point2d.new(q.x, q.y + MEP_SYM_D / 2), am_of.(p) - ra, p['id']] }
       zones.each do |zn|
-        (axis == :x ? [zn['x0'], zn['x1']] : [zn['y0'], zn['y1']]).each { |za| hf << [vp.model_to_paper_point(p3.(za, zn['z0'])), za - ra, zn['tag'] || 'PZ'] }
+        zone_span.(zn).each { |za| hf << [vp.model_to_paper_point(p3.(za, zn['z0'])), za - ra, zn['tag'] || 'PZ'] }
       end
       # SPLIT BY HEIGHT (Andriy 2026-11-04, 1791 Powder): with c[:top_from] (mm AFF, e.g. the countertop) every free point at
       # or above it is dimensioned on a second ordinate ABOVE the elevation (faucet spout, wall boxes over the top); the

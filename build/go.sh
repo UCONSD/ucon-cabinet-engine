@@ -130,12 +130,19 @@ echo "===== 2. stage, BY NAME ====="
 # 2026-11-11, Mac Mini: 1791 Primary Bath v0.8 (study, +3/4", not released) and v0.9 - back to the KPS height,
 # drains stay (left drain measured by Andriy = right, 23 1/4"), sink drain bodies modelled and centred on the trap.
 # 7 files predicted; the list must print 7.
-git add tools/mep/probes/1791/1791_105_pbath_raise.rb \
-        tools/mep/probes/1791/1791_106_pbath_set_v08.rb \
-        tools/mep/probes/1791/1791_107_pbath_back_to_kps.rb \
-        tools/mep/probes/1791/1791_107b_center_drain.rb \
-        tools/mep/probes/1791/1791_108_pbath_set_v09.rb \
-        tools/mep/projects/1791_pbath_asis.json \
+# 2026-11-11, Mac Mini: commit 602ea3a (7 files above).
+# 2026-11-16, Mac Mini: Inessa (ECDS) MEP SAMPLE set v0.1 - engine: elevation of a wall at any angle (c[:frame], the diagonal
+# cooktop wall); project JSON inessa_kit_asis.json; probes INESSA_80..88 (save-as, scenes, tags, set, wireframe page style).
+# 10 files predicted; the list must print 10.
+git add tools/layout/mep_drawing_set.rb \
+        tools/mep/projects/inessa_kit_asis.json \
+        tools/mep/probes/inessa/INESSA_80_mep_saveas_dump.rb \
+        tools/mep/probes/inessa/INESSA_81_dump.rb \
+        tools/mep/probes/inessa/INESSA_82_mep_scenes.rb \
+        tools/mep/probes/inessa/INESSA_84_scene_tags.rb \
+        tools/mep/probes/inessa/INESSA_85_mep_set_v01.rb \
+        tools/mep/probes/inessa/INESSA_86_wireframe.rb \
+        tools/mep/probes/inessa/INESSA_88_wireframe_style.rb \
         build/go.sh
 
 echo

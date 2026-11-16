@@ -1,0 +1,439 @@
+{
+ "project": "INESSA - Kitchen, 5236 Union Ave, San Jose: MEP / rough-in coordination SAMPLE for ECDS (installed kitchen; photo points + planning defaults)",
+ "model": "INESSA_KIT_MEP (from INESSA_ROOM_ASIS: measured walls + Stosa CON 753912 placed; scenes M Plan / M W1 / M W2 / M D)",
+ "room": "KITCHEN",
+ "frame": "origin = virtual inner corner of W1 (x = 0 face, runs along -y to the open end -3530) and W2 (y = 0 face, along +x to 4159); diagonal from (0, -951.8) to (951.8, 0), along u = (0.707, 0.707) from the W1 end; mm",
+ "refs": {
+  "W1C": {
+   "axis": "y",
+   "at": -951.8,
+   "text": "W1 / diagonal corner"
+  },
+  "W2C": {
+   "axis": "x",
+   "at": 951.8,
+   "text": "W2 / diagonal corner"
+  }
+ },
+ "anchors": [],
+ "placed": [
+  {
+   "id": "E1",
+   "sys": "E",
+   "sym": "DUP",
+   "x": 0,
+   "y": -2129.8,
+   "z": 1250,
+   "ref": "W1C",
+   "lab": "E",
+   "item": "Fridge receptacle - AS-IS",
+   "req": "Existing freestanding fridge: 120 V 15 A dedicated (typical fridge manual). Inside the fridge opening, behind the body - OK. Anywhere in FZ.",
+   "where": "KITCHEN, W1 (fridge wall)",
+   "status": "AS-IS / APPROX",
+   "src": "photo point C"
+  },
+  {
+   "id": "P1",
+   "sys": "P",
+   "sym": "IMB",
+   "x": 0,
+   "y": -2309.8,
+   "z": 250,
+   "ref": "W1C",
+   "lab": "E",
+   "item": "Fridge water (ice maker) box - AS-IS",
+   "req": "Recessed valve box, low, inside the fridge opening - OK. Anywhere in FZ.",
+   "where": "KITCHEN, W1 (fridge wall)",
+   "status": "AS-IS / APPROX",
+   "src": "photo point B"
+  },
+  {
+   "id": "E2",
+   "sys": "E",
+   "sym": "J",
+   "x": 0,
+   "y": -1599.8,
+   "z": 1290,
+   "ref": "W1C",
+   "lab": "E",
+   "item": "J-box with loose cable - AS-IS, in the backsplash",
+   "req": "Between the countertop (930) and wall unit 13 (bottom 1450): 160 below the unit - stays VISIBLE on the backsplash. Purpose unknown. Proposed: move it into base 1 as the LED driver receptacle E8 (driver 2 for unit 13).",
+   "where": "KITCHEN, W1 (fridge wall)",
+   "status": "AS-IS / APPROX",
+   "src": "photo point D",
+   "flag": true
+  },
+  {
+   "id": "G1",
+   "sys": "G",
+   "sym": "G",
+   "x": 0,
+   "y": -1109.8,
+   "z": 580,
+   "ref": "W1C",
+   "lab": "E",
+   "item": "Gas stub + shutoff valve - AS-IS, in the blind corner",
+   "req": "6 1/4\" from the W1 / diagonal corner, 23\" AFF: behind filler 9 and the side of oven niche 10 - closed in after install, NOT ACCESSIBLE. Cooktop is on the diagonal. GC: move the stub + valve into the oven niche (unit 10 has no back), or installer cuts a 6\" x 9\" access panel - see M-001.",
+   "where": "KITCHEN, W1 (fridge wall)",
+   "status": "AS-IS / APPROX",
+   "src": "photo point E",
+   "flag": true
+  },
+  {
+   "id": "E8",
+   "sys": "E",
+   "sym": "DUP",
+   "x": 0,
+   "y": -1600,
+   "z": 300,
+   "ref": "W1C",
+   "lab": "E",
+   "item": "LED driver 2 receptacle in base 1 - PROPOSED",
+   "req": "CON has 2 LED drivers (20 W, 2 m cables): driver 2 for unit 13 sits in base 1. 120 V receptacle, switched with the under-cabinet lights; fed from E2 (E2 capped).",
+   "where": "KITCHEN, W1 (fridge wall)",
+   "status": "PLANNING",
+   "src": "CON 753912: 200AC00080 x2 + 200AC00101"
+  },
+  {
+   "id": "LV3",
+   "sys": "L",
+   "sym": "LV",
+   "x": 0,
+   "y": -1502,
+   "z": 1520,
+   "ref": "W1C",
+   "lab": "E",
+   "item": "LV cable to wall unit 13 LED",
+   "req": "Class 2 cable in the wall from driver 2 (base 1), 24\" spare coiled inside unit 13.",
+   "where": "KITCHEN, W1 (fridge wall)",
+   "status": "PLANNING",
+   "src": "CON: LED Mini Kendo 24 V on 13"
+  },
+  {
+   "id": "E3",
+   "sys": "E",
+   "sym": "DUP",
+   "x": 212.1,
+   "y": -739.7,
+   "z": 330,
+   "lab": "E",
+   "item": "Low receptacle on the diagonal - AS-IS (oven?)",
+   "req": "Oven niche 10 (762, no back) spans 13\" - 43\" from the W1 end of the diagonal; this box is ~1 1/4\" LEFT of the niche, behind filler 9. Oven model unknown: confirm 120 V plug or 240 V hardwired; relocate into zone OZ.",
+   "where": "KITCHEN, diagonal (cooktop)",
+   "status": "AS-IS / APPROX",
+   "src": "photo point N",
+   "flag": true,
+   "along": 300
+  },
+  {
+   "id": "E4",
+   "sys": "E",
+   "sym": "J",
+   "x": 424.3,
+   "y": -527.5,
+   "z": 2300,
+   "lab": "E",
+   "item": "Hood feed - AS-IS cable at the top",
+   "req": "Existing hood under lift-up 20: cable inside the lift-up - OK, installer drills the cabinet for the cord. No duct seen - recirculating hood assumed, verify.",
+   "where": "KITCHEN, diagonal (cooktop)",
+   "status": "AS-IS / APPROX",
+   "src": "photo point M",
+   "along": 600
+  },
+  {
+   "id": "P2",
+   "sys": "P",
+   "sym": "DR",
+   "x": 2590,
+   "y": 0,
+   "z": 550,
+   "ref": "W2C",
+   "lab": "S",
+   "group": "SINK5",
+   "item": "Sink drain 1 1/2\" - PROPOSED",
+   "req": "On the sink / window CL. Arm 20 1/2\" - 22 3/4\" AFF: above the lower drawer of LE90H00 (gola 433), below the bowl (9\" bowl under a 2 cm slab assumed).",
+   "where": "KITCHEN, W2 (sink wall)",
+   "status": "PLANNING",
+   "src": "Stosa LE90H00 drawer split (CON) + 2 cm slab + 9\" bowl - ASSUMED"
+  },
+  {
+   "id": "P3",
+   "sys": "P",
+   "sym": "HW",
+   "x": 2490,
+   "y": 0,
+   "z": 560,
+   "ref": "W2C",
+   "lab": "S",
+   "group": "SINK5",
+   "item": "Sink HW supply - PROPOSED",
+   "req": "Capped stub-out inside the plumbing zone.",
+   "where": "KITCHEN, W2 (sink wall)",
+   "status": "PLANNING",
+   "src": "UCON default"
+  },
+  {
+   "id": "P4",
+   "sys": "P",
+   "sym": "CW",
+   "x": 2690,
+   "y": 0,
+   "z": 560,
+   "ref": "W2C",
+   "lab": "S",
+   "group": "SINK5",
+   "item": "Sink CW supply - PROPOSED",
+   "req": "Capped stub-out inside the plumbing zone; DW supply tees here.",
+   "where": "KITCHEN, W2 (sink wall)",
+   "status": "PLANNING",
+   "src": "UCON default"
+  },
+  {
+   "id": "E5",
+   "sys": "E",
+   "sym": "DUP",
+   "x": 2950,
+   "y": 0,
+   "z": 300,
+   "ref": "W2C",
+   "lab": "S",
+   "item": "Dishwasher receptacle - PROPOSED",
+   "req": "120 V 15/20 A dedicated, GFCI, in the sink base next to the DW niche; cord through a hole max 1 1/2\" in the side panel.",
+   "where": "KITCHEN, W2 (sink wall)",
+   "status": "PLANNING",
+   "src": "typical DW manual; skill rule: DW outlet in the adjacent sink base"
+  },
+  {
+   "id": "E6",
+   "sys": "E",
+   "sym": "SPLIT",
+   "x": 2800,
+   "y": 0,
+   "z": 300,
+   "ref": "W2C",
+   "lab": "S",
+   "item": "Disposal receptacle (if a disposal is chosen) - PROPOSED",
+   "req": "Split-wired, switched half for the disposal. Delete if no disposal.",
+   "where": "KITCHEN, W2 (sink wall)",
+   "status": "PLANNING",
+   "src": "UCON default"
+  },
+  {
+   "id": "E7",
+   "sys": "E",
+   "sym": "DUP",
+   "x": 2380,
+   "y": 0,
+   "z": 300,
+   "ref": "W2C",
+   "lab": "S",
+   "item": "LED driver 1 receptacle - PROPOSED",
+   "req": "120 V, switched with the under-cabinet lights. Driver 1 (20 W) feeds units 16 + 17. ECDS A.02: drivers in unit 5.",
+   "where": "KITCHEN, W2 (sink wall)",
+   "status": "PLANNING",
+   "src": "ECDS A.02; CON 200AC00080"
+  },
+  {
+   "id": "LV1",
+   "sys": "L",
+   "sym": "LV",
+   "x": 1487,
+   "y": 0,
+   "z": 1520,
+   "ref": "W2C",
+   "lab": "S",
+   "item": "LV cable to wall unit 16 LED",
+   "req": "Class 2 cable in the wall from driver 1 (unit 5), under the window sill; 24\" spare coiled inside unit 16.",
+   "where": "KITCHEN, W2 (sink wall)",
+   "status": "PLANNING",
+   "src": "CON: LED Mini Kendo on 16"
+  },
+  {
+   "id": "LV2",
+   "sys": "L",
+   "sym": "LV",
+   "x": 3702,
+   "y": 0,
+   "z": 1520,
+   "ref": "W2C",
+   "lab": "S",
+   "item": "LV cable to wall unit 17 LED",
+   "req": "Class 2 cable in the wall from driver 1 (unit 5); 24\" spare coiled inside unit 17.",
+   "where": "KITCHEN, W2 (sink wall)",
+   "status": "PLANNING",
+   "src": "CON: LED Mini Kendo on 17"
+  }
+ ],
+ "ceiling_mm": 2717,
+ "electrical_zones": [
+  {
+   "id": "FZ",
+   "label": "FRIDGE ZONE FZ",
+   "tag": "FZ",
+   "color": [
+    31,
+    95,
+    158
+   ],
+   "x0": 0,
+   "x1": 0,
+   "y0": -2716,
+   "y1": -1911,
+   "z0": 150,
+   "z1": 1500,
+   "ids": [
+    "E1",
+    "P1"
+   ],
+   "why": "fridge opening 1861..2766 minus 50 each side"
+  },
+  {
+   "id": "EZ1",
+   "label": "ELECTRICAL ZONE EZ1",
+   "tag": "EZ1",
+   "color": [
+    178,
+    74,
+    26
+   ],
+   "x0": 2190,
+   "x1": 2990,
+   "y0": 0,
+   "y1": 0,
+   "z0": 150,
+   "z1": 400,
+   "ids": [
+    "E5",
+    "E6",
+    "E7"
+   ],
+   "why": "sink base 5 back, 2\" from the sides, below the lower drawer top"
+  },
+  {
+   "id": "OZ",
+   "label": "OVEN / COOKTOP ZONE OZ (TYPICAL)",
+   "tag": "OZ",
+   "color": [
+    184,
+    138,
+    0
+   ],
+   "a0": 380,
+   "a1": 1040,
+   "x0": 268.7,
+   "y0": -683.1,
+   "x1": 735.4,
+   "y1": -216.4,
+   "z0": 100,
+   "z1": 600,
+   "ids": [],
+   "why": "inside oven niche 10, 2\" from its sides; supplies per the oven / cooktop manuals"
+  }
+ ],
+ "blocking": [
+  {
+   "id": "B1",
+   "sys": "B",
+   "wall": "W1",
+   "a0": -3466,
+   "a1": -1000,
+   "cl": 2360,
+   "h": 140,
+   "ext": 0,
+   "item": "2x6 blocking, CL 2360 AFF (top of tall 8, lift-up 12, wall 13, filler 14 at 2410)",
+   "status": "DECISION",
+   "src": "Stosa wall units 340 deep: top row only, on the hanging rail axis 50 below the top"
+  },
+  {
+   "id": "B2",
+   "sys": "B",
+   "wall": "W2",
+   "a0": 1002,
+   "a1": 1837,
+   "cl": 2360,
+   "h": 140,
+   "ext": 0,
+   "item": "2x6 blocking, CL 2360 AFF (top of filler 15 + wall 16 at 2410)",
+   "status": "DECISION",
+   "src": "as B1"
+  },
+  {
+   "id": "B3",
+   "sys": "B",
+   "wall": "W2",
+   "a0": 3352,
+   "a1": 4159,
+   "cl": 2360,
+   "h": 140,
+   "ext": 0,
+   "item": "2x6 blocking, CL 2360 AFF (top of wall 17 + filler 18 at 2410)",
+   "status": "DECISION",
+   "src": "as B1"
+  },
+  {
+   "id": "B4",
+   "sys": "B",
+   "wall": "D",
+   "a0": 66,
+   "a1": 1280,
+   "cl": 2360,
+   "h": 140,
+   "ext": 0,
+   "item": "2x6 / 2x backing in the soffit face, CL 2360 AFF (top of fillers 19 / 21 + lift-up 20 at 2410)",
+   "status": "DECISION",
+   "src": "as B1; soffit framing by GC"
+  }
+ ],
+ "led": {
+  "route_w2": [
+   [
+    2380,
+    300
+   ],
+   [
+    2380,
+    860
+   ],
+   [
+    1487,
+    860
+   ],
+   [
+    1487,
+    1520
+   ]
+  ],
+  "route_w2b": [
+   [
+    2380,
+    860
+   ],
+   [
+    3702,
+    860
+   ],
+   [
+    3702,
+    1520
+   ]
+  ],
+  "route_w1": [
+   [
+    -1600,
+    300
+   ],
+   [
+    -1600,
+    860
+   ],
+   [
+    -1502,
+    860
+   ],
+   [
+    -1502,
+    1520
+   ]
+  ]
+ }
+}
