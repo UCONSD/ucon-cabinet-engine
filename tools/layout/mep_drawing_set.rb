@@ -15,6 +15,24 @@ module UCON
     MEP_LAB_STEP = 0.24
     MEP_DIRS = { 'N' => [0, 1], 'S' => [0, -1], 'E' => [1, 0], 'W' => [-1, 0] }.freeze
 
+    # COLOUR BY TRADE (Andriy 2026-11-16, Inessa v0.2): a set may switch on @mep_colors - symbol, ID and type line in the
+    # trade colour; dimensions and cabinet lines stay black; RED stays for conflicts only.
+    MEP_TRADE_C = { 'E' => [0xD9, 0x6C, 0x00], 'L' => [0x6A, 0x3D, 0x9A], 'P' => [0x1F, 0x5F, 0x9E], 'W' => [0x1F, 0x5F, 0x9E],
+                    'G' => [0x9A, 0x74, 0x00], 'M' => [0x2E, 0x7D, 0x32], 'B' => [0x6E, 0x6E, 0x6A] }.freeze
+    MEP_TRADE_WHO = [['E', 'ELECTRICIAN'], ['L', 'LOW VOLTAGE'], ['P', 'PLUMBER'], ['G', 'GAS'], ['M', 'HVAC / DUCT'], ['B', 'GC FRAMING']].freeze
+
+    def mep_c(p)
+      return INK unless @mep_colors
+      MEP_TRADE_C[p.is_a?(Hash) ? p['sys'] : p] || INK
+    end
+
+    def mep_circle(x, y, d, layer, sw, c)
+      e = Layout::Ellipse.new(Geom::Bounds2d.new(x - d / 2, y - d / 2, d, d))
+      st = Layout::Style.new; st.stroked = true; st.stroke_width = sw; st.stroke_color = color(c); st.solid_filled = false
+      e.style = st
+      add(e, layer)
+    end
+
     def mep_layer
       @l_mep = nil if @l_mep && @l_mep.document != @doc rescue nil
       @l_mep ||= @doc.layers.add('MEP', false)
@@ -60,44 +78,44 @@ module UCON
     # parallel lines; GFCI = duplex + "GFCI"; 240 V receptacle = circle with three lines; split-wired (half switched)
     # = duplex with half the circle filled; junction box / hardwired = circle with "J"; gas valve = bow-tie; plumbing
     # stub = square; duct = circle to scale (plan). dir: paper unit vector from the wall into the room.
-    def mep_symbol(sys, x, y, sym: nil, dir: [0, 1])
+    def mep_symbol(sys, x, y, sym: nil, dir: [0, 1], c: INK)
       d = MEP_SYM_D; l = mep_layer; r = d / 2
       px, py = -dir[1], dir[0] # along the wall
       lines = lambda do |n|
         offs = n == 2 ? [-0.022, 0.022] : [-0.032, 0, 0.032]
         offs.each do |o|
           ax = x + px * o; ay = y + py * o
-          line(ax - dir[0] * r * 1.45, ay - dir[1] * r * 1.45, ax + dir[0] * r * 1.45, ay + dir[1] * r * 1.45, l, w: 0.5)
+          line(ax - dir[0] * r * 1.45, ay - dir[1] * r * 1.45, ax + dir[0] * r * 1.45, ay + dir[1] * r * 1.45, l, w: 0.5, c: c)
         end
       end
       case sym
       when 'DUP', 'GFCI'
-        circle(x, y, d, l, sw: 0.6); lines.(2)
+        mep_circle(x, y, d, l, 0.6, c); lines.(2)
       when 'SPLIT'
-        circle(x, y, d, l, sw: 0.6); lines.(2)
+        mep_circle(x, y, d, l, 0.6, c); lines.(2)
         e = Layout::Ellipse.new(Geom::Bounds2d.new(x - r * 0.55, y - r * 0.55, r * 1.1, r * 1.1))
-        st = Layout::Style.new; st.solid_filled = true; st.fill_color = color(INK); st.stroked = false; e.style = st; add(e, l)
+        st = Layout::Style.new; st.solid_filled = true; st.fill_color = color(c); st.stroked = false; e.style = st; add(e, l)
       when 'R240'
-        circle(x, y, d, l, sw: 0.6); lines.(3)
+        mep_circle(x, y, d, l, 0.6, c); lines.(3)
       when 'J', 'J240', 'LED'
-        circle(x, y, d, l, sw: 0.6)
-        text('J', x, y - 0.052, l, size: 6, font: MONO, align: :center)
+        mep_circle(x, y, d, l, 0.6, c)
+        text('J', x, y - 0.052, l, size: 6, font: MONO, c: c, align: :center)
       when 'S'
         # wall switch: the letter S (US plan practice)
-        text('S', x, y - 0.075, l, size: 9, font: MONO, c: INK, bold: true, align: :center)
+        text('S', x, y - 0.075, l, size: 9, font: MONO, c: c, bold: true, align: :center)
       when 'LV'
         # low-voltage cable outlet: small circle with LV
-        circle(x, y, d, l, sw: 0.5)
-        text('LV', x, y - 0.04, l, size: 4.2, font: MONO, align: :center)
+        mep_circle(x, y, d, l, 0.5, c)
+        text('LV', x, y - 0.04, l, size: 4.2, font: MONO, c: c, align: :center)
       when 'G'
         a = d * 0.6
-        line(x - a, y - a / 2, x + a, y + a / 2, l, w: 0.6); line(x + a, y + a / 2, x + a, y - a / 2, l, w: 0.6)
-        line(x + a, y - a / 2, x - a, y + a / 2, l, w: 0.6); line(x - a, y + a / 2, x - a, y - a / 2, l, w: 0.6)
+        line(x - a, y - a / 2, x + a, y + a / 2, l, w: 0.6, c: c); line(x + a, y + a / 2, x + a, y - a / 2, l, w: 0.6, c: c)
+        line(x + a, y - a / 2, x - a, y + a / 2, l, w: 0.6, c: c); line(x - a, y + a / 2, x - a, y - a / 2, l, w: 0.6, c: c)
       when 'DUCT'
-        rect(x - r, y - r, d, d, l, stroke: INK, sw: 0.75)
-        line(x - r, y - r, x + r, y + r, l, w: 0.5); line(x - r, y + r, x + r, y - r, l, w: 0.5)
+        rect(x - r, y - r, d, d, l, stroke: c, sw: 0.75)
+        line(x - r, y - r, x + r, y + r, l, w: 0.5, c: c); line(x - r, y + r, x + r, y - r, l, w: 0.5, c: c)
       else
-        rect(x - r, y - r, d, d, l, stroke: INK, sw: 0.75, fill: [255, 255, 255])
+        rect(x - r, y - r, d, d, l, stroke: c, sw: 0.75, fill: [255, 255, 255])
       end
     end
 
@@ -121,7 +139,7 @@ module UCON
           line(q.x - rr * 0.7, q.y - rr * 0.7, q.x + rr * 0.7, q.y + rr * 0.7, mep_layer, w: 0.4)
           line(q.x - rr * 0.7, q.y + rr * 0.7, q.x + rr * 0.7, q.y - rr * 0.7, mep_layer, w: 0.4)
         else
-          mep_symbol(p['sys'], q.x, q.y, sym: p['sym'], dir: dir)
+          mep_symbol(p['sys'], q.x, q.y, sym: p['sym'], dir: dir, c: mep_c(p))
         end
         off = MEP_LAB_OFF
         lx = ly = nil
@@ -132,7 +150,7 @@ module UCON
         end
         placed << [lx, ly]
         line(q.x + dir[0] * MEP_SYM_D / 2, q.y + dir[1] * MEP_SYM_D / 2, lx - dir[0] * 0.06, ly - dir[1] * 0.06, mep_layer, w: 0.35, c: INK2) if off > MEP_LAB_OFF
-        text(p['id'], lx, ly - 0.09, mep_layer, size: 7, font: MONO, c: INK, align: :center)
+        text(p['id'], lx, ly - 0.09, mep_layer, size: 7, font: MONO, c: mep_c(p), align: :center)
         text(p['short'].to_s, lx, ly + 0.03, mep_layer, size: 5.5, font: MONO, c: INK2, align: :center) unless p['short'].to_s.empty?
       end
       placed.size
@@ -521,10 +539,10 @@ module UCON
       ez_ids = zones.select { |zn| zn['tag'] }.flat_map { |zn| zn['ids'] } # electrical zones (Andriy 2026-11-08)
       pts.each do |p|
         q = vp.model_to_paper_point(p3.(am_of.(p), p['z']))
-        mep_symbol(p['sys'], q.x, q.y, sym: p['sym'], dir: [0, -1])
+        mep_symbol(p['sys'], q.x, q.y, sym: p['sym'], dir: [0, -1], c: mep_c(p))
         # a box inside an electrical zone: the symbol and its ID beside it - no leader, no type line, no dimension
         if ez_ids.include?(p['id'])
-          text(p['id'], q.x + MEP_SYM_D / 2 + 0.03, q.y - 0.05, l, size: 5.5, font: MONO, c: INK2)
+          text(p['id'], q.x + MEP_SYM_D / 2 + 0.03, q.y - 0.05, l, size: 5.5, font: MONO, c: mep_c(p))
           next
         end
         off = 0.27; lx = q.x; ly = nil
@@ -535,7 +553,7 @@ module UCON
         end
         placed << [lx, ly]
         line(q.x, q.y - MEP_SYM_D / 2, lx, ly + 0.17, l, w: 0.35, c: INK2) if off > 0.27
-        text(p['id'], lx, ly - 0.06, l, size: 6.5, font: MONO, c: INK, align: :center)
+        text(p['id'], lx, ly - 0.06, l, size: 6.5, font: MONO, c: mep_c(p), align: :center)
         text(p['short'].to_s, lx, ly + 0.05, l, size: 5.5, font: MONO, c: INK2, align: :center) unless p['short'].to_s.empty?
       end
       # dimensions, ordinate (variant A, Andriy 2026-10-15): plumbing inside a zone is dimensioned by the zone,
@@ -583,6 +601,8 @@ module UCON
       vf = free.reject { |p| p['sys'] == 'M' }.map { |p| [vp.model_to_paper_point(p3.(right_end, p['z'])), p['z'], p['id']] }
       zones.each { |zn| [zn['z0'], zn['z1']].each { |zz| vf << [vp.model_to_paper_point(p3.(right_end, zz)), zz, zn['tag'] || 'PZ'] } }
       c[:blocks].each { |b| vf << [vp.model_to_paper_point(p3.(right_end, b['cl'])), b['cl'], "#{b['id']} CL"] }
+      # levels (2026-11-16, Inessa): [[z, tag]] - soffit bottom, required top of the wall units, ceiling
+      Array(c[:levels]).each { |zz, tg| vf << [vp.model_to_paper_point(p3.(right_end, zz)), zz, tg] }
       Array(c[:bars]).each { |br| zc = (br[:z0] + br[:z1]) / 2.0; vf << [vp.model_to_paper_point(p3.(right_end, zc)), zc, "#{br[:id]} CL"] }
       nv = mep_ordinate(Geom::Point2d.new(re.x + ROW, re.y), uv, [1.0, 0.0], vf, zero: [re, 'FIN. FLOOR'])
       @log << "#{c[:scene]}: #{pts.size} points, #{zones.size} zones, #{c[:blocks].size} blocking; ordinate along #{nh}, heights #{nv}#{@ord_rot_fail ? ' / ' + @ord_rot_fail : ''}"
@@ -669,8 +689,19 @@ module UCON
         text(txt, x + 0.5, yy - 0.07, @l_sheet, size: 8)
         yy += 0.27
       end
+      if @mep_colors
+        label('COLOUR = TRADE', x, yy, @l_sheet)
+        yy += 0.22
+        MEP_TRADE_WHO.each_with_index do |(k, who), i|
+          cx = x + (i % 3) * (w / 3.0); cy = yy + (i / 3) * 0.2
+          rect(cx, cy, 0.22, 0.1, @l_sheet, fill: MEP_TRADE_C[k], stroke: MEP_TRADE_C[k])
+          text("#{k}  #{who}", cx + 0.3, cy - 0.02, @l_sheet, size: 7, font: MONO, c: MEP_TRADE_C[k])
+        end
+        text('RED = conflict / to confirm', x, yy + 0.42, @l_sheet, size: 7, font: MONO, c: RED)
+        yy += 0.66
+      end
       text("Heights to the CENTRE of the box / stub above finished floor (AFF), #{@mep_in ? 'inches' : 'mm'}.", x, yy, @l_sheet, size: 7.5, c: INK2)
-      text('Status: SOURCE = manufacturer document; PLANNING = our default, to verify; DECISION = owner / designer decision.', x, yy + 0.18, @l_sheet, size: 7.5, c: INK2)
+      text(@mep_colors ? 'Status: REQUIRED = derived from the ordered cabinets; TYPICAL = generic appliance (none specified) - verify with its manual.' : 'Status: SOURCE = manufacturer document; PLANNING = our default, to verify; DECISION = owner / designer decision.', x, yy + 0.18, @l_sheet, size: 7.5, c: INK2)
       yy + 0.4
     end
 
