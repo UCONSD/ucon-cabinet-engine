@@ -60,7 +60,10 @@ module UCON
           'openings' => a['installations'], 'services' => a['services'],
           'ada' => a['ada_variant'], 'notes' => a['notes'],
           'pairs' => a['companions'] && a['companions']['pairs_with'],
-          'msrp' => A.price(a['model']), 'setback' => A.setback_for(a['model']) }
+          'msrp' => A.price(a['model']), 'setback' => A.setback_for(a['model']),
+          # A2: which bodies exist, and whether the spec sheet is on file
+          'vendor3d' => A.vendor_body?(a['model']),
+          'spec' => ((a['documents'] || {})['spec_sheet'] || {})['file'] ? true : false }
       end
       JSON.generate('sets' => sets, 'list' => list, 'brands' => A.brand_menu,
                     'problems' => A.load_problems, 'brand' => A.opening_brand(brand),
@@ -193,7 +196,12 @@ module UCON
                  ${P.rules.void.material} material.${r.setback?` Set back ${r.setback} from the cabinet front.`:''}</div>`:'')}
             ${r.pairs?`<div class="void"><b>Pairs only with a cooktop.</b> ${esc(r.pairs.rule)}.
               Never with: ${r.pairs.never_types.map(esc).join(', ')}.</div>`:''}
-            <div class="sec"><h3>Services</h3>${utils}</div>
+<div class="sec"><h3>Body</h3><div class="acts">
+  <button onclick="sketchup.bodymode('planning|'+'${r.model}')">Planning</button>
+  <button class="${r.vendor3d?'pri':''}" onclick="sketchup.bodymode('vendor|'+'${r.model}')">Manufacturer 3D</button>
+  <button onclick="sketchup.specsheet('${r.model}')">Spec sheet</button></div>
+  <div class="note" id="bodymsg">${r.vendor3d?'':'No manufacturer 3D for this model - its bodies stay planning boxes. '}${r.spec?'':'No spec sheet on file.'}</div></div>
+<div class="sec"><h3>Services</h3>${utils}</div>
             ${r.notes&&r.notes.length?`<div class="sec"><h3>Notes</h3>${r.notes.map(n=>`<div class="note">&bull; ${esc(n)}</div>`).join('')}</div>`:''}
             <div class="src">${inst?esc(inst.replace(/_/g,' ')):'no opening'}<br>${o?esc(o.source):''}</div>
             <div class="acts">
@@ -207,7 +215,22 @@ module UCON
       HTML
     end
 
-    def show
+# A2: the spec sheet from sources/, or why not - in words for the panel.
+def open_spec_sheet(model_no)
+  path, why = A.spec_sheet_path(model_no, A::REPO_ROOT)
+  return { 'ok' => false, 'message' => why } unless path
+
+  UI.openURL("file://#{path}")
+  { 'ok' => true, 'message' => "opened #{File.basename(path)}" }
+end
+
+def panel_say(text)
+  return unless @dlg
+
+  @dlg.execute_script("(function(){var e=document.getElementById('bodymsg');if(e)e.textContent=#{JSON.generate(text.to_s)};})()")
+end
+
+def show
       @dlg&.close
       @dlg = UI::HtmlDialog.new(
         dialog_title: 'UCON · Appliances', preferences_key: 'ucon_appliances',
@@ -225,7 +248,15 @@ module UCON
         place_set(k, front_system: fs, section_top_mm: top.to_i)
         nil
       end
-      @dlg.add_action_callback('clear') { |_c| clear; nil }
+@dlg.add_action_callback('clear') { |_c| clear; nil }
+# A2: answers go to the panel's own line, never to a dialog.
+@dlg.add_action_callback('specsheet') { |_c, m| panel_say(open_spec_sheet(m)['message']); nil }
+@dlg.add_action_callback('bodymode') do |_c, arg|
+  mode, m = arg.to_s.split('|')
+  r = A.set_body_mode(mode, m)
+  panel_say(r['ok'] ? "#{r['changed']} #{m} bodies now #{mode}. #{r['findings'].uniq.join(' ')}" : r['findings'].join(' '))
+  nil
+end
       @dlg.add_action_callback('brand') { |_c, key| remember_brand(key); nil }
       @dlg.show
     end

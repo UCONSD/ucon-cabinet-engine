@@ -119,5 +119,13 @@
   "void": "red",
   "utilities": "by service",
   "meaning": "red marks what still needs a decision"
+ },
+ "body_seating": {
+  "min_carcass_depth_mm": 610,
+  "backsplash_mm": 20,
+  "adhesive_mm": 5,
+  "wall_gap_default_mm": 0,
+  "source": "Andriy 2026-11-28, spec A2 decisions 4 and 5: a rangetop backs onto the backsplash (wall + 20 + 5, both parameters); 610 by the carcass is the minimum for American appliances",
+  "note": "wall_gap_default_mm is not a decision: with no wall stated the wall is taken at the carcass back and the body says so"
  }
 }

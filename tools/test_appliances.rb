@@ -909,33 +909,35 @@ check('every number in a body names a page - envelope, anchor and every part') d
   THERMADOR.all? do |m|
     b = A.body(m)
     b['envelope']['source'].to_s.match?(/p\.\d+/) && b['anchor']['source'].to_s.strip != '' &&
-      (b['parts'] || []).all? { |p| p['source'].to_s.match?(/p\.\d+/) }
+      (b['planning']['parts'] || []).all? { |p| p['source'].to_s.match?(/p\.\d+/) }
   end
 end
 
-check('a vendor SKP is used exactly where the CAD folder holds one: MEDMC301WS, CIT36YWBB, VTI1FZ') do
-  vendor = THERMADOR.select { |m| A.body(m)['source'] == 'vendor_skp' }.sort
-  vendor == %w[CIT36YWBB MEDMC301WS VTI1FZ] &&
-    vendor.all? { |m| A.body(m)['file'].start_with?('sources/appliances/thermador/cad/') && A.body(m)['file'].end_with?('.skp') }
+# A2, 2026-11-28: three more SKPs arrived from thermador.com (PCG366W, DWHD660EPR,
+# VCIN36GWS); the columns and the coffee machine come as DWG / RFA only.
+check('a vendor SKP is used exactly where the CAD folder holds one: six models since A2') do
+  vendor = THERMADOR.select { |m| A.vendor_body?(m) }.sort
+  vendor == %w[CIT36YWBB DWHD660EPR MEDMC301WS PCG366W VCIN36GWS VTI1FZ] &&
+    vendor.all? { |m| A.body(m)['vendor']['file'].start_with?('sources/appliances/thermador/cad/') && A.body(m)['vendor']['file'].end_with?('.skp') }
 end
 
 check('on a machine that has the CAD folder, every vendor file named is there') do
   cad = File.expand_path('../sources/appliances/thermador/cad', __dir__)
   next true unless File.directory?(cad) # sources/ is not in git; the other machine may not have it
 
-  THERMADOR.select { |m| A.body(m)['source'] == 'vendor_skp' }
-           .all? { |m| File.file?(File.expand_path("../#{A.body(m)['file']}", __dir__)) }
+  THERMADOR.select { |m| A.vendor_body?(m) }
+           .all? { |m| File.file?(File.expand_path("../#{A.body(m)['vendor']['file']}", __dir__)) }
 end
 
 check('a parametric body is built from the four appliance materials and nothing else') do
-  THERMADOR.flat_map { |m| A.body(m)['parts'] || [] }.all? { |p| A::BODY_MATERIALS.include?(p['material']) } &&
+  THERMADOR.flat_map { |m| A.body(m)['planning']['parts'] || [] }.all? { |p| A::BODY_MATERIALS.include?(p['material']) } &&
     A::BODY_MATERIALS == %w[APPLIANCE_STEEL APPLIANCE_GLASS_BLACK APPLIANCE_PANEL APPLIANCE_DARK]
 end
 
-check('a vendor body remaps to appliance materials and never keeps a TradeCAD texture') do
+check('a vendor body CAN remap to appliance materials (the GLB path) - the remap is named, not the default') do
   src = File.read(BODIES_RB)
-  THERMADOR.select { |m| A.body(m)['source'] == 'vendor_skp' }
-           .all? { |m| (A.body(m)['materials'] || {}).values.all? { |v| A::BODY_MATERIALS.include?(v) } } &&
+  THERMADOR.select { |m| A.vendor_body?(m) }
+           .all? { |m| (A.body(m)['vendor']['materials'] || {}).values.all? { |v| A::BODY_MATERIALS.include?(v) } } &&
     src.include?('remap_vendor!') && src.include?('su.materials.remove')
 end
 
@@ -1011,7 +1013,7 @@ check('the trim frame is drawn only for the trim-kit installation') do
 end
 
 check('an arithmetic number in a body says it is derived, and from what') do
-  top = A.body('PCG366W')['parts'].find { |p| p['name'] == 'top' }
+  top = A.body('PCG366W')['planning']['parts'].find { |p| p['name'] == 'top' }
   top['source'].include?('DERIVED') && A.body('CIT36YWBB')['anchor']['derived'].to_s.include?('46.5')
 end
 
@@ -1043,13 +1045,13 @@ check('swap_body refuses a model that does not fit and does not touch the model'
     $LOAD_PATH.delete(dir)
   end
   old_body = Object.new
-  def old_body.get_attribute(*_); 'T24IR905SP'; end
+  def old_body.get_attribute(_d, k); k == 'MODEL' ? 'T24IR905SP' : nil; end
   def old_body.erased; @erased; end
   def old_body.erase!; @erased = true; end
-  A.define_singleton_method(:measure_host) do |_h, **_|
+  A.define_singleton_method(:measure_host) do |_h, *_|
     { 'kind' => 'niche', 'pid' => 7, 'name' => 'Appliance niche 610', 'findings' => [], 'fit_host' => COL_NICHE }
   end
-  A.define_singleton_method(:body_on) { |_su, _pid| old_body }
+  A.define_singleton_method(:body_on) { |*_| old_body }
   r = A.swap_body(:host, 'T36IT100NP')
   ok = r['ok'] == false && r['changed'] == false && r['body'].equal?(old_body) && old_body.erased.nil? &&
        Sketchup.active_model.ops.empty? && r['mismatches'].any? { |m| m['axis'] == 'width' && m['source'].include?('p.150') }
@@ -1076,6 +1078,198 @@ check('one body per niche: put_body refuses a host that already holds one') do
   put = src[/def put_body.*?\n    def swap_body/m].to_s
   put.include?('body_on(su,') && put.include?('one body per niche') &&
     put.index('body_on(su,') < put.index('start_operation')
+end
+
+# ------------------------------------- A2, 2026-11-28: two bodies, documents, hosts
+#
+# claude/spec-2026-11-28-appliances-a2-vendor-bodies-specs.md. Andriy's five
+# decisions are requirements: planning box AND manufacturer 3D per model, files
+# only from the manufacturer, the spec sheet travels with the model, a rangetop
+# backs onto the backsplash (wall + 20 + 5), 610 by the carcass is the minimum.
+
+REPO = File.expand_path('..', __dir__)
+
+check('A2: every model has a planning box, and a vendor body or the reason it has none') do
+  THERMADOR.all? do |m|
+    b = A.body(m)
+    b['planning'] && b['planning']['source'] == 'parametric' && !b['planning']['parts'].to_a.empty? &&
+      (b['vendor'] ? b['vendor']['source'] == 'vendor_skp' : b['vendor_absent'].to_s.include?(' '))
+  end
+end
+
+check('A2: no SKP for the columns and the coffee machine - the reason names DWG / RFA') do
+  %w[T24IR905SP T24IF905SP T24IW905SP TCM24PS].all? { |m| A.body(m)['vendor'].nil? && A.body(m)['vendor_absent'].include?('DWG / RFA') }
+end
+
+check('A2: the default is the manufacturer 3D where it exists, the planning box with a line where not') do
+  m1, w1 = A.body_mode_for('PCG366W')
+  m2, w2 = A.body_mode_for('T24IR905SP')
+  m3, w3 = A.body_mode_for('T24IR905SP', :vendor)
+  m4, = A.body_mode_for('PCG366W', :planning)
+  m5, w5 = A.body_mode_for('PCG366W', :glb)
+  m1 == 'vendor' && w1.nil? && m2 == 'planning' && w2.include?('DWG / RFA') && m3 == 'planning' &&
+    w3.include?('asked for') && m4 == 'planning' && m5.nil? && w5.include?('planning, vendor')
+end
+
+check('A2: a variant\'s own anchor lies over the shared one - CIT36YWBB\'s vendor origin is the worktop plane') do
+  A.body_anchor('CIT36YWBB', nil, mode: 'vendor')['z_from'] == 'skp_origin' &&
+    A.body_anchor('CIT36YWBB', nil, mode: 'planning')['z_from'].nil? &&
+    A.body_anchor('CIT36YWBB', nil, mode: 'planning')['z_at_body_mm'] == 79
+end
+
+check('A2: every model has documents with a spec_sheet entry, and every named file is under sources/') do
+  THERMADOR.all? { |m| A.documents(m) && A.documents(m)['spec_sheet'] && A.document_problems(m).empty? }
+end
+
+check('A2: the eight models of the spec have their spec sheet named, with the BSH number its file starts with') do
+  %w[PCG366W DWHD660EPR VCIN36GWS MEDMC301WS TCM24PS T24IW905SP T24IR905SP T24IF905SP].all? do |m|
+    s = A.documents(m)['spec_sheet']
+    s['file'].to_s.start_with?('sources/appliances/thermador/specs/') && File.basename(s['file']).start_with?(s['doc_no'])
+  end
+end
+
+check('A2: on a machine with sources/, every document file named in the catalogue is on disk') do
+  if File.directory?(File.join(REPO, 'sources/appliances/thermador'))
+    THERMADOR.all? { |m| A.document_problems(m, root: REPO).empty? }
+  else
+    puts '  (sources/appliances/thermador is not on this machine - document files NOT checked)'
+    true
+  end
+end
+
+check('A2: a missing spec sheet is words, never a crash and never a dialog') do
+  p1, w1 = A.spec_sheet_path('CIT36YWBB', REPO)
+  p2, w2 = A.spec_sheet_path('PCG366W', '/nowhere')
+  p1.nil? && w1.include?('not downloaded') && p2.nil? && w2.include?('not on this machine')
+end
+
+# The base unit of probe 1020 (BL2150): the SYM_* door swing reaches y -541,
+# the cabinet does not.
+BASE_PARTS = [
+  { 'name' => 'CARCASS', 'x0' => 0, 'x1' => 900, 'y0' => 0, 'y1' => 620, 'z0' => 100, 'z1' => 880 },
+  { 'name' => 'FRONT_1_FROM_BOTTOM', 'x0' => 0, 'x1' => 900, 'y0' => -20, 'y1' => -1.5, 'z0' => 100, 'z1' => 880 },
+  { 'name' => 'PLINTH', 'x0' => 0, 'x1' => 900, 'y0' => 50, 'y1' => 620, 'z0' => 0, 'z1' => 100 },
+  { 'name' => 'SYM_PLAN_DOOR_1', 'x0' => 0, 'x1' => 900, 'y0' => -541, 'y1' => 0, 'z0' => 880, 'z1' => 880 }
+].freeze
+
+check('A2: a base unit\'s box is CARCASS + FRONT + PLINTH - the SYM_* swing is left out and named') do
+  b = A.unit_box(BASE_PARTS)
+  b['y0'] == -20 && b['y1'] == 620 && b['ignored'] == ['SYM_PLAN_DOOR_1'] && b['carcass']['y1'] == 620 &&
+    A.unit_box(BASE_PARTS.select { |p| p['name'].start_with?('SYM_') })['error'].include?('symbols')
+end
+
+check('A2 decision 4: the rangetop backs onto the backsplash - wall, minus 20, minus 5') do
+  wall = A.wall_plane(620)
+  h = { 'kind' => 'worktop', 'x_center' => 450, 'worktop_z' => 820, 'worktop_front_y' => -40,
+        'cabinet_back_y' => 620, 'wall_y' => wall['y'] }
+  ox, oy, oz = A.body_origin(h, 'PCG366W', 'standard', { 'w' => 913, 'd' => 656, 'z0' => 0 })
+  back = oy + 656
+  ox == -6.5 && back == 595 && oz == 625 && wall['how'].include?('defaulted') &&
+    A.body_origin(h, 'PCG366W', 'standard', { 'w' => 913, 'd' => 656 }, backsplash_mm: 30)[1] + 656 == 585
+end
+
+check('A2 decision 4: standing proud of the worktop edge is a line with its number, not an error') do
+  w = A.overhang_words('PCG366W', { 'worktop_front_y' => -40 }, -61)
+  w.size == 1 && w.first.include?('21') && w.first.include?('normal')
+end
+
+check('A2: a stated wall is stated, and the answer says so') do
+  A.wall_plane(620, wall_y_mm: 640)['y'] == 640 && A.wall_plane(620, wall_y_mm: 640)['how'].include?('STATED') &&
+    A.wall_plane(620, wall_gap_mm: 15)['y'] == 635
+end
+
+check('A2 decision 5: shallower than 610 by the carcass is a finding; 610 and more is silent') do
+  A.carcass_depth_words('BL', 560).first.to_s.include?('610') && A.carcass_depth_words('BL', 610).empty? &&
+    A.carcass_depth_words('BL', 620).empty? && A.rules['body_seating']['min_carcass_depth_mm'] == 610
+end
+
+# The columns of probe 1020. CR7744: two 600 openings with no front between
+# them; CR7757: one.
+CR7744 = [
+  { 'name' => 'CARCASS', 'x0' => 0, 'x1' => 762, 'y0' => 0, 'y1' => 620, 'z0' => 100, 'z1' => 2200 },
+  { 'name' => 'FRONT_1_FROM_BOTTOM', 'x0' => 0, 'x1' => 762, 'y0' => -20, 'y1' => -1.5, 'z0' => 100, 'z1' => 580 },
+  { 'name' => 'APPLIANCE_OPENING_600', 'x0' => 0, 'x1' => 762, 'y0' => -20, 'y1' => -1.5, 'z0' => 580, 'z1' => 1180 },
+  { 'name' => 'APPLIANCE_OPENING_600', 'x0' => 0, 'x1' => 762, 'y0' => -20, 'y1' => -1.5, 'z0' => 1180, 'z1' => 1780 },
+  { 'name' => 'FRONT_2_FROM_BOTTOM', 'x0' => 0, 'x1' => 762, 'y0' => -20, 'y1' => -1.5, 'z0' => 1780, 'z1' => 2200 }
+].freeze
+
+check('A2: two openings with no front between them are one aperture; opening: n takes one alone') do
+  slots = A.column_slots(CR7744)
+  ap = A.pick_column_aperture('CR7744', slots)
+  one = A.pick_column_aperture('CR7744', slots, opening: 2)
+  bad = A.pick_column_aperture('CR7744', slots, opening: 3)
+  ap['z0'] == 580 && ap['z1'] == 1780 && ap['slots'].size == 2 && one['z0'] == 1180 && one['z1'] == 1780 &&
+    bad['error'].include?('1 = lowest')
+end
+
+check('A2: two openings with a front between them are not merged, and no guess is made') do
+  parts = CR7744.map(&:dup)
+  parts[3] = parts[3].merge('z0' => 1300, 'z1' => 1900)
+  A.pick_column_aperture('CR', A.column_slots(parts))['error'].to_s.include?('opening:')
+end
+
+check('A2: a column without an APPLIANCE_OPENING refuses with that reason, not "no worktop"') do
+  A.pick_column_aperture('CR2610', A.column_slots(BASE_PARTS))['error'].include?('no APPLIANCE_OPENING')
+end
+
+check('A2: MEDMC301WS in CR7744 is refused by the real reason - 1232 cutout against 600 + 600, p.73') do
+  f = A.body_fit({ 'kind' => 'column_opening', 'width_mm' => 762, 'height_mm' => 1200, 'depth_mm' => 620 }, 'MEDMC301WS')
+  m = f['mismatches'].first
+  !f['fits'] && m['axis'] == 'opening height' && m['delta_mm'] == 32 && m['source'].include?('p.73') &&
+    f['gaps'].any? { |g| g['axis'] == 'opening width' && g['delta_mm'] == -38 }
+end
+
+check('A2: TCM24PS with the 30 in trim kit goes into CR7757\'s 600 opening, gaps reported') do
+  f = A.body_fit({ 'kind' => 'column_opening', 'width_mm' => 762, 'height_mm' => 600, 'depth_mm' => 620 },
+                 'TCM24PS', 'trim_kit_30')
+  f['fits'] && f['gaps'].map { |g| g['delta_mm'] }.sort == [-112, -38]
+end
+
+check('A2: a body in a column opening sits on the opening floor, its face on the fronts plane') do
+  h = { 'kind' => 'column_opening', 'x_center' => 381, 'fronts_y' => -20, 'carcass_front_y' => 0,
+        'niche_bottom_z' => 580, 'floor_z' => 0 }
+  ox, oy, oz = A.body_origin(h, 'TCM24PS', 'standard', { 'w' => 558, 'd' => 613, 'z0' => 0 })
+  ox == 102 && oy == -39 && oz == 580
+end
+
+check('A2: the body layer measures a column BEFORE it falls back to a base unit') do
+  src = File.read(BODIES_RB)
+  mh = src[/def measure_host.*?\n    end\n/m].to_s
+  mh.index('measure_column') && mh.index('measure_worktop_host') && mh.index('measure_column') < mh.index('measure_worktop_host')
+end
+
+check('A2: vendor materials are kept by default; the remap is the explicit choice') do
+  src = File.read(BODIES_RB)
+  src.include?('keep = keep_vendor_materials.nil? ? true : keep_vendor_materials') &&
+    src.include?('remap_vendor!(su, vdef, v[\'materials\'] || {}, before) unless keep')
+end
+
+check('A2: a heavy vendor file is reported with its face count, never simplified silently') do
+  src = File.read(BODIES_RB)
+  src.include?('face_count(vdef)') && src.include?('NOT made') && !src.match?(/simplif\w*!/)
+end
+
+check('A2: set_body_mode redraws in one operation and swap keeps the mode') do
+  src = File.read(BODIES_RB)
+  sm = src[/def set_body_mode.*?\n    def bodies/m].to_s
+  sw = src[/def swap_body.*?\n    def set_body_mode/m].to_s
+  sm.scan('start_operation').size == 1 && sm.include?('commit_operation') && sw.include?("get_attribute(BODY_DICT, 'BODY_MODE')")
+end
+
+check('A2: bodies() gives mode and documents') do
+  src = File.read(BODIES_RB)
+  b = src[/def bodies\(.*?\n    end\n/m].to_s
+  b.include?("'mode' =>") && b.include?("'documents' => documents(model)")
+end
+
+check('A2: the panel has the Planning / Manufacturer 3D switch and a Spec sheet button that answers in the panel') do
+  ui = File.read(File.expand_path('../src/ucon_appliances/ui_panel.rb', __dir__))
+  ui.include?('Manufacturer 3D') && ui.include?('Spec sheet') && ui.include?("add_action_callback('specsheet')") &&
+    ui.include?("add_action_callback('bodymode')") && !ui[/def open_spec_sheet.*?\n    end/m].to_s.include?('messagebox')
+end
+
+check('A2: the version moved to 0.8.0') do
+  A::VERSION == '0.8.0'
 end
 
 puts "#{$checks} checks, #{$fails.size} failures"

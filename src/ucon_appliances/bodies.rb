@@ -19,6 +19,7 @@
 # thing A1 set out to fix, and the reason these methods exist apart from it.
 
 require 'sketchup.rb'
+require 'json'
 require File.join(File.dirname(__FILE__), 'lib', 'appliances')
 
 module UCON
@@ -45,14 +46,32 @@ module UCON
 
     # --------------------------------------------------------------- the API
 
+    # What a caller may state about the host instead of having it measured.
+    # They ride on the body (PARAMS) so set_body_mode can redraw it in the
+    # same place without being told again.
+    HOST_PARAMS = %w[countertop_mm worktop_front_mm wall_y_mm wall_gap_mm backsplash_mm adhesive_mm opening].freeze
+
     # Put the body of `model_no` into `host`. Returns
-    #   { 'ok', 'body', 'findings', 'source', 'fit' }
-    # `host` - an engine niche ("Appliance niche ..."), the Cesar front that
-    # stands before it, a base unit under a worktop, or UCON-CUSTOM-HOOD.
-    # quiet: kept for the signature the spec names; this method never opens a
-    # dialog either way. force: draw a body that does not fit and say so on it.
-    def put_body(host, model_no, installation: nil, quiet: true, force: false, countertop_mm: nil)
+    #   { 'ok', 'body', 'findings', 'source', 'fit', 'mode' }
+    # `host` - an engine niche ("Appliance niche ..."), the Cesar front before
+    # it, a column with an APPLIANCE_OPENING (CR7744, CR7757), a base unit
+    # under a worktop, or UCON-CUSTOM-HOOD.
+    # body: :planning | :vendor (A2 decision 1). nil -> the manufacturer's
+    #   file where there is one, else the planning box and a line saying so.
+    # keep_vendor_materials: nil -> true for a vendor body (Andriy wants the
+    #   machine as the manufacturer drew it); false remaps to APPLIANCE_* -
+    #   the GLB path.
+    # In the unit's frame (mm, y = 0 the carcass front, + toward the wall):
+    #   worktop_front_mm, wall_y_mm. countertop_mm is a height from the floor.
+    # opening: n - the n-th APPLIANCE_OPENING of a column, from the bottom.
+    # quiet: kept for the signature the spec names; never a dialog either way.
+    def put_body(host, model_no, body: nil, installation: nil, quiet: true, force: false,
+                 keep_vendor_materials: nil, countertop_mm: nil, worktop_front_mm: nil, wall_y_mm: nil,
+                 wall_gap_mm: nil, backsplash_mm: nil, adhesive_mm: nil, opening: nil)
       _ = quiet
+      params = { 'countertop_mm' => countertop_mm, 'worktop_front_mm' => worktop_front_mm, 'wall_y_mm' => wall_y_mm,
+                 'wall_gap_mm' => wall_gap_mm, 'backsplash_mm' => backsplash_mm, 'adhesive_mm' => adhesive_mm,
+                 'opening' => opening }.reject { |_, v| v.nil? }
       findings = []
       su = Sketchup.active_model
       rec = find(model_no)
@@ -61,14 +80,17 @@ module UCON
       probs = body_problems(model_no)
       return refuse(findings, *probs) unless probs.empty?
 
-      b = rec['body']
-      return refuse(findings, fit_words(body_fit({ 'kind' => 'none' }, model_no)).first) if b['host'] == 'none'
+      mode, why = body_mode_for(model_no, body)
+      return refuse(findings, why) unless mode
 
-      h = measure_host(host, countertop_mm: countertop_mm)
+      findings << why if why
+      return refuse(findings, fit_words(body_fit({ 'kind' => 'none' }, model_no)).first) if rec['body']['host'] == 'none'
+
+      h = measure_host(host, params)
       return refuse(findings, h['error']) if h['error']
 
       findings.concat(h['findings'])
-      if (old = body_on(su, h['pid']))
+      if (old = body_on(su, h['pid'], h['slots']))
         return refuse(findings, "#{h['name']} already holds a body (#{old.get_attribute(BODY_DICT, 'MODEL')}) - " \
                                 'one body per niche; use swap_body')
       end
@@ -79,28 +101,28 @@ module UCON
         return refuse(findings, "#{model_no} does not fit #{h['name']}:", *fit_words(fit)).merge('fit' => fit)
       end
 
-      body = nil
+      keep = keep_vendor_materials.nil? ? true : keep_vendor_materials
+      out = nil
       su.start_operation("Appliance body #{model_no}", true)
       begin
-        body = draw_body(su, h, rec, inst, fit, force, findings)
-        if body
-          su.commit_operation
-        else
-          su.abort_operation
-        end
+        out = draw_body(su, h, rec, inst, fit, force, findings, mode: mode, keep: keep, params: params)
+        out ? su.commit_operation : su.abort_operation
       rescue StandardError => e
         su.abort_operation
         findings << "failed: #{e.class}: #{e.message}"
-        body = nil
+        out = nil
       end
-      { 'ok' => !body.nil?, 'body' => body, 'findings' => findings, 'source' => b['source'], 'fit' => fit }
+      { 'ok' => !out.nil?, 'body' => out, 'findings' => findings, 'source' => out && out.get_attribute(BODY_DICT, 'BODY_SOURCE'),
+        'fit' => fit, 'mode' => mode }
     end
 
     # Replace the body in a niche with another model. The new model is checked
     # against THE SAME HOST before anything changes; a refusal leaves the model
     # exactly as it was and returns the mismatches. force: true builds it anyway
-    # and writes the mismatches on the new body.
-    def swap_body(body_or_host, new_model, force: false, installation: nil, countertop_mm: nil)
+    # and writes the mismatches on the new body. The old body's mode, material
+    # choice and stated host numbers carry over unless given again.
+    def swap_body(body_or_host, new_model, force: false, installation: nil, body: nil, keep_vendor_materials: nil,
+                  countertop_mm: nil, opening: nil)
       su = Sketchup.active_model
       findings = []
       old = nil
@@ -116,10 +138,17 @@ module UCON
       probs = body_problems(new_model)
       return refuse(findings, *probs) unless probs.empty?
 
-      h = measure_host(host, countertop_mm: countertop_mm)
+      params = old ? stored_params(old) : {}
+      params['countertop_mm'] = countertop_mm if countertop_mm
+      params['opening'] = opening if opening
+      h = measure_host(host, params)
       return refuse(findings, h['error']) if h['error']
 
-      old ||= body_on(su, h['pid'])
+      old ||= body_on(su, h['pid'], h['slots'])
+      params = stored_params(old).merge(params) if old
+      mode, why = body_mode_for(new_model, body || (old && old.get_attribute(BODY_DICT, 'BODY_MODE')))
+      return refuse(findings, why) unless mode
+
       inst = (installation || default_installation(new_model) || 'standard').to_s
       fit = body_fit(h['fit_host'], new_model, inst)
       unless fit['fits'] || force
@@ -127,13 +156,17 @@ module UCON
                  'mismatches' => fit['mismatches'], 'fit' => fit, 'changed' => false }
       end
 
+      keep = keep_vendor_materials
+      keep = old.get_attribute(BODY_DICT, 'VENDOR_MATERIALS') != 'remapped' if keep.nil? && old
+      keep = true if keep.nil?
       from = old && old.get_attribute(BODY_DICT, 'MODEL')
-      body = nil
+      out = nil
       su.start_operation("Swap appliance body to #{new_model}", true)
       begin
+        findings << why if why
         findings.concat(h['findings'])
-        body = draw_body(su, h, rec, inst, fit, force, findings)
-        if body
+        out = draw_body(su, h, rec, inst, fit, force, findings, mode: mode, keep: keep, params: params)
+        if out
           old.erase! if old && old.valid?
           su.commit_operation
         else
@@ -142,30 +175,79 @@ module UCON
       rescue StandardError => e
         su.abort_operation
         findings << "failed: #{e.class}: #{e.message}"
-        body = nil
+        out = nil
       end
-      { 'ok' => !body.nil?, 'body' => body || old, 'findings' => findings, 'mismatches' => fit['mismatches'],
-        'fit' => fit, 'from' => from, 'to' => new_model, 'changed' => !body.nil? }
+      { 'ok' => !out.nil?, 'body' => out || old, 'findings' => findings, 'mismatches' => fit['mismatches'],
+        'fit' => fit, 'from' => from, 'to' => new_model, 'changed' => !out.nil?, 'mode' => mode }
     end
 
-    # Every body in the model: what it is, where it stands, what the check said.
-    def bodies(su = Sketchup.active_model)
-      out = []
-      su.definitions.each do |d|
-        d.instances.each do |i|
-          next unless body?(i)
+    # Switch bodies between the printed box and the manufacturer's file, all of
+    # them or one model's (decision 1: planned in boxes, finished in vendor
+    # 3D). Each body is redrawn on its own host with its own stated numbers,
+    # in ONE operation - one undo. A model with no vendor file stays a box and
+    # the findings say so; nothing is refused for it.
+    def set_body_mode(mode, model_no = nil, keep_vendor_materials: nil)
+      su = Sketchup.active_model
+      m = mode.to_s
+      return refuse([], "body mode #{mode.inspect} is not one of #{BODY_MODES.join(', ')}") unless BODY_MODES.include?(m)
 
-          pid = i.get_attribute(BODY_DICT, 'HOST_PID')
-          host = entity_by_pid(su, pid)
-          out << { 'model' => i.get_attribute(BODY_DICT, 'MODEL'),
-                   'installation' => i.get_attribute(BODY_DICT, 'INSTALLATION'),
-                   'host_pid' => pid, 'host' => host ? (host.name.to_s.empty? ? host.definition.name : host.name) : nil,
-                   'host_found' => !host.nil?, 'check' => i.get_attribute(BODY_DICT, 'CHECK'),
-                   'mismatch' => i.get_attribute(BODY_DICT, 'MISMATCH'), 'source' => i.get_attribute(BODY_DICT, 'BODY_SOURCE'),
-                   'body_pid' => i.persistent_id }
+      targets = all_bodies(su).select { |b| model_no.nil? || b.get_attribute(BODY_DICT, 'MODEL') == model_no.to_s }
+      findings = []
+      changed = []
+      su.start_operation("Appliance bodies: #{m}", true)
+      begin
+        targets.each do |old|
+          model = old.get_attribute(BODY_DICT, 'MODEL')
+          got, why = body_mode_for(model, m)
+          findings << why if why
+          keep = keep_vendor_materials.nil? ? old.get_attribute(BODY_DICT, 'VENDOR_MATERIALS') != 'remapped' : keep_vendor_materials
+          if got == old.get_attribute(BODY_DICT, 'BODY_MODE') && keep_vendor_materials.nil?
+            next
+          end
+
+          host = entity_by_pid(su, old.get_attribute(BODY_DICT, 'HOST_PID'))
+          unless host
+            findings << "#{old.name}: its host is gone - left as it is"
+            next
+          end
+          params = stored_params(old)
+          h = measure_host(host, params)
+          if h['error']
+            findings << "#{old.name}: #{h['error']} - left as it is"
+            next
+          end
+          inst = old.get_attribute(BODY_DICT, 'INSTALLATION')
+          fit = body_fit(h['fit_host'], model, inst)
+          forced = old.get_attribute(BODY_DICT, 'CHECK') == 'forced'
+          nb = draw_body(su, h, find(model), inst, fit, forced, findings, mode: got, keep: keep, params: params)
+          next unless nb
+
+          old.erase!
+          changed << nb
         end
+        su.commit_operation
+      rescue StandardError => e
+        su.abort_operation
+        return refuse(findings, "failed: #{e.class}: #{e.message}")
       end
-      out
+      { 'ok' => true, 'mode' => m, 'changed' => changed.size, 'bodies' => changed, 'findings' => findings }
+    end
+
+    # Every body in the model: what it is, where it stands, what the check
+    # said, which variant is drawn and which papers go with it.
+    def bodies(su = Sketchup.active_model)
+      all_bodies(su).map do |i|
+        pid = i.get_attribute(BODY_DICT, 'HOST_PID')
+        host = entity_by_pid(su, pid)
+        model = i.get_attribute(BODY_DICT, 'MODEL')
+        { 'model' => model, 'installation' => i.get_attribute(BODY_DICT, 'INSTALLATION'),
+          'mode' => i.get_attribute(BODY_DICT, 'BODY_MODE'), 'documents' => documents(model),
+          'host_pid' => pid, 'host' => host ? (host.name.to_s.empty? ? host.definition.name : host.name) : nil,
+          'host_slots' => i.get_attribute(BODY_DICT, 'HOST_SLOTS'),
+          'host_found' => !host.nil?, 'check' => i.get_attribute(BODY_DICT, 'CHECK'),
+          'mismatch' => i.get_attribute(BODY_DICT, 'MISMATCH'), 'source' => i.get_attribute(BODY_DICT, 'BODY_SOURCE'),
+          'body_pid' => i.persistent_id }
+      end
     end
 
     # ------------------------------------------------------------- helpers
@@ -184,11 +266,29 @@ module UCON
       su.find_entity_by_persistent_id(pid.to_i)
     end
 
-    def body_on(su, pid)
-      su.definitions.each do |d|
-        d.instances.each { |i| return i if body?(i) && i.get_attribute(BODY_DICT, 'HOST_PID').to_i == pid.to_i }
+    def all_bodies(su)
+      out = []
+      su.definitions.each { |d| d.instances.each { |i| out << i if body?(i) } }
+      out
+    end
+
+    # One body per niche. A column holds one per OPENING: two ovens in
+    # CR7744's two openings are two bodies on one host, and a combination oven
+    # across both conflicts with either. slots nil = the whole host.
+    def body_on(su, pid, slots = nil)
+      all_bodies(su).find do |i|
+        next false unless i.get_attribute(BODY_DICT, 'HOST_PID').to_i == pid.to_i
+
+        have = i.get_attribute(BODY_DICT, 'HOST_SLOTS').to_s.split(',')
+        slots.nil? || have.empty? || !(have & slots).empty?
       end
-      nil
+    end
+
+    def stored_params(b)
+      raw = b.get_attribute(BODY_DICT, 'PARAMS').to_s
+      raw.empty? ? {} : JSON.parse(raw)
+    rescue JSON::ParserError
+      {}
     end
 
     def engine_attr(e, key)
@@ -219,7 +319,9 @@ module UCON
     #
     # Everything below READS. The answer is a frame (the host's transformation)
     # and the numbers the anchor and the fit check ask for, in mm, in that frame.
-    def measure_host(host, countertop_mm: nil)
+    # What is DECIDED about those numbers is in lib/appliances.rb (unit_box,
+    # pick_column_aperture, wall_plane, carcass_depth_words).
+    def measure_host(host, params = {})
       unless host.is_a?(Sketchup::ComponentInstance) && host.valid?
         return { 'error' => 'the host is not a component instance in this model' }
       end
@@ -230,10 +332,31 @@ module UCON
         return measure_hood(host)
       end
       return measure_niche(host) if %w[appliance appliance_front].include?(klass)
-      return measure_worktop_host(host, countertop_mm) unless klass.empty?
+
+      parts = part_boxes(host)
+      return measure_column(host, parts, params) unless column_slots(parts).empty?
+      return measure_worktop_host(host, parts, params) unless klass.empty?
 
       { 'error' => "#{host.name} is not an engine object (no CabinetEngine object_class) - " \
-                   'a body stands in an engine niche, on an engine base unit or in UCON-CUSTOM-HOOD' }
+                   'a body stands in an engine niche, in a column with an appliance opening, on an engine base unit ' \
+                   'or in UCON-CUSTOM-HOOD' }
+    end
+
+    # The top-level groups of a unit's definition, as boxes in the unit frame.
+    # Group#bounds is in the parent's frame, which here IS the unit frame.
+    def part_boxes(host)
+      host.definition.entities.select { |e| e.is_a?(Sketchup::Group) || e.is_a?(Sketchup::ComponentInstance) }.map do |g|
+        b = g.bounds
+        { 'name' => g.respond_to?(:name) && !g.name.to_s.empty? ? g.name.to_s : g.definition.name.to_s,
+          'x0' => mmv(b.min.x), 'x1' => mmv(b.max.x), 'y0' => mmv(b.min.y), 'y1' => mmv(b.max.y),
+          'z0' => mmv(b.min.z), 'z1' => mmv(b.max.z) }
+      end
+    end
+
+    def host_label(host)
+      n = host.name.to_s
+      c = engine_attr(host, 'code').to_s
+      n.empty? ? (c.empty? ? host.definition.name : c) : n
     end
 
     # The niche and the Cesar front share one placement (60_generator: one
@@ -253,7 +376,7 @@ module UCON
       return { 'error' => "#{host.name}: no engine niche shares its placement" } unless niche
 
       box = local_box(niche)
-      findings = []
+      findings = carcass_depth_words(niche.name.to_s, box['y1'] - box['y0'])
       fronts_y = box['y0']
       if front
         fronts_y = [local_box(front)['y0'], box['y0']].min
@@ -271,50 +394,145 @@ module UCON
                         'height_mm' => box['z1'] - box['z0'], 'bottom_mm' => bottom, 'top_mm' => top } }
     end
 
-    # A base unit under a worktop. The worktop is the ENGINE's (it owns it);
-    # its height is read from the object over the unit's centre - the same rule
-    # the engine's own top_over uses - and never written.
-    def measure_worktop_host(host, countertop_mm)
-      box = local_box(host)
+    # A COLUMN WITH AN APPLIANCE OPENING (probe 1020: CR7744, CR7757 refused
+    # with "no worktop over it" - the column is class `cabinet` and fell into
+    # the base-unit branch). The opening is the engine's APPLIANCE_OPENING
+    # group on the fronts plane; its CabinetEngine width_mm / height_mm are
+    # read beside the geometry and a disagreement is reported, not resolved.
+    def measure_column(host, parts, params)
+      name = host_label(host)
+      slots = column_slots(parts)
+      ap = pick_column_aperture(name, slots, opening: params['opening'])
+      return { 'error' => ap['error'] } if ap['error']
+
       findings = []
+      groups = host.definition.entities.grep(Sketchup::Group).select { |g| ap['slots'].include?(g.name.to_s) }
+      groups.each do |g|
+        bx = parts.find { |p| p['name'] == g.name.to_s }
+        { 'height_mm' => bx['z1'] - bx['z0'], 'width_mm' => bx['x1'] - bx['x0'] }.each do |k, v|
+          said = g.get_attribute(ENGINE_DICT, k)
+          next if said.nil? || (said.to_f - v).abs <= 1
+
+          findings << format('%s %s: drawn %g, its CabinetEngine %s says %g', name, g.name, v, k, said.to_f)
+        end
+      end
+      ub = unit_box(parts)
+      return { 'error' => "#{name}: #{ub['error']}" } if ub['error']
+
+      carcass = ub['carcass'] || ub
+      depth = carcass['y1'] - carcass['y0']
+      findings.concat(carcass_depth_words(name, depth))
+      oz = mmv(host.transformation.origin.z)
+      findings << format('%s: opening %s, %g x %g, z %g..%g in the column', name, ap['slots'].join(' + '),
+                         ap['x1'] - ap['x0'], ap['z1'] - ap['z0'], ap['z0'], ap['z1'])
+      { 'kind' => 'column_opening', 'host' => host, 'frame' => host.transformation, 'pid' => host.persistent_id,
+        'name' => name, 'findings' => findings, 'slots' => ap['slots'],
+        'x_center' => (ap['x0'] + ap['x1']) / 2.0, 'fronts_y' => ap['y0'], 'carcass_front_y' => carcass['y0'],
+        'floor_z' => -oz, 'niche_bottom_z' => ap['z0'],
+        'fit_host' => { 'kind' => 'column_opening', 'width_mm' => ap['x1'] - ap['x0'], 'height_mm' => ap['z1'] - ap['z0'],
+                        'depth_mm' => depth, 'bottom_mm' => ap['z0'] + oz } }
+    end
+
+    # A base unit under a worktop. Its box is CARCASS + FRONT + PLINTH, never
+    # the definition bounds (SYM_* symbols, probe 1020). The worktop is looked
+    # for over the unit, also inside top-level groups (LA draws it inside
+    # "LA KITCHEN (drawn)"); a stated countertop_mm / worktop_front_mm wins and
+    # a disagreement with what was found is reported.
+    def measure_worktop_host(host, parts, params)
+      name = host_label(host)
+      ub = unit_box(parts)
+      return { 'error' => "#{name}: #{ub['error']}" } if ub['error']
+
+      findings = []
+      dbx = local_box(host)
+      if dbx['y0'] < ub['y0'] - 1 || dbx['y1'] > ub['y1'] + 1
+        findings << format('%s: definition bounds y %g..%g, the cabinet (%s) y %g..%g - the difference is %s, not cabinet',
+                           name, dbx['y0'], dbx['y1'], ub['from'].join(', '), ub['y0'], ub['y1'],
+                           ub['ignored'].empty? ? 'other groups' : ub['ignored'].join(', '))
+      end
+      carcass = ub['carcass'] || ub
+      oz = mmv(host.transformation.origin.z)
       inv = host.transformation.inverse
       top = worktop_over(host)
+      wt_z = wt_front = nil
       if top
         pts = (0..7).map { |k| top.bounds.corner(k).transform(inv) }
         wt_z = mmv(pts.map(&:z).max)
         wt_front = mmv(pts.map(&:y).min)
-      elsif countertop_mm
-        wt_z = countertop_mm.to_f - mmv(host.transformation.origin.z)
-        wt_front = box['y0']
-        findings << "no worktop object over #{host.name}: the countertop height #{countertop_mm} was STATED by the caller, " \
-                    'and the worktop front is taken as the unit\'s front'
-      else
-        return { 'error' => "#{host.name}: no worktop over it, and no countertop_mm stated - the worktop is the engine's; " \
-                            'build it first or state its height. Nothing is defaulted.' }
+        findings << format('%s: worktop found (%s), top %g above the floor, front edge at y %g', name,
+                           top.name.to_s.empty? ? top.layer.name : top.name, wt_z + oz, wt_front)
       end
-      w = engine_attr(host, 'width_mm') || (box['x1'] - box['x0'])
-      d = engine_attr(host, 'depth_mm') || (box['y1'] - box['y0'])
+      if params['countertop_mm']
+        stated = params['countertop_mm'].to_f - oz
+        if wt_z && (stated - wt_z).abs > 1
+          findings << format('%s: countertop STATED %g, the worktop found is at %g - the stated number is used',
+                             name, params['countertop_mm'], wt_z + oz)
+        end
+        wt_z = stated
+      end
+      if params['worktop_front_mm']
+        wt_front = params['worktop_front_mm'].to_f
+        findings << "#{name}: worktop front edge STATED at y #{wt_front} in the unit frame"
+      end
+      unless wt_z
+        return { 'error' => "#{name}: no worktop found over it (not beside it, not inside a top-level group), and no " \
+                            'countertop_mm stated - state the countertop height from the floor. Nothing is defaulted.' }
+      end
+      unless wt_front
+        wt_front = ub['y0']
+        findings << "#{name}: no worktop edge measured or stated - the worktop front is taken at the unit's front " \
+                    "(y #{wt_front}, fronts included)"
+      end
+      wall = wall_plane(carcass['y1'], wall_y_mm: params['wall_y_mm'], wall_gap_mm: params['wall_gap_mm'])
+      findings << "#{name}: #{wall['how']}"
+      depth = carcass['y1'] - carcass['y0']
+      findings.concat(carcass_depth_words(name, depth))
+      w = engine_attr(host, 'width_mm') || (carcass['x1'] - carcass['x0'])
       { 'kind' => 'worktop', 'host' => host, 'frame' => host.transformation, 'pid' => host.persistent_id,
-        'name' => host.name.to_s, 'findings' => findings,
-        'x_center' => (box['x0'] + box['x1']) / 2.0, 'worktop_z' => wt_z, 'worktop_front_y' => wt_front,
-        'cabinet_back_y' => box['y1'],
-        'fit_host' => { 'kind' => 'worktop', 'width_mm' => w.to_f, 'depth_mm' => d.to_f } }
+        'name' => name, 'findings' => findings,
+        'x_center' => (carcass['x0'] + carcass['x1']) / 2.0, 'worktop_z' => wt_z, 'worktop_front_y' => wt_front,
+        'cabinet_back_y' => carcass['y1'], 'wall_y' => wall['y'],
+        'fit_host' => { 'kind' => 'worktop', 'width_mm' => w.to_f, 'depth_mm' => depth } }
     end
 
+    WORKTOP_NAME = /worktop|countertop|counter top|benchtop/i.freeze
+
+    # Over the unit's centre, its bottom no lower than the unit's top - 5. Looked
+    # for among the unit's siblings and, two levels down, inside the model's
+    # top-level groups: by CabinetEngine class, or by name or tag.
     def worktop_over(host)
       c = host.bounds.center
       zmin = host.bounds.max.z - 5.mm
-      cands = parent_entities(host).select { |e| e.is_a?(Sketchup::Group) || e.is_a?(Sketchup::ComponentInstance) }
-      over = cands.select do |e|
-        next false if e == host
+      hits = []
+      visit = lambda do |ents, tr, depth|
+        ents.each do |e|
+          next unless e.is_a?(Sketchup::Group) || e.is_a?(Sketchup::ComponentInstance)
+          next if e == host
 
-        b = e.bounds
-        next false unless b.min.x <= c.x && c.x <= b.max.x && b.min.y <= c.y && c.y <= b.max.y && b.min.z >= zmin
-
-        klass = e.respond_to?(:definition) ? engine_attr(e, 'object_class').to_s : e.get_attribute(ENGINE_DICT, 'object_class').to_s
-        klass == 'worktop' || e.layer.name =~ /worktop/i
+          klass = engine_attr(e, 'object_class').to_s
+          named = klass == 'worktop' || e.name.to_s =~ WORKTOP_NAME || e.layer.name =~ WORKTOP_NAME ||
+                  (e.respond_to?(:definition) && e.definition.name.to_s =~ WORKTOP_NAME)
+          bb = Geom::BoundingBox.new
+          (0..7).each { |k| bb.add(e.bounds.corner(k).transform(tr)) }
+          if named && bb.min.x <= c.x && c.x <= bb.max.x && bb.min.y <= c.y && c.y <= bb.max.y && bb.min.z >= zmin
+            hits << [e, bb]
+          elsif depth.positive? && klass.empty?
+            visit.call(e.definition.entities, tr * e.transformation, depth - 1)
+          end
+        end
       end
-      over.min_by { |e| e.bounds.min.z }
+      top_tr = host.parent.is_a?(Sketchup::Model) ? Geom::Transformation.new : nil
+      visit.call(parent_entities(host), Geom::Transformation.new, 0)
+      visit.call(host.model.entities, Geom::Transformation.new, 2) if top_tr && hits.empty?
+      best = hits.min_by { |_, bb| bb.min.z }
+      best && WorktopHit.new(best[0], best[1])
+    end
+
+    # A found worktop, with its bounds in the MODEL frame (a nested one's own
+    # #bounds would be in its parent group's frame).
+    WorktopHit = Struct.new(:entity, :bounds) do
+      def name; entity.name; end
+      def layer; entity.layer; end
     end
 
     # UCON-CUSTOM-HOOD: the cut-out is READ from the geometry the engine drew -
@@ -397,20 +615,21 @@ module UCON
 
     # -------------------------------------------------------------- drawing
 
-    def def_name(model_no, inst)
-      "UCON_BODY_#{model_no.gsub(/[^A-Za-z0-9]/, '_')}_#{inst}"
+    # One definition per model + installation + variant (+ material choice for
+    # a vendor file), so two identical machines are two instances of one
+    # component and switching back to a mode reuses what was loaded.
+    def def_name(model_no, inst, mode = 'planning', keep = true)
+      tail = mode == 'vendor' ? (keep ? '_vendor' : '_vendor_remapped') : '_planning'
+      "UCON_BODY_#{model_no.gsub(/[^A-Za-z0-9]/, '_')}_#{inst}#{tail}"
     end
 
-    # One definition per model + installation, so two identical machines are
-    # two instances of one component.
-    def body_definition(su, rec, inst, findings)
-      name = def_name(rec['model'], inst)
+    def body_definition(su, rec, inst, mode, keep, findings)
+      name = def_name(rec['model'], inst, mode, keep)
       existing = su.definitions[name]
       return [existing, existing.get_attribute(BODY_DICT, 'FRAME')] if existing
 
-      b = rec['body']
-      if b['source'] == 'vendor_skp'
-        vendor_definition(su, rec, name, findings)
+      if mode == 'vendor'
+        vendor_definition(su, rec, name, keep, findings)
       else
         parametric_definition(su, rec, inst, name)
       end
@@ -419,9 +638,9 @@ module UCON
     def parametric_definition(su, rec, inst, name)
       defn = su.definitions.add(name)
       body_parts(rec['model'], inst).each { |p| draw_part(su, defn.entities, p) }
-      frame = { 'w' => rec['body']['envelope']['w'], 'd' => rec['body']['envelope']['d'], 'z0' => 0 }
-      defn.set_attribute(BODY_DICT, 'FRAME', frame.to_a.flatten)
-      [defn, frame.to_a.flatten]
+      frame = ['w', rec['body']['envelope']['w'], 'd', rec['body']['envelope']['d'], 'z0', 0]
+      defn.set_attribute(BODY_DICT, 'FRAME', frame)
+      [defn, frame]
     end
 
     def draw_part(su, ents, p)
@@ -455,21 +674,48 @@ module UCON
       g
     end
 
+    # Faces in a definition, counted through nested components once per
+    # definition and multiplied by their instances - what SketchUp draws.
+    def face_count(defn, memo = {})
+      return memo[defn] if memo.key?(defn)
+
+      n = 0
+      defn.entities.each do |e|
+        case e
+        when Sketchup::Face then n += 1
+        when Sketchup::Group, Sketchup::ComponentInstance then n += face_count(e.definition, memo)
+        end
+      end
+      memo[defn] = n
+    end
+
+    HEAVY_FACES = 50_000
+
     # The vendor body is wrapped: an outer definition whose frame is the body
     # frame (x from the left, y from the front, z from the bottom of the
     # bounding box), holding the TradeCAD definition moved into it.
-    def vendor_definition(su, rec, name, findings)
-      b = rec['body']
-      path = File.join(REPO_ROOT, b['file'])
+    # keep: true leaves the manufacturer's materials (A2, Andriy: the machine
+    # as the vendor drew it); false remaps to APPLIANCE_* by brightness and
+    # removes the imported materials and textures - the GLB path.
+    def vendor_definition(su, rec, name, keep, findings)
+      v = body_view(rec['model'], 'vendor')
+      path = File.join(REPO_ROOT, v['file'])
       unless File.file?(path)
-        findings << "#{rec['model']}: vendor file missing on this machine - #{b['file']} (sources/ is not in git)"
+        findings << "#{rec['model']}: vendor file missing on this machine - #{v['file']} (sources/ is not in git)"
         return [nil, nil]
       end
       before = su.materials.map(&:name)
       vdef = su.definitions.load(path)
-      remap_vendor!(su, vdef, b['materials'] || {}, before)
+      remap_vendor!(su, vdef, v['materials'] || {}, before) unless keep
+      faces = face_count(vdef)
+      findings << format('%s vendor body: %d faces, %s', rec['model'], faces,
+                         keep ? 'manufacturer materials kept' : 'remapped to APPLIANCE_* (textures removed)')
+      if faces > HEAVY_FACES
+        findings << "#{rec['model']}: the vendor file is heavy (#{faces} faces > #{HEAVY_FACES}) - a simplified copy " \
+                    'is proposed, NOT made: say so and it will be a separate task'
+      end
       vb = vdef.bounds
-      rot = b['front'] == '+y' ? Geom::Transformation.rotation(ORIGIN, Z_AXIS, 180.degrees) : Geom::Transformation.new
+      rot = v['front'] == '+y' ? Geom::Transformation.rotation(ORIGIN, Z_AXIS, 180.degrees) : Geom::Transformation.new
       rb = Geom::BoundingBox.new
       (0..7).each { |k| rb.add(vb.corner(k).transform(rot)) }
       shift = Geom::Transformation.translation(Geom::Vector3d.new(-rb.min.x, -rb.min.y, -rb.min.z))
@@ -478,59 +724,36 @@ module UCON
       w = mmv(rb.width)
       d = mmv(rb.height)
       h = mmv(rb.depth)
-      env = b['envelope']
-      { 'w' => w, 'd' => d, 'h' => h }.each do |k, v|
+      env = v['envelope']
+      { 'w' => w, 'd' => d, 'h' => h }.each do |k, val|
         next unless env[k]
 
-        if (v - env[k].to_f).abs > 15
+        if (val - env[k].to_f).abs > 15
           findings << format('%s: the vendor file is %g along %s, the page prints %g (%s) - check its orientation in the probe',
-                             rec['model'], v, k, env[k], env['source'])
+                             rec['model'], val, k, env[k], env['source'])
         end
       end
       # where the vendor origin sits in the body frame: the worktop plane of a
-      # cooktop whose file is drawn from it (body anchor z_from skp_origin)
+      # cooktop whose file is drawn from it (vendor anchor z_from skp_origin)
       z0 = mmv(-rb.min.z)
       frame = ['w', w, 'd', d, 'z0', z0]
       outer.set_attribute(BODY_DICT, 'FRAME', frame)
+      outer.set_attribute(BODY_DICT, 'FACES', faces)
       [outer, frame]
     end
 
-    # The body frame's origin, in the host frame, from the anchor.
-    def body_origin(h, rec, inst, frame)
-      an = body_anchor(rec['model'], inst)
-      fr = Hash[*frame]
-      w = fr['w'].to_f
-      d = fr['d'].to_f
-      cx = h['x_center']
-      ox = cx - w / 2.0
-      plane = case an['y']
-              when 'carcass_front' then h['carcass_front_y']
-              when 'fronts' then h['fronts_y']
-              when 'worktop_front' then h['worktop_front_y']
-              when 'cabinet_back' then h['cabinet_back_y']
-              when 'cutout_center' then h['y_center']
-              end
-      oy = if an['y'] == 'cutout_center'
-             plane - d / 2.0
-           else
-             y_local = an['y_from'] == 'back' ? d - an['y_at_body_mm'].to_f : an['y_at_body_mm'].to_f
-             plane - y_local
-           end
-      datum = case an['z']
-              when 'floor' then h['floor_z']
-              when 'niche_bottom' then h['niche_bottom_z']
-              when 'worktop' then h['worktop_z']
-              when 'hood_bottom' then h['hood_bottom_z']
-              end
-      z_at = an['z_from'] == 'skp_origin' ? fr['z0'].to_f : an['z_at_body_mm'].to_f
-      [ox, oy, datum - z_at]
-    end
-
-    def draw_body(su, h, rec, inst, fit, force, findings)
-      defn, frame = body_definition(su, rec, inst, findings)
+    def draw_body(su, h, rec, inst, fit, force, findings, mode: 'planning', keep: true, params: {})
+      defn, frame = body_definition(su, rec, inst, mode, keep, findings)
+      if defn.nil? && mode == 'vendor'
+        findings << "#{rec['model']}: drawn as the planning box instead"
+        mode = 'planning'
+        defn, frame = body_definition(su, rec, inst, mode, keep, findings)
+      end
       return nil unless defn
 
-      ox, oy, oz = body_origin(h, rec, inst, frame)
+      ox, oy, oz = body_origin(h, rec['model'], inst, frame, mode: mode,
+                               backsplash_mm: params['backsplash_mm'], adhesive_mm: params['adhesive_mm'])
+      findings.concat(overhang_words(rec['model'], h, oy)) if h['kind'] == 'worktop'
       local = Geom::Transformation.translation(Geom::Vector3d.new(ox.mm, oy.mm, oz.mm))
       body = parent_entities(h['host']).add_instance(defn, h['frame'] * local)
       body.name = "Body #{rec['model']} — #{rec['product_name']}"
@@ -540,28 +763,33 @@ module UCON
       # reaches. An oven or a coffee machine sits mid-height in a cabinet, and
       # "run top minus its opening" would be a number with no meaning.
       tall = h['kind'] == 'niche' && rec['install_class'] == 'tall_opening'
-      v = tall ? void(h['run_top_mm'], rec['model'], inst) : { 'applies' => false }
+      vd = tall ? void(h['run_top_mm'], rec['model'], inst) : { 'applies' => false }
       check = if fit['fits'] then 'fits'
               elsif force then 'forced'
               else 'not_checked'
               end
+      view = body_view(rec['model'], mode)
+      an = body_anchor(rec['model'], inst, mode: mode)
       notes = ["APPLIANCE BODY - #{rec['brand']} #{rec['model']}, the machine, not the opening. Never an order line."]
       notes << "FORCED into a host it does not fit: #{fit_words(fit).join('; ')}" if check == 'forced'
       notes << "Gaps: #{fit['gaps'].map { |g| format('%s %+g', g['axis'], g['delta_mm']) }.join(', ')}" unless fit['gaps'].to_a.empty?
       notes << "Cutout vs host (seam, reported, not blocking): #{fit['seam'].join('; ')}" unless fit['seam'].to_a.empty?
-      notes << "Body: #{rec['body']['source']}, #{rec['body']['envelope']['source']}"
-      notes << "Anchor: #{body_anchor(rec['model'], inst)['source']}"
+      notes << "Body: #{mode} (#{view['source']}), #{rec['body']['envelope']['source']}"
+      notes << "Anchor: #{an['source']}"
       {
         'ROLE' => 'appliance_body', 'MODEL' => rec['model'], 'BRAND' => rec['brand'], 'TYPE' => rec['type'],
         'PRODUCT' => rec['product_name'], 'INSTALLATION' => inst,
         'HOST_PID' => h['pid'], 'HOST_KIND' => h['kind'], 'HOST_NAME' => h['name'],
-        'BODY_SOURCE' => rec['body']['source'], 'BODY_FILE' => rec['body']['file'],
+        'HOST_SLOTS' => h['slots'] ? h['slots'].join(',') : nil,
+        'BODY_MODE' => mode, 'BODY_SOURCE' => view['source'], 'BODY_FILE' => view['file'],
+        'VENDOR_MATERIALS' => mode == 'vendor' ? (keep ? 'kept' : 'remapped') : nil,
+        'PARAMS' => params.empty? ? nil : JSON.generate(params),
         'CHECK' => check, 'MISMATCH' => fit_words(fit).join(' | '),
-        'VOID_H_MM' => v['applies'] ? v['h'] : nil, 'VOID_FILL' => v['applies'] ? v['fill'].join(' | ') : nil,
+        'VOID_H_MM' => vd['applies'] ? vd['h'] : nil, 'VOID_FILL' => vd['applies'] ? vd['fill'].join(' | ') : nil,
         'SOURCE' => rec['body']['envelope']['source'], 'STATUS' => 'PRELIMINARY - from the manufacturer design guide',
         'NOTES' => notes.join(' | ')
       }.each { |k, val| body.set_attribute(BODY_DICT, k, val) unless val.nil? }
-      findings << "#{rec['model']}: #{check}"
+      findings << "#{rec['model']}: #{check} (#{mode})"
       body
     end
   end

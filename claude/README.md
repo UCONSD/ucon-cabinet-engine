@@ -418,6 +418,8 @@ USA p.422/427). Blocked on one decision: the perimeter is H.78 by 2026-09-25.
   - `findings-2026-11-27-s6-custom-hood.md` - S6: Custom elements by UCON - the hood box built from panels by the engine, pending-estimate mode, VCIN36GWS in the appliance catalog (core 1.9.37, appliances 0.6.4); the prototype's 324 was another model's number
   - `spec-2026-11-27-appliances-a1-bodies-swap.md` - A1: appliance bodies in the engine's niches and swap on the fly (UCON Appliances only, core untouched)
   - `findings-2026-11-27-a1-appliance-bodies.md` - A1: body blocks for every Thermador model (3 vendor SKP, 9 parametric), put_body / swap_body / bodies probe-safe, PCG366W + TCMTK30RS, swap candidates for Andriy (appliances 0.7.0)
+  - `spec-2026-11-28-appliances-a2-vendor-bodies-specs.md` - A2: two bodies per model (planning box / manufacturer 3D), spec sheets in the catalogue, column-opening and base-unit hosts fixed after probe 1020
+  - `findings-2026-11-28-a2-vendor-bodies-specs.md` - A2: 6 vendor SKP + planning boxes for all 12, documents blocks, CR7744/CR7757 hosts, rangetop on the backsplash plane, spec-sheet vs design-guide discrepancies (appliances 0.8.0)
   - `findings-2026-11-02-7612-baths-r02-model.md` - R02: Powder / Guest / Bath 2 / Bath 3 brought to the designer's selection (ARMED 41, 44), exporter core 1.9.34 (LAVABO, finishes, fixed fronts, MAX2.2), the four exports; scenes hide per object
   - `findings-2026-10-23-cesar-db-vs-registry.md` - the registry against the Cesar database snapshot (read only, CONTROL): 129 codes not in the base, the bath line absent as a whole
   - `handoff-2026-10-14-7612-baths-drawings-v0.3.md` - client approval set v0.3, baths + laundry, 14 sheets;

@@ -153,13 +153,23 @@ echo "===== 2. stage, BY NAME ====="
 # claude/proposal-2026-11-27-cesar-usa-elements-hood-box.md (modified before this session).
 # build/ucon-appliances-0.7.0.rbz is git-ignored (build/*).
 # 9 files predicted; the list must print 9.
+# 2026-11-28, laptop (LA Demo Kitchen): appliances 0.8.0 - A2 of claude/spec-2026-11-28-appliances-a2-vendor-bodies-specs.md:
+# two bodies per model (planning box / manufacturer 3D), documents blocks, column-opening and base-unit hosts after
+# probe 1020, rangetop on the backsplash plane, set_body_mode, panel Body section. Core untouched. A1 is pushed (98c09ce).
+# NOT in this commit, other sessions' work: tools/wallpanels/room_extras.rb, tools/glb_export.rb,
+# tools/wallpanels/walls/AP_ML_Foyer_v2*.json, docs/Cesar_Estimate_Teardown_v0.1.md,
+# claude/proposal-2026-11-27-cesar-usa-elements-hood-box.md (modified before this session).
+# build/commit-msg.txt is git-ignored (build/*) and read by git commit -F, never staged.
+# 11 files predicted; the list must print 11.
 git add src/ucon_appliances/data/brands/thermador.json \
+        src/ucon_appliances/data/rules.json \
         src/ucon_appliances/lib/appliances.rb \
         src/ucon_appliances/bodies.rb \
-        src/ucon_appliances/main.rb \
+        src/ucon_appliances/ui_panel.rb \
         tools/test_appliances.rb \
-        claude/spec-2026-11-27-appliances-a1-bodies-swap.md \
-        claude/findings-2026-11-27-a1-appliance-bodies.md \
+        claude/spec-2026-11-28-appliances-a2-vendor-bodies-specs.md \
+        claude/findings-2026-11-28-a2-vendor-bodies-specs.md \
+        claude/appliance-rules-decided.md \
         claude/README.md \
         build/go.sh
 

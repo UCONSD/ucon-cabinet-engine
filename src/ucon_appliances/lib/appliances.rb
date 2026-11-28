@@ -37,7 +37,7 @@ module UCON
     # extension loader reads it from here; the panel shows it beside the
     # engine's core version. Two extensions, two clocks, on purpose - a shared
     # number would make "the engine runs without appliances" untestable.
-    VERSION = '0.7.0'
+    VERSION = '0.8.0'
 
     module_function
 
@@ -598,30 +598,72 @@ module UCON
     # face, y from the front (0) toward the back, z up from the body's bottom.
 
     BODY_SOURCES = %w[vendor_skp parametric].freeze
+    BODY_MODES = %w[planning vendor].freeze
     BODY_HOSTS = %w[niche worktop hood_insert none].freeze
     BODY_MATERIALS = %w[APPLIANCE_STEEL APPLIANCE_GLASS_BLACK APPLIANCE_PANEL APPLIANCE_DARK].freeze
 
+    # A2, 2026-11-28 (Andriy, decision 1): EVERY MODEL HAS TWO BODIES. `planning`
+    # is the printed box - what a plan is worked in; `vendor` is the
+    # manufacturer's own 3D file - what the finished model shows. The block
+    # keeps what both share (host, envelope, anchor) at its top and each
+    # variant beside it, so a printed number is written once. Where the
+    # manufacturer publishes no SKP, `vendor` is null and `vendor_absent` says
+    # why: an empty slot with no reason reads as an oversight.
     def body(model)
       a = find(model)
       a && a['body']
     end
 
-    # The anchor for one installation: the model's own, with that
-    # installation's printed overrides on top (an oven's flush face is 25 mm
-    # further out than its standard one, from the same page).
-    def body_anchor(model, installation = nil)
+    def vendor_body?(model)
+      b = body(model)
+      !!(b && b['vendor'])
+    end
+
+    # Which variant a request gets, and - when it is not the one asked for -
+    # the line that says so. Default: the manufacturer's file where there is
+    # one (decision 1: the finished model shows the vendor's machine).
+    def body_mode_for(model, requested = nil)
+      b = body(model) or return [nil, "#{model}: no body block"]
+      req = requested.nil? ? nil : requested.to_s
+      return [nil, "body #{requested.inspect} is not one of #{BODY_MODES.join(', ')}"] if req && !BODY_MODES.include?(req)
+      return ['planning', nil] if req == 'planning'
+      return ['vendor', nil] if b['vendor']
+
+      why = b['vendor_absent'] || 'no manufacturer 3D in the catalogue'
+      ['planning', "#{model}: #{req ? 'manufacturer 3D asked for, none exists' : 'no manufacturer 3D'} - " \
+                   "drawn as the planning box (#{why})"]
+    end
+
+    # One variant as one flat hash - the shape the drawing layer reads. A
+    # variant's own anchor keys (a vendor file whose origin is the worktop
+    # plane) lie on top of the shared anchor; both sources are kept.
+    def body_view(model, mode = 'planning')
       b = body(model) or return nil
-      base = b['anchor'] || {}
+      v = mode.to_s == 'vendor' ? b['vendor'] : b['planning']
+      return nil unless v
+
+      view = b.reject { |k, _| %w[planning vendor vendor_absent anchor].include?(k) }
+      view = view.merge(v.reject { |k, _| k == 'anchor' }).merge('mode' => mode.to_s)
+      view['anchor'] = (b['anchor'] || {}).merge(v['anchor'] || {}) { |k, a, o| k == 'source' ? "#{a}; #{o}" : o }
+      view
+    end
+
+    # The anchor for one installation and one variant: the shared anchor, the
+    # variant's keys over it, that installation's printed overrides on top (an
+    # oven's flush face is 25 mm further out than its standard one).
+    def body_anchor(model, installation = nil, mode: 'planning')
+      v = body_view(model, mode) || body_view(model, 'planning') or return nil
+      base = v['anchor'] || {}
       over = (base['installations'] || {})[installation.to_s] || {}
       base.reject { |k, _| k == 'installations' }.merge(over)
     end
 
-    # The parts drawn for one installation: a trim kit exists only where the
-    # installation that needs it was chosen.
+    # The planning parts drawn for one installation: a trim kit exists only
+    # where the installation that needs it was chosen.
     def body_parts(model, installation = nil)
       b = body(model) or return []
       inst = (installation || default_installation(model) || 'standard').to_s
-      (b['parts'] || []).select { |p| p['when_installation'].nil? || p['when_installation'] == inst }
+      ((b['planning'] || {})['parts'] || []).select { |p| p['when_installation'].nil? || p['when_installation'] == inst }
     end
 
     # Everything wrong with one body block, in words. [] is a clean block. The
@@ -632,19 +674,18 @@ module UCON
       return ["#{model}: no body block"] unless b
 
       out = []
-      out << "#{model}: body source #{b['source'].inspect} is not one of #{BODY_SOURCES.join(', ')}" unless BODY_SOURCES.include?(b['source'])
       out << "#{model}: body host #{b['host'].inspect} is not one of #{BODY_HOSTS.join(', ')}" unless BODY_HOSTS.include?(b['host'])
       env = b['envelope'] || {}
       out << "#{model}: the envelope names no page" unless env['source'].to_s.match?(/p\.\d+/)
       %w[w d].each { |k| out << "#{model}: envelope #{k} is not a number" unless env[k].is_a?(Numeric) && env[k].positive? }
       out << "#{model}: the anchor names no source" unless (b['anchor'] || {})['source'].to_s.strip != ''
-      if b['source'] == 'vendor_skp'
-        out << "#{model}: a vendor body names no .skp file" unless b['file'].to_s.end_with?('.skp')
-        out << "#{model}: a vendor body does not say which way its front faces" unless %w[-y +y].include?(b['front'])
-      end
-      if b['source'] == 'parametric'
-        parts = b['parts'] || []
-        out << "#{model}: a parametric body has no parts" if parts.empty?
+      plan = b['planning']
+      if !plan.is_a?(Hash)
+        out << "#{model}: no planning body - every model has the printed box (decision 1, 2026-11-28)"
+      else
+        out << "#{model}: the planning body is not parametric" unless plan['source'] == 'parametric'
+        parts = plan['parts'] || []
+        out << "#{model}: the planning body has no parts" if parts.empty?
         parts.each do |p|
           out << "#{model}: part #{p['name']} names no page" unless p['source'].to_s.match?(/p\.\d+/)
           out << "#{model}: part #{p['name']} uses #{p['material']}, not an appliance material" unless BODY_MATERIALS.include?(p['material'])
@@ -654,11 +695,234 @@ module UCON
           out << "#{model}: part #{p['name']} has no extent" if [p['w'], p['d'], p['h']].count { |v| v.to_f.zero? } > 1
         end
       end
+      v = b['vendor']
+      if v.nil?
+        out << "#{model}: no vendor body and no reason why (vendor_absent)" if b['vendor_absent'].to_s.strip.empty?
+      else
+        out << "#{model}: the vendor body is not a vendor_skp" unless v['source'] == 'vendor_skp'
+        out << "#{model}: a vendor body names no .skp file" unless v['file'].to_s.end_with?('.skp')
+        out << "#{model}: a vendor body does not say which way its front faces" unless %w[-y +y].include?(v['front'])
+        out << "#{model}: a vendor body outside sources/" unless v['file'].to_s.start_with?('sources/')
+      end
       unless b['host'] == 'none'
         an = b['anchor'] || {}
         %w[x z].each { |k| out << "#{model}: the anchor states no #{k}" if an[k].nil? }
       end
       out
+    end
+
+    # ------------------------------------------------------- the documents
+    #
+    # A2 (decision 3): the manufacturer's papers travel with the model. Each
+    # names a file under sources/ (git-ignored - it is on one machine and maybe
+    # not the other) and the BSH document number its name starts with. Numbers
+    # are NOT copied from a spec sheet into the catalogue without the design
+    # guide agreeing; the sheet is kept to be opened, not to be mined.
+    DOCUMENT_KINDS = %w[spec_sheet cad_archive design_guide].freeze
+
+    def documents(model)
+      a = find(model)
+      a && a['documents']
+    end
+
+    # root: the repository root. nil -> the files are not looked for (the
+    # suite passes nil on a machine without sources/ and says so).
+    def document_problems(model, root: nil)
+      d = documents(model)
+      return ["#{model}: no documents block"] unless d.is_a?(Hash)
+
+      out = []
+      DOCUMENT_KINDS.each { |k| out << "#{model}: documents has no #{k} entry" unless d[k].is_a?(Hash) }
+      files = DOCUMENT_KINDS.map { |k| [k, d[k]] } + (d['other_cad_archives'] || []).map { |x| ['other_cad_archive', x] }
+      files.each do |k, x|
+        next unless x.is_a?(Hash)
+
+        f = x['file']
+        if f.nil?
+          out << "#{model}: #{k} has neither a file nor a status" if x['status'].to_s.strip.empty?
+          next
+        end
+        out << "#{model}: #{k} #{f} is outside sources/" unless f.start_with?('sources/')
+        if x['doc_no'] && !File.basename(f).start_with?(x['doc_no'])
+          out << "#{model}: #{k} doc_no #{x['doc_no']} is not the number its file name starts with"
+        end
+        out << "#{model}: #{k} #{f} is not on this machine" if root && !File.file?(File.join(root, f))
+      end
+      out
+    end
+
+    # The spec sheet to open, or why there is none: [path, nil] / [nil, words].
+    def spec_sheet_path(model, root)
+      d = documents(model) or return [nil, "#{model}: no documents block"]
+      s = d['spec_sheet'] || {}
+      return [nil, "#{model}: no spec sheet - #{s['status'] || 'not recorded'}"] unless s['file']
+
+      path = File.join(root, s['file'])
+      return [nil, "#{model}: spec sheet not on this machine - #{s['file']} (sources/ is not in git)"] unless File.file?(path)
+
+      [path, nil]
+    end
+
+    # --------------------------------------------- hosts, measured (pure)
+    #
+    # The SketchUp layer reads groups out of an engine definition and hands
+    # their boxes in here as {'name', 'x0','x1','y0','y1','z0','z1'} in mm, in
+    # the unit's own frame. What is DECIDED about them is decided here, where
+    # the suite can see it.
+
+    def seating
+      rules['body_seating'] || {}
+    end
+
+    # The unit's body without its symbols. probe 1020: BL2150's definition
+    # bounds reached y -1191 against a carcass ending at -650, because the
+    # SYM_* opening symbols (door swings on the plan) live inside the
+    # definition. A rangetop seated by those bounds stood 521 mm in front of
+    # the cabinet. So the box is the union of what is built - carcass, fronts,
+    # plinth - and nothing that only describes motion.
+    UNIT_BOX_PARTS = /\A(CARCASS|FRONT|PLINTH)/.freeze
+
+    def unit_box(parts)
+      used = parts.select { |p| p['name'].to_s.match?(UNIT_BOX_PARTS) }
+      if used.empty?
+        return { 'error' => 'no CARCASS, FRONT or PLINTH group in the unit - its definition bounds include the ' \
+                            'opening symbols and are not the cabinet' }
+      end
+
+      box = {}
+      %w[x y z].each do |a|
+        box["#{a}0"] = used.map { |p| p["#{a}0"].to_f }.min
+        box["#{a}1"] = used.map { |p| p["#{a}1"].to_f }.max
+      end
+      carcass = parts.find { |p| p['name'] == 'CARCASS' }
+      box.merge('from' => used.map { |p| p['name'] }.uniq,
+                'ignored' => parts.map { |p| p['name'].to_s }.select { |n| n.start_with?('SYM_') }.uniq,
+                'carcass' => carcass)
+    end
+
+    # A COLUMN WITH AN APPLIANCE OPENING (probe 1020: CR7744, CR7757). The
+    # engine draws no niche instance there - the opening is a group inside the
+    # column's definition, APPLIANCE_OPENING_<h>, on the fronts plane. Two
+    # openings stacked with no front between them are one aperture: a
+    # combination oven takes both.
+    OPENING_SLOT = /\AAPPLIANCE_OPENING/.freeze
+
+    def column_slots(parts)
+      parts.select { |p| p['name'].to_s.match?(OPENING_SLOT) }.sort_by { |p| p['z0'].to_f }
+    end
+
+    def column_apertures(slots, tol: 1.0)
+      out = []
+      slots.sort_by { |s| s['z0'].to_f }.each do |s|
+        last = out.last
+        if last && (s['z0'].to_f - last['z1']).abs <= tol
+          last['z1'] = s['z1'].to_f
+          last['slots'] << s['name']
+          last['x0'] = [last['x0'], s['x0'].to_f].max
+          last['x1'] = [last['x1'], s['x1'].to_f].min
+        else
+          out << { 'slots' => [s['name']], 'x0' => s['x0'].to_f, 'x1' => s['x1'].to_f, 'y0' => s['y0'].to_f,
+                   'y1' => s['y1'].to_f, 'z0' => s['z0'].to_f, 'z1' => s['z1'].to_f }
+        end
+      end
+      out
+    end
+
+    # opening: nil -> the one aperture there is, or a refusal naming the
+    # choices; n -> the n-th opening from the bottom, alone (an oven in one of
+    # CR7744's two 600 openings). Never a guess between two.
+    def pick_column_aperture(name, slots, opening: nil)
+      return { 'error' => "#{name}: the column has no APPLIANCE_OPENING group - not a column built for an appliance" } if slots.empty?
+
+      if opening
+        i = opening.to_i
+        s = slots[i - 1] if i >= 1
+        return column_apertures([s]).first if s
+
+        return { 'error' => "#{name}: opening #{opening.inspect} - the column has #{slots.size} (1 = lowest)" }
+      end
+      aps = column_apertures(slots)
+      return aps.first if aps.size == 1
+
+      list = aps.each_with_index.map { |a, k| format('%d: %s z %g..%g', k + 1, a['slots'].join('+'), a['z0'], a['z1']) }
+      { 'error' => "#{name}: #{aps.size} separate appliance openings (#{list.join('; ')}) - say which with opening: " \
+                   "(1..#{slots.size}, 1 = lowest)" }
+    end
+
+    # Decision 5 (Andriy, 2026-11-28): 610 by the carcass is the least an
+    # American machine needs. Shallower is a finding; 610 and more is silent.
+    def carcass_depth_words(name, depth_mm)
+      min = seating['min_carcass_depth_mm']
+      return [] if min.nil? || depth_mm.nil? || depth_mm.to_f >= min.to_f - 0.5
+
+      [format('%s: carcass depth %g is shallower than %g, the minimum for American appliances (%s)',
+              name, depth_mm.to_f.round(1), min, seating['source'])]
+    end
+
+    # Where the wall is, in the unit's frame (y grows toward the wall). Stated
+    # by the caller, or the carcass back plus a stated gap; the answer says
+    # which, because a drawing must not pass a statement off as a measurement.
+    def wall_plane(cabinet_back_y, wall_y_mm: nil, wall_gap_mm: nil)
+      if wall_y_mm
+        { 'y' => wall_y_mm.to_f, 'how' => "the wall at y #{wall_y_mm} in the unit's frame - STATED by the caller" }
+      else
+        gap = (wall_gap_mm || seating['wall_gap_default_mm'] || 0).to_f
+        { 'y' => cabinet_back_y.to_f + gap,
+          'how' => format('the wall taken at the carcass back + %g - %s', gap,
+                          wall_gap_mm ? 'gap STATED by the caller' : 'no wall measured, gap defaulted') }
+      end
+    end
+
+    # THE BODY FRAME'S ORIGIN, in the host frame, from the anchor. Moved here
+    # from bodies.rb in A2 so the seating can be checked without SketchUp.
+    # frame: {'w','d','z0'} (or the flat array the definition stores).
+    def body_origin(h, model, installation, frame, mode: 'planning', backsplash_mm: nil, adhesive_mm: nil)
+      an = body_anchor(model, installation, mode: mode)
+      fr = frame.is_a?(Hash) ? frame : Hash[*frame]
+      w = fr['w'].to_f
+      d = fr['d'].to_f
+      ox = h['x_center'] - w / 2.0
+      plane = case an['y']
+              when 'carcass_front' then h['carcass_front_y']
+              when 'fronts' then h['fronts_y']
+              when 'worktop_front' then h['worktop_front_y']
+              when 'cabinet_back' then h['cabinet_back_y']
+              when 'cutout_center' then h['y_center']
+              when 'wall_backsplash'
+                h['wall_y'] - (backsplash_mm || an['backsplash_mm']).to_f - (adhesive_mm || an['adhesive_mm']).to_f
+              end
+      raise "#{model}: the host gives no plane for anchor y #{an['y']}" if plane.nil?
+
+      oy = if an['y'] == 'cutout_center'
+             plane - d / 2.0
+           else
+             y_local = an['y_from'] == 'back' ? d - an['y_at_body_mm'].to_f : an['y_at_body_mm'].to_f
+             plane - y_local
+           end
+      datum = case an['z']
+              when 'floor' then h['floor_z']
+              when 'niche_bottom' then h['niche_bottom_z']
+              when 'worktop' then h['worktop_z']
+              when 'hood_bottom' then h['hood_bottom_z']
+              end
+      raise "#{model}: the host gives no datum for anchor z #{an['z']}" if datum.nil?
+
+      z_at = an['z_from'] == 'skp_origin' ? fr['z0'].to_f : an['z_at_body_mm'].to_f
+      [ox, oy, datum - z_at]
+    end
+
+    # Decision 4: a rangetop standing proud of the worktop edge is NORMAL -
+    # the knobs are on its face. Said with its number, never as an error.
+    def overhang_words(model, h, body_front_y)
+      return [] unless h['worktop_front_y']
+
+      over = (h['worktop_front_y'] - body_front_y).round(1)
+      if over.positive?
+        [format('%s stands %g in front of the worktop edge - normal for a rangetop, its controls are on its face ' \
+                '(decision 4, 2026-11-28)', model, over)]
+      else
+        [format('%s: its front is %g behind the worktop edge', model, -over)]
+      end
     end
 
     # DOES THIS MODEL FIT THIS HOST - the question swap_body asks before it
@@ -690,7 +954,9 @@ module UCON
       if want == 'none'
         return res.merge('fits' => false, 'reason' => "#{model} reserves nothing in the cabinetry - #{(b['anchor'] || {})['source']}")
       end
-      if want != kind
+      # A2: a column with an APPLIANCE_OPENING is a niche the engine did not
+      # draw as its own instance - a niche body goes into it.
+      if want != kind && !(want == "niche" && kind == "column_opening")
         return res.merge('fits' => false, 'reason' => "#{model} goes into a #{want}, and this host is a #{kind}")
       end
 
@@ -750,8 +1016,22 @@ module UCON
         if o['d'] && host['depth_mm'] && o['d'].to_f - host['depth_mm'].to_f > tol_mm
           too.call('cutout depth against the cabinet under it', host['depth_mm'], o['d'], o['source'])
         end
-      when 'hood_insert'
-        ins = a['insert'] || {}
+when 'column_opening'
+  # The opening in a column is a CUTOUT in a cabinet face, so the
+  # published cutout is what is compared - the face of an oven or a
+  # coffee machine stands on the fronts around it. Depth as in a niche:
+  # only what lies behind the fronts plane.
+  o = opening(model, inst)
+  return res.merge('fits' => false, 'reason' => "#{model} publishes no opening for #{inst}") unless o
+
+  too.call('opening width', host['width_mm'], o['w'], o['source'])
+  too.call('opening height', host['height_mm'], o['h'], o['source'])
+  inside = body_depth_inside(model, inst)
+  if inside && host['depth_mm'] && inside - host['depth_mm'].to_f > tol_mm
+    too.call('depth behind the fronts', host['depth_mm'], inside, (b['envelope'] || {})['source'])
+  end
+when 'hood_insert'
+  ins = a['insert'] || {}
         # A cut-out is made FOR one insert: any difference either way is a
         # wrong hole, so both directions are mismatches here.
         %w[w d].each do |k|
