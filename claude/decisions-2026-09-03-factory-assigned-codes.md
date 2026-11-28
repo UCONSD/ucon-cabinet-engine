@@ -151,3 +151,18 @@ candidates are already waiting on Andriy and are not added either. This one is
 recorded here in words, with its instance, which is the form this repository
 trusts: **a citation that carries its own claim survives a collision; a bare
 number does not.**
+
+---
+
+## Dated addition, 2026-11-27 — PE1299 asked for in the registry, and held
+
+Spec `claude/spec-2026-11-27-engine-la-backlog.md` S1 asked for `PE1299` as a
+registry row, on the condition (its AC-2) that the printed page be found first.
+The text layers of all FIVE volumes, the Swing extract and the four 2026 folders
+were searched; **no page prints PE1299, PB1299, PJ1299 or a "customisable
+carcass"**. The Metron snapshot of 2026-11-27 does hold all three as general
+articles (`SCOCCA PERSONALIZZABILE PER PENSILI`, grid SCP008, PE1299 W 150-1220 /
+H 601-720 / D 390-620) - which weakens "project-scoped" above, but not
+"registry = printed book". So the rule above stands, the check that pins it stays
+green, and the choice is Andriy's: see
+`claude/findings-2026-11-27-s1-pj0151-pe1299.md`.

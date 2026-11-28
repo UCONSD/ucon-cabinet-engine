@@ -1,0 +1,37 @@
+{
+  "section": "Closing strips and fillers for Maxima and Intarsio",
+  "class": "filler",
+  "family": "Wall H.120",
+  "source_pages": "printed p.434 / PDF 436 (the H.120 row of the third position - 'Wall unit filler in door finishes from 2,3 to 15 cm - with one-piece bottom')",
+  "family_note": "No family-level keys - see fillers_h78.json. Height 1200, wall_hung mounting and the absence of a door-version axis all come from wall_h120.json.",
+  "extraction_note": "DEMAND-DRIVEN, 2026-11-27, spec claude/spec-2026-11-27-engine-la-backlog.md S1. The LA Demo Kitchen upper row H.120 runs into the walls, and the two closing pieces were drawn as boxes because PJ0151 was 'not in the registry'. The H.120 row of the wall filler table on printed p.434 is the LAST row of that table (H.36 PB0151 ... H.96 PF0151, H.120 PJ0151); its depth d.35 is printed beside the table and matches the plain PJ units of wall_h120.json (all 350). Re-read in the text layer of CESAR - 2 Kitchen System.pdf, PDF 436, on 2026-11-27. With this row the table is extracted at every height that has a wall family here.",
+  "db_note": "CONTROL, not SOURCE. The Cesar Metron snapshot (cesar_snapshot.sqlite, GEMO 9.01.36.01, price list 15.09.2025), art_gestionali, PJ0151: n_dim1 150 (min 23, max 150), n_dim2 1200 (min 961, max 1380), n_dim3 350 (min 90, max 350), all three 'fuori misura'. EN description 'WALL UNIT FILLER WITH ONE-PIECE BOTTOM PANEL'. The width range agrees with the page. THE HEIGHT AND DEPTH RANGES ARE NOT PRINTED - the page prints 'from 2,3 to 15 cm' for width and nothing for the other two axes - so they are recorded here as what the factory's database permits and are NOT encoded as registry limits (domain rule 1). A filler beside a PJ unit cut to 961-1200 (the 7612 light-panel decision) is ordered at the neighbour's height through the ordinary height path, which records a reduction; whether the factory treats that as a priced HEIGHT REDUCTION or as the article's own ordered dimension is an Elda question, recorded in claude/findings-2026-11-27-s1-pj0151-pe1299.md.",
+  "data": {
+    "unit_types": {
+      "filler_wall_unit": {
+        "description": "Wall unit filler in door finishes from 2,3 to 15 cm - with one-piece bottom",
+        "object_class": "filler",
+        "handed": false,
+        "interior_confirmed": [
+          "one-piece bottom"
+        ],
+        "source_ref": "printed p.434 / PDF 436",
+        "front_layout": {
+          "kind": "single",
+          "note": "One finished front covering the whole face. NO hinge_axis and no mechanism - a filler does not open, so 70_symbols draws no leaf. The kind is STATED rather than left absent because Panel.effective_slabs and Panel.gola_options both default a missing layout to 'single', and a default is not a source. Family H.120 has no door-version axis (wall_h120.json), so nothing about this front changes in a gola run."
+        },
+        "codes": [
+          {
+            "code": "PJ0151",
+            "width_range_mm": [
+              23,
+              150
+            ],
+            "depth_mm": 350
+          }
+        ],
+        "notes": "Same article as PF0151 one row up, at the H.120 height - see fillers_wall_h96.json for the framed-door note the page prints beside the table ('If the door is framed, the glass/ceramic will be applied to the panel and not to the aluminium support'), and the two minimums it adds: Groove 5 cm, Trama two sides with trama and a polished edge. Ordered width is rounded UP to whole millimetres by Registry.with_ordered_width, because a filler is scribed against a wall."
+      }
+    }
+  }
+}

@@ -268,7 +268,7 @@ Registry  = UCON::CabinetEngine::Registry
 Export    = UCON::CabinetEngine::Export
 Generator = UCON::CabinetEngine::Generator
 
-check('registry loads and holds 1670 codes (46 open units + 39 open end units + 490 base + 74 sink + 12 appliance + 304 wall + 15 glass wall + 22 USA tall + 427 tall + 18 fillers + 124 end panels + 44 panel sheets + 8 Horizontal Thin + 9 shelves + 2 ceramic tops + 22 mirrors + 12 washbasins)') do
+check('registry loads and holds 1671 codes (46 open units + 39 open end units + 490 base + 74 sink + 12 appliance + 304 wall + 15 glass wall + 22 USA tall + 427 tall + 19 fillers + 124 end panels + 44 panel sheets + 8 Horizontal Thin + 9 shelves + 2 ceramic tops + 22 mirrors + 12 washbasins)') do
   # 2026-09-30, glass wall H.72 / H.84: +6 - printed p.313-314, the 7612 sink wall.
   # 2026-09-28, open units: +46 - printed p.455-456 whole but the base H.60 row
   # (12 base, 14 wall, 20 tall), each joining its height family.
@@ -315,7 +315,8 @@ check('registry loads and holds 1670 codes (46 open units + 39 open end units + 
   # 1562 -> 1636 2026-10-14: the THIRD BOOK, Bathroom Collection p.85 and p.90-91 (74 base-class codes, 7612 bathrooms)
   # 1636 -> 1658 2026-10-14 (core 1.9.30): Bathroom Collection mirrors p.182-185, 22 UCON keys (no code is printed)
   # 1658 -> 1670 2026-10-16 (core 1.9.31): Bathroom Collection integrated washbasins p.132, LVBP04 + LVBF05
-  raise "got #{n}" unless n == 1670
+  # 1670 -> 1671 2026-11-27 (core 1.9.35): PJ0151, the H.120 row of the wall filler table, printed p.434 (spec S1)
+  raise "got #{n}" unless n == 1671
 end
 check('B80601 resolves to the frozen-baseline dimensions') do
   u = Registry.lookup('B80601')
@@ -508,9 +509,9 @@ check('gola profile body recorded in registry: 30 / 57 / 27') do
                          b['profile_depth_mm'] == 27
 end
 
-check('registry catalog: 1670 rows, each with code/dims/description/source') do
+check('registry catalog: 1671 rows, each with code/dims/description/source') do
   cat = Registry.catalog
-  raise cat.length.to_s unless cat.length == 1670 # +12 2026-10-16 washbasins p.132; +22 2026-10-14 mirrors; +74 2026-10-14 Bathroom Collection
+  raise cat.length.to_s unless cat.length == 1671 # +1 2026-11-27 PJ0151 p.434 (S1); +12 2026-10-16 washbasins p.132; +22 2026-10-14 mirrors; +74 2026-10-14 Bathroom Collection
   # THREE ways to be dimensioned, not one. A corner row carries corner_geometry
   # instead of a width; a filler carries the RANGE the catalog prints instead
   # of the width it never prints. A depth is required of anything we offer to
@@ -11074,6 +11075,77 @@ check('build asks filler_beside_ground: hangs beside a raised unit, refuses a wr
   pe = UCON::CabinetEngine::Registry.lookup('PE0151')
   se = UCON::CabinetEngine::Registry.lookup('SE0700')
   raise 'PE0151 is the H.72 filler beside a top element' unless pe['height_mm'] == se['height_mm'] && pe['object_class'] == 'filler'
+end
+
+puts "\nPJ0151, the H.120 wall filler (spec 2026-11-27 S1, core 1.9.35)"
+# One check per row of the S1 input/output matrix. Rows 5-7 (PE1299) are NOT
+# here: no printed page carries PE1299 in any of the five volumes, so it stays
+# out of the registry and the check 'A CODE THE CATALOG DOES NOT PRINT IS
+# FLAGGED' still pins that. See claude/findings-2026-11-27-s1-pj0151-pe1299.md.
+check('S1 row 1: PJ0151 at 54,5 is an H.120 filler, 350 deep like PJ0900, ordered 55') do
+  pj = Registry.lookup('PJ0151')
+  raise pj.inspect unless pj['family'] == 'Wall H.120' && pj['object_class'] == 'filler' &&
+                          pj['height_mm'] == 1200 && pj['depth_mm'] == 350 &&
+                          pj['width_range_mm'] == [23, 150] && pj['mounting'] == 'wall_hung'
+  raise 'source must be the printed page' unless pj['source_ref'].end_with?('printed p.434 / PDF 436')
+  raise 'a filler does not open' unless pj['front_layout']['kind'] == 'single' && !pj['front_layout']['hinge_axis']
+  # THE FRONT PLANE: a wall unit's front sits at its carcass depth, so the same
+  # depth is the same plane. PJ0900 is the neighbour the spec names.
+  raise 'PJ0151 must share PJ0900 depth' unless Registry.lookup('PJ0900')['depth_mm'] == pj['depth_mm']
+  u = Registry.with_ordered_width(pj, 54.5)
+  raise u.inspect unless u['width_mm'] == 55 && u['width_clear_mm'] == 54.5 && u['scribe_mm'] == 0.5
+  attrs = Generator.attributes_for(u)
+  raise attrs.inspect unless attrs['code'] == 'PJ0151' && attrs['width_mm'] == 55 &&
+                             attrs['height_mm'] == 1200 && attrs['depth_mm'] == 350
+  Contract.validate!(attrs)
+end
+
+check('S1 row 2: PJ0151 builds at both ends of the range, 23 and 150') do
+  [23, 150].each do |w|
+    u = Registry.with_ordered_width(Registry.lookup('PJ0151'), w)
+    raise "#{w}: #{u['width_mm']}" unless u['width_mm'] == w
+    Contract.validate!(Generator.attributes_for(u))
+  end
+end
+
+check('S1 row 3: PJ0151 at 22 or 151 is refused, and the refusal names 23 to 150') do
+  [22, 151, 150.2].each do |w|
+    begin
+      Registry.with_ordered_width(Registry.lookup('PJ0151'), w)
+      raise "#{w} accepted"
+    rescue ArgumentError => e
+      raise "#{w}: #{e.message}" unless e.message.include?('made from 23 to 150 mm')
+    end
+  end
+end
+
+check('S1 row 4: beside a PJ cut to 1178 the filler takes 1178, as a HEIGHT REDUCTION') do
+  pj   = Registry.lookup('PJ0151')
+  pj9  = Registry.lookup('PJ0900')
+  cut  = pj9.merge('height_mm' => 1178)
+  h = Generator.filler_follow_height(pj, cut, pj9)
+  raise "followed #{h.inspect}" unless h == 1178
+  u = Registry.with_ordered_height(pj, h)
+  raise u.inspect unless u['height_mm'] == 1178 && u['height_reduced_from_mm'] == 1200
+  attrs = Generator.attributes_for(Registry.with_ordered_width(u, 54.5))
+  raise 'the order must say it' unless
+    Array(attrs['variants']).any? { |v| v['key'] == 'HEIGHT REDUCTION' && v['value'].include?('1200') }
+  raise attrs['height_mm'].inspect unless attrs['height_mm'] == 1178
+  Contract.validate!(attrs)
+  # and where it must NOT follow
+  raise 'an uncut neighbour has nothing to give' unless Generator.filler_follow_height(pj, pj9, pj9).nil?
+  raise 'already at that height' unless Generator.filler_follow_height(u, cut, pj9).nil?
+  pf = Registry.lookup('PF0151')
+  raise 'another family is the wrong article, and stays refused' unless
+    Generator.filler_follow_height(pf, cut, pj9).nil?
+  raise 'a cabinet is not a filler' unless Generator.filler_follow_height(pj9, cut, pj9).nil?
+  # and build asks it only when no height was asked for
+  gen = File.read(File.expand_path('../src/ucon_cabinet_engine/core/60_generator.rb', __dir__))
+  raise 'wired' unless gen.include?('follow = filler_height_from_neighbour(model, unit)') &&
+                       gen.include?('unit = Registry.with_ordered_height(unit, follow) if follow')
+  i_follow = gen.index('follow = filler_height_from_neighbour(model, unit)')
+  i_beside = gen.index('ground, why = filler_beside_ground(model, unit)')
+  raise 'the follow must come BEFORE the height refusal' unless i_follow < i_beside
 end
 
 puts "\nappliance openings: one per niche, on their own tag (core 1.9.17)"

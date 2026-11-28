@@ -130,12 +130,19 @@ echo "===== 2. stage, BY NAME ====="
 # 2026-11-11, Mac Mini: 1791 Primary Bath v0.8 (study, +3/4", not released) and v0.9 - back to the KPS height,
 # drains stay (left drain measured by Andriy = right, 23 1/4"), sink drain bodies modelled and centred on the trap.
 # 7 files predicted; the list must print 7.
-git add tools/mep/probes/1791/1791_105_pbath_raise.rb \
-        tools/mep/probes/1791/1791_106_pbath_set_v08.rb \
-        tools/mep/probes/1791/1791_107_pbath_back_to_kps.rb \
-        tools/mep/probes/1791/1791_107b_center_drain.rb \
-        tools/mep/probes/1791/1791_108_pbath_set_v09.rb \
-        tools/mep/projects/1791_pbath_asis.json \
+# 2026-11-27, Mac (LA Demo Kitchen): core 1.9.35 - engine story S1 of claude/spec-2026-11-27-engine-la-backlog.md:
+# PJ0151 (wall filler H.120, p.434) in the registry, filler takes its family neighbour's reduced height (HEIGHT REDUCTION).
+# PE1299 NOT added (no printed page) - see claude/findings-2026-11-27-s1-pj0151-pe1299.md.
+# NOT in this commit, other sessions' work: tools/wallpanels/room_extras.rb, tools/glb_export.rb, tools/wallpanels/walls/AP_ML_Foyer_v2*.json.
+# 9 files predicted; the list must print 9.
+git add registry/cesar/fillers_wall_h120.json \
+        src/ucon_cabinet_engine/core/60_generator.rb \
+        src/ucon_cabinet_engine/core/00_version.rb \
+        tools/test_contract.rb \
+        claude/findings-2026-11-27-s1-pj0151-pe1299.md \
+        claude/spec-2026-11-27-engine-la-backlog.md \
+        claude/README.md \
+        claude/decisions-2026-09-03-factory-assigned-codes.md \
         build/go.sh
 
 echo

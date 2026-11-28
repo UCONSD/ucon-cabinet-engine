@@ -1135,6 +1135,13 @@ module UCON
         # and a filler whose height is not the neighbour's is refused in a
         # sentence instead of drawn somewhere else.
         if unit['object_class'].to_s == 'filler' && !stands_on_unit_below?(unit)
+          # A CUT NEIGHBOUR OF THE FILLER'S OWN FAMILY (core 1.9.35, spec
+          # 2026-11-27 S1 row 4). Only when nobody asked for a height - an asked
+          # one is the person's and goes through as it always did.
+          if height_mm.nil? || height_mm.to_s.empty?
+            follow = filler_height_from_neighbour(model, unit)
+            unit = Registry.with_ordered_height(unit, follow) if follow
+          end
           ground, why = filler_beside_ground(model, unit)
           raise ArgumentError, why if why
           if ground
@@ -2402,6 +2409,63 @@ module UCON
         [{ 'mounting' => 'wall_hung', 'mount_bottom_mm' => bottom }, nil]
       rescue StandardError
         [nil, nil]
+      end
+
+      # ---- THE HEIGHT A FILLER TAKES FROM A CUT NEIGHBOUR (core 1.9.35) -----
+      # LA Demo Kitchen, spec 2026-11-27 S1 row 4: the H.120 upper row is cut
+      # to 961-1200 under a light panel (the 7612 decision), and the PJ0151 at
+      # the wall must be as high as the unit it closes against. Before this the
+      # filler was refused with "pick the filler of PJ0900's own height" - and
+      # there is no other filler to pick: PJ0151 IS that height's filler, only
+      # cut. So the refusal stays for a DIFFERENT family (that one really is the
+      # wrong article) and gives way for the SAME family when the neighbour's
+      # own height is a modification.
+      #
+      # WHY ONLY A MODIFIED NEIGHBOUR: an unmodified neighbour of the same
+      # family already has the filler's height, and one whose height differs
+      # without being cut is a family mismatch the old refusal exists to name.
+      # The height then goes through Registry.with_ordered_height, so the order
+      # carries HEIGHT REDUCTION exactly as a cut cabinet does - whether Cesar
+      # prices it for a filler (its own DB height range is 961-1380) is open
+      # with Elda, see claude/findings-2026-11-27-s1-pj0151-pe1299.md.
+      #
+      # Pure: the arguments are the filler row, the neighbour's EFFECTIVE row
+      # and its REGISTRY row, so the headless suite decides it, not a model.
+      def filler_follow_height(filler, neighbour_effective, neighbour_registry)
+        return nil unless filler && neighbour_effective && neighbour_registry
+        return nil unless filler['object_class'].to_s == 'filler'
+
+        fam = filler['family'].to_s
+        return nil if fam.empty? || neighbour_effective['family'].to_s != fam
+
+        nb_h  = neighbour_effective['height_mm'].to_f
+        cat_h = neighbour_registry['height_mm'].to_f
+        f_h   = filler['height_mm'].to_f
+        return nil unless nb_h.positive? && cat_h.positive? && f_h.positive?
+        return nil if (nb_h - cat_h).abs <= 1 # the neighbour is not cut
+        return nil if (nb_h - f_h).abs <= 1   # nothing to follow
+
+        nb_h.round
+      end
+
+      # The model half of filler_follow_height: the selected unit, read through
+      # its CODE and its own attributes - the same reading filler_beside_ground
+      # makes, so the two cannot disagree about who the neighbour is.
+      def filler_height_from_neighbour(model, filler)
+        sel = selected_unit(model)
+        return nil unless sel
+
+        attrs = Contract.read(sel.definition) || {}
+        code  = attrs['code'].to_s
+        return nil if code.empty?
+
+        row = (Registry.lookup(code) rescue nil)
+        return nil unless row
+
+        nb = effective(row.merge(inherited_ground(sel.definition)), attrs)
+        filler_follow_height(filler, nb, row)
+      rescue StandardError
+        nil
       end
 
       def stands_on_needs_a_unit_message(code, unit = nil)
