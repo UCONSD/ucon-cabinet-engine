@@ -135,12 +135,22 @@ echo "===== 2. stage, BY NAME ====="
 # PE1299 NOT added (no printed page) - see claude/findings-2026-11-27-s1-pj0151-pe1299.md.
 # NOT in this commit, other sessions' work: tools/wallpanels/room_extras.rb, tools/glb_export.rb, tools/wallpanels/walls/AP_ML_Foyer_v2*.json.
 # 9 files predicted; the list must print 9.
-git add registry/cesar/fillers_wall_h120.json \
+# 2026-11-27, laptop: S1 committed LOCALLY as 3c5c26d + 5f5e1f8 (spec only). NOT PUSHED as of the S5 session:
+# .git/refs/remotes/origin/main = b0b997f (two Inessa MEP commits from the other Mac), which is not an
+# ancestor of local main - the branches have diverged and git push will be rejected until they are joined.
+# 2026-11-27, laptop (LA Demo Kitchen): core 1.9.36 - engine story S5 of claude/spec-2026-11-27-engine-la-backlog.md:
+# a code from the factory's estimate ("a disegno", PE1299 / PJ1299) built by Generator.build_factory_code from the new
+# store factory_codes/cesar.json (outside registry/), estimate row required. PE1299 stays out of registry/cesar.
+# NOT in this commit, other sessions' work: tools/wallpanels/room_extras.rb, tools/glb_export.rb, tools/wallpanels/walls/AP_ML_Foyer_v2*.json.
+# build/commit-msg.txt is git-ignored (build/*) and is read by git commit -F, never staged.
+# The S5 spec itself is already in 5f5e1f8, so it is not listed.
+# 9 files predicted; the list must print 9.
+git add factory_codes/cesar.json \
+        src/ucon_cabinet_engine/core/58_factory_code.rb \
         src/ucon_cabinet_engine/core/60_generator.rb \
         src/ucon_cabinet_engine/core/00_version.rb \
         tools/test_contract.rb \
-        claude/findings-2026-11-27-s1-pj0151-pe1299.md \
-        claude/spec-2026-11-27-engine-la-backlog.md \
+        claude/findings-2026-11-27-s5-factory-code-pe1299.md \
         claude/README.md \
         claude/decisions-2026-09-03-factory-assigned-codes.md \
         build/go.sh

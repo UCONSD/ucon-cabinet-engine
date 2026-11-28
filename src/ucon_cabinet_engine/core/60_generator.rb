@@ -1334,6 +1334,59 @@ module UCON
         end
       end
 
+      # ---- A CODE FROM THE FACTORY'S ORDER, "a disegno" (core 1.9.36) ---------
+      # Spec 2026-11-27 S5. Every decision - is the code held, which estimate
+      # row, what size, what is in it - is FactoryCode.unit_for, headless and
+      # tested. This is only the drawing, and it is deliberately NOT a branch of
+      # build: build starts from Registry.lookup, and a code the book does not
+      # print must never reach the registry path (domain rule 1).
+      #
+      # It hangs and has no plinth (S5 row 8). The bottom cut-out for a hood
+      # insert is a variant and a note, never geometry: no source sizes it.
+      #
+      # UNTESTED HEADLESS - it draws. Run it in the model before believing it.
+      def build_factory_code(code, model = Sketchup.active_model, width_mm: nil, height_mm: nil,
+                             depth_mm: nil, fronts: nil, estimate: nil, row: nil,
+                             front_lines: nil, mount_bottom_mm: nil, bottom_cutout: nil)
+        unit = FactoryCode.unit_for(code, width_mm: width_mm, height_mm: height_mm,
+                                          depth_mm: depth_mm, fronts: fronts,
+                                          estimate: estimate, row: row,
+                                          front_lines: front_lines,
+                                          mount_bottom_mm: mount_bottom_mm,
+                                          bottom_cutout: bottom_cutout)
+        attrs = FactoryCode.attributes_for(unit)
+        # Validated BEFORE the operation opens, so a refusal leaves no empty
+        # definition behind.
+        Contract.validate!(attrs.dup)
+        placement = placement_transform(model, unit)
+        z0 = base_z_mm(unit)
+
+        model.start_operation("UCON: build #{unit['code']} (a disegno)", true)
+        begin
+          carcass_mat = Geometry.material(model, 'UCON_Carcass_Light_Gray', [220, 220, 216])
+          front_mat   = Geometry.material(model, 'UCON_Front_White',        [245, 245, 245])
+          definition = model.definitions.add(
+            "CESAR_#{unit['code']}_A_DISEGNO_#{Time.now.strftime('%Y%m%d_%H%M%S')}"
+          )
+          e = definition.entities
+          Geometry.box(e, 'CARCASS', 0, 0, z0,
+                       unit['width_mm'], unit['depth_mm'], unit['height_mm'], carcass_mat)
+          front_slabs(unit).each { |slab| draw_front_slab(e, slab, unit, z0, front_mat) }
+          Contract.write!(definition, attrs)
+          Symbols.draw(model, definition, unit, nil)
+
+          instance = model.active_entities.add_instance(definition, placement)
+          instance.name = "Cesar #{unit['code']} — A DISEGNO, #{unit['source_ref']}"
+          model.selection.clear
+          model.selection.add(instance)
+          model.commit_operation
+          instance
+        rescue StandardError
+          model.abort_operation
+          raise
+        end
+      end
+
       # Front layout -> flat slab list, in mm, z measured from the carcass
       # bottom. Slabs butt together with no drawn gap, so each joint reads as
       # exactly one line — the same one-line-per-edge rule as the flush front.

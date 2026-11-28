@@ -23,6 +23,9 @@ require_relative '../src/ucon_cabinet_engine/core/22_placement'
 # one core file that genuinely needs SketchUp and is deliberately not loaded.
 require_relative '../src/ucon_cabinet_engine/core/40_unit_b80601'
 require_relative '../src/ucon_cabinet_engine/core/50_registry'
+# 58_factory_code is PURE: the a-disegno path of spec 2026-11-27 S5 decides every
+# refusal and attribute here; only Generator.build_factory_code draws.
+require_relative '../src/ucon_cabinet_engine/core/58_factory_code'
 # 85_export is the order schedule and is PURE - no SketchUp at all, which is
 # what lets it be checked against a real factory estimate headlessly.
 require_relative '../src/ucon_cabinet_engine/core/85_export'
@@ -3597,8 +3600,11 @@ check('one place turns a slab into geometry, and every caller goes through it') 
   gen   = code.call('60_generator.rb')
   panel = code.call('80_panel.rb')
   # 1 definition + 2 calls in build, 1 call in the properties panel.
-  raise 'the generator must define it and use it twice' unless
-    gen.scan('draw_front_slab').length == 3
+  # 2026-11-27 (core 1.9.36, spec S5): + 1 call in build_factory_code, the a
+  # disegno path - a caller that goes THROUGH the seam, which is what this
+  # check exists to keep true. So the generator count is 4, not 3.
+  raise 'the generator must define it and use it three times' unless
+    gen.scan('draw_front_slab').length == 4
   raise 'the properties panel must rebuild through it' unless
     panel.scan('Generator.draw_front_slab').length == 1
   # and must no longer keep its own copy of the box call
@@ -11820,6 +11826,168 @@ check('1.9.31: the workmanship table is read, and the client sink names its cuto
   w = raw['workmanships']['rows']
   raise w.keys.inspect unless %w[FST FFT FSP FAN FRU].all? { |k| w.key?(k) } && w['FSP']['points'] == 465
   raise 'the surcharge note still calls the table unread' if raw['surcharges']['note'].include?('which is UNREAD')
+end
+
+puts "\nA code from the factory's order, a disegno: PE1299 (spec 2026-11-27 S5, core 1.9.36)"
+# One check per row of the S5 input/output matrix, then AC-1 and AC-2. The rule
+# is claude/decisions-2026-09-03-factory-assigned-codes.md: her code, our
+# dimension. Ranges are the Metron snapshot of 2026-11-27 (factory_codes/cesar.json).
+FactoryCode = UCON::CabinetEngine::FactoryCode
+S5_LA = { width_mm: 914, height_mm: 695, depth_mm: 620, estimate: '2026/30833', row: 8 }.freeze
+
+# The refusal must happen AND say the right thing: a refusal for the wrong
+# reason passes a bare rescue and hides the real gap.
+def s5_refusal(fragment)
+  yield
+  raise "accepted, expected a refusal containing #{fragment.inspect}"
+rescue ArgumentError => e
+  raise "refused for the wrong reason: #{e.message.inspect}" unless e.message.include?(fragment)
+end
+
+check('S5 row 1: PE1299 914 x 695 x 620 + 2 fronts, from estimate 2026/30833 row 8') do
+  u = FactoryCode.unit_for('PE1299', **S5_LA.merge(fronts: 2))
+  a = FactoryCode.attributes_for(u)
+  Contract.validate!(a.dup)
+  raise a.inspect unless a['code'] == 'PE1299' && a['width_mm'] == 914 &&
+                         a['height_mm'] == 695 && a['depth_mm'] == 620
+  raise a['source_ref'] unless a['source_ref'] == 'Metron estimate 2026/30833 row 8'
+  raise 'PRELIMINARY until Elda confirms (domain rule 2)' unless a['code_status'] == 'PRELIMINARY'
+  d = FactoryCode.describe(a)
+  raise d.inspect unless d == { 'source_kind' => 'factory_order', 'a_disegno' => true,
+                                'estimate' => '2026/30833', 'row' => 8 }
+  slabs = Generator.front_slabs(u)
+  raise slabs.inspect unless slabs.length == 2 && slabs.all? { |s| s[:w_mm] == 457.0 && s[:h_mm] == 695 }
+  raise 'the two fronts must cover the width' unless slabs.last[:x_mm] + slabs.last[:w_mm] == 914
+  raise 'two fronts, two order lines' unless a['companion_refs'].length == 2
+  raise 'a points figure reached the object' if a.to_s =~ /\b(346|138)\b/
+end
+
+check('S5 row 2: the same, carcass only - no front drawn, no front line') do
+  u = FactoryCode.unit_for('PE1299', **S5_LA.merge(fronts: 0))
+  a = FactoryCode.attributes_for(u)
+  Contract.validate!(a.dup)
+  raise 'a carcass-only body drew a front' unless Generator.front_slabs(u).empty?
+  raise 'no front, no FRN line' if a.key?('companion_refs')
+  raise a['opening'] unless a['opening'] == 'none' && !a.key?('front_height_mm')
+  comp = a['variants'].find { |v| v['key'] == FactoryCode::COMPOSITION_KEY }
+  raise comp.inspect unless comp && comp['value'].include?('Carcass only')
+  s5_refusal('say what is in it') { FactoryCode.unit_for('PE1299', **S5_LA) }
+end
+
+check('S5 row 3: fronts as their own rows - FRN code off the estimate, H x W ours') do
+  # FRN007770597 / FRN014370597 are real codes from docs/Cesar_Estimate_Teardown_v0.1.md;
+  # the rows here are a fixture. The code is a SIZE BIN and is never compared with our size.
+  lines = [{ code: 'FRN007770597', row: 20 }, { 'code' => 'FRN014370597', 'row' => 21, 'estimate' => '2026/30830' }]
+  u = FactoryCode.unit_for('PE1299', **S5_LA.merge(fronts: 2, front_lines: lines))
+  a = FactoryCode.attributes_for(u)
+  Contract.validate!(a.dup)
+  l = a['companion_refs']
+  raise l.inspect unless l.map { |x| x['code'] } == %w[FRN007770597 FRN014370597] &&
+                         l.all? { |x| x['um'] == 'PZ' && x['qty'] == 1 && x['origin'] == 'chosen' }
+  raise l[0]['source_ref'] unless l[0]['source_ref'] == 'Metron estimate 2026/30833 row 20'
+  raise l[1]['source_ref'] unless l[1]['source_ref'] == 'Metron estimate 2026/30830 row 21'
+  size = l[0]['variants'].first
+  raise size.inspect unless size['key'] == 'FRONT SIZE' && size['value'].start_with?('H 695 x W 457 x 22')
+  rows = Export.rows([a])
+  raise rows.map { |r| [r['level'], r['code']] }.inspect unless
+    rows.map { |r| [r['level'], r['code']] }.first(3) == [[0, 'PE1299'], [1, nil], [1, 'FRN007770597']]
+  raise 'the size must reach the order' unless rows.any? { |r| r['level'] == 2 && r['description'].to_s.include?('H 695 x W 457') }
+  # Unnamed fronts stay nil and say so on the order - never a code made up from our size.
+  bare = FactoryCode.attributes_for(FactoryCode.unit_for('PE1299', **S5_LA.merge(fronts: 2)))
+  raise 'an FRN code was assembled' unless bare['companion_refs'].all? { |x| x['code'].nil? }
+  raise 'unresolved must be visible' unless
+    Export.rows([bare]).any? { |r| r['description'].to_s.include?('UNRESOLVED') }
+  s5_refusal('not an FRN front code') { FactoryCode.unit_for('PE1299', **S5_LA.merge(fronts: 1, front_lines: [{ code: 'DZAK22', row: 3 }])) }
+  s5_refusal('one line per front') { FactoryCode.unit_for('PE1299', **S5_LA.merge(fronts: 2, front_lines: [{ code: 'FRN007770597', row: 3 }])) }
+  s5_refusal('estimate it came from') { FactoryCode.unit_for('PE1299', **S5_LA.merge(fronts: 1, front_lines: [{ code: 'FRN007770597' }])) }
+end
+
+check('S5 row 4: outside the Metron range is refused with the range; the edges build') do
+  [[150, 601, 390], [1220, 720, 620]].each do |w, h, d|
+    FactoryCode.unit_for('PE1299', width_mm: w, height_mm: h, depth_mm: d, fronts: 2, estimate: '2026/30833', row: 8)
+  end
+  [[149, 695, 620, 'W 149'], [1221, 695, 620, 'W 1221'], [914, 600, 620, 'H 600'],
+   [914, 721, 620, 'H 721'], [914, 695, 389, 'D 389'], [914, 695, 621, 'D 621']].each do |w, h, d, asked|
+    s5_refusal('W 150-1220, H 601-720, D 390-620') do
+      FactoryCode.unit_for('PE1299', width_mm: w, height_mm: h, depth_mm: d, fronts: 0, estimate: '2026/30833', row: 8)
+    end
+    s5_refusal(asked) do
+      FactoryCode.unit_for('PE1299', width_mm: w, height_mm: h, depth_mm: d, fronts: 0, estimate: '2026/30833', row: 8)
+    end
+  end
+  s5_refusal('needs W, H and D') { FactoryCode.unit_for('PE1299', estimate: '2026/30833', row: 8, fronts: 0, width_mm: 914) }
+  # Elda's rule on 30829-30830: a front panel is max 1200 wide.
+  s5_refusal('over the 1200 mm') { FactoryCode.unit_for('PE1299', **S5_LA.merge(width_mm: 1220, fronts: 1)) }
+  FactoryCode.unit_for('PE1299', **S5_LA.merge(width_mm: 1200, fronts: 1))
+end
+
+check('S5 row 5: no estimate, no build - the code must say which document gave it') do
+  s5_refusal('factory code needs the estimate it came from') { FactoryCode.unit_for('PE1299', **S5_LA.merge(fronts: 2, estimate: nil)) }
+  s5_refusal('factory code needs the estimate it came from') { FactoryCode.unit_for('PE1299', **S5_LA.merge(fronts: 2, row: nil)) }
+  s5_refusal('not a Metron estimate number') { FactoryCode.unit_for('PE1299', **S5_LA.merge(fronts: 2, estimate: 'Elda')) }
+  s5_refusal('not a row number') { FactoryCode.unit_for('PE1299', **S5_LA.merge(fronts: 2, row: 'eight')) }
+end
+
+check('S5 row 6: a code in neither the book nor the store is refused, never assembled') do
+  s5_refusal('never assembled from the grammar') { FactoryCode.unit_for('PE1298', **S5_LA.merge(fronts: 2)) }
+  # PB1299 is in Metron with NO range, against a 1067 ordered on 30830 - held back, not guessed.
+  s5_refusal('never assembled from the grammar') { FactoryCode.unit_for('PB1299', **S5_LA.merge(fronts: 2)) }
+  store = JSON.parse(File.read(FactoryCode.store_path))
+  raise 'PB1299 must say why it is not held' unless store['not_held'].key?('PB1299')
+  # And a printed article does not come in by this door.
+  s5_refusal('printed catalog article') { FactoryCode.unit_for('PJ0900', **S5_LA.merge(fronts: 2)) }
+end
+
+check('S5 row 7: the order marks it A DISEGNO, the way drawn bodies are marked today') do
+  a = FactoryCode.attributes_for(FactoryCode.unit_for('PE1299', **S5_LA.merge(fronts: 2)))
+  units = Export.rows([export_attrs('B80601'), a]).select { |r| r['level'].zero? }
+  raise units.map { |r| [r['code'], r['flag']] }.inspect unless
+    units.map { |r| [r['code'], r['flag']] } == [['PE1299', Export::FLAG_A_DISEGNO], ['B80601', nil]]
+  raise 'our width, not the slot' unless units.first['l_mm'] == 914
+  raise 'and the notes say so in words' unless a['notes'].start_with?('ELEMENTO A DISEGNO.')
+end
+
+check('S5 row 8: it hangs with no plinth, and the hood cut-out is a mark, not geometry') do
+  u = FactoryCode.unit_for('PE1299', **S5_LA.merge(fronts: 2, bottom_cutout: 'the hood insert'))
+  a = FactoryCode.attributes_for(u)
+  Contract.validate!(a.dup)
+  raise a.inspect unless a['mounting'] == 'wall_hung' && a['mount_bottom_mm'] == Standards::WALL_MOUNT_BOTTOM_MM
+  raise 'a hung body drew a plinth' if Generator.plinth?(u)
+  raise 'carcass starts at the hanging height' unless Generator.base_z_mm(u) == Standards::WALL_MOUNT_BOTTOM_MM
+  cut = a['variants'].find { |v| v['key'] == 'BOTTOM CUT-OUT' }
+  raise a['variants'].inspect unless cut && cut['value'].include?('NOT DRAWN') && a['notes'].include?('not drawn')
+  raise 'the cut-out became geometry' unless Generator.front_slabs(u).length == 2 &&
+                                            Generator.front_slabs(u).none? { |s| s[:kind] }
+  hung = FactoryCode.unit_for('PE1299', **S5_LA.merge(fronts: 0, mount_bottom_mm: 1650))
+  raise 'a stated hanging height wins' unless FactoryCode.attributes_for(hung)['mount_bottom_mm'] == 1650
+  raise 'no cut-out asked, none recorded' if
+    FactoryCode.attributes_for(hung)['variants'].any? { |v| v['key'] == 'BOTTOM CUT-OUT' }
+end
+
+check('S5 AC-1: the same code on a second object carries its OWN estimate row') do
+  first  = FactoryCode.attributes_for(FactoryCode.unit_for('PE1299', **S5_LA.merge(fronts: 2)))
+  second = FactoryCode.attributes_for(FactoryCode.unit_for('PE1299', **S5_LA.merge(fronts: 2, estimate: '2026/31001', row: 4)))
+  raise 'two objects, one source_ref' if first['source_ref'] == second['source_ref']
+  raise second['source_ref'] unless second['source_ref'] == 'Metron estimate 2026/31001 row 4'
+  # The store REMEMBERS 30833 row 8 and must never lend it to an object.
+  raise 'the history line is gone' unless FactoryCode.article('PE1299')['estimates_seen'].first.include?('2026/30833 row 8')
+  s5_refusal('estimate it came from') { FactoryCode.unit_for('PE1299', width_mm: 914, height_mm: 695, depth_mm: 620, fronts: 2) }
+end
+
+check('S5 AC-2: PE1299 and its kin stay OUT of the registry, and the store stays out of registry/') do
+  FactoryCode.codes.each do |c|
+    raise "#{c} entered the registry" if Registry.codes.include?(c)
+    raise "#{c} is a catalog article now" if Export.send(:catalog_article?, c)
+    art = FactoryCode.article(c)
+    %w[w h d].each { |ax| raise "#{c} #{ax}: no range held" unless art['range_mm'][ax].is_a?(Array) && art['range_mm'][ax].length == 2 }
+    raise "#{c}: no Metron description" if art['description_en'].to_s.empty?
+  end
+  raise FactoryCode.codes.inspect unless FactoryCode.codes == %w[PE1299 PJ1299]
+  raise 'the store must live outside registry/' if FactoryCode.store_path.include?('/registry/')
+  raise 'the registry check still pins PE1299 out' unless Export.flag_for('code' => 'PE1299') == Export::FLAG_A_DISEGNO
+  # PJ1299 is the same rule at H.120, 961-1200.
+  s5_refusal('H 961-1200') { FactoryCode.unit_for('PJ1299', **S5_LA.merge(fronts: 0)) }
+  FactoryCode.unit_for('PJ1299', **S5_LA.merge(height_mm: 1178, fronts: 2))
 end
 
 puts "\n#{$checks} checks, #{$failures} failure(s)\n\n"

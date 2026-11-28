@@ -1,0 +1,42 @@
+{
+  "_about": "CODES THE FACTORY ISSUES THAT THE PRINTED BOOK DOES NOT CARRY. Not the registry: registry/cesar is the printed catalog and only the printed catalog (domain rule 1; claude/decisions-2026-09-03-factory-assigned-codes.md). A code here can be BUILT only with the estimate row that named it on the object (spec 2026-11-27 S5, AC-1): this file says what Metron allows for the article, never which object it belongs to. Created 2026-11-27, core 1.9.36.",
+  "trust": "CONTROL - read from the Metron database, not from a printed page. Every object built from it stays code_status PRELIMINARY until Elda or Giorgio confirm in writing (domain rule 2).",
+  "snapshot": "~/dev/ucon-cesar/cesar_snapshot.sqlite (snapshot 2026-11-27, GEMO 9.01.36.01, price list 15.09.2025), read-only: art_generali (ds_estesa, c_griglia_varianti, annullato), des_lingua_art_generali (EN), art_gestionali (n_dim1/2/3 = W/H/D with _min/_max)",
+  "front_max_width_mm": 1200,
+  "front_max_width_source": "Elda's note on estimate 2026/30829-30830 (Alta Vista / Dadvar Residence): a front panel is max 1200 mm wide - she replaced the hood-cabinet front with two hinged doors for that reason. docs/Cesar_Estimate_Teardown_v0.1.md, HARD VALIDATION RULES 1.",
+  "codes": {
+    "PE1299": {
+      "description_it": "SCOCCA PERSONALIZZABILE PER PENSILI",
+      "description_en": "COSTUMIZABLE CARCASS FOR WALL UNITS",
+      "variant_grid": "SCP008",
+      "annullato": 0,
+      "family": "Wall H.72",
+      "object_class": "cabinet",
+      "mounting": "wall_hung",
+      "nominal_mm": { "w": 1200, "h": 720, "d": 620 },
+      "range_mm": { "w": [150, 1220], "h": [601, 720], "d": [390, 620] },
+      "composition_note": "The database names a CARCASS (scocca) and lists no front, and Metron draws PE0799 / PE1299 as a carcass without a front (handoff 2026-10-24). Fronts are separate order rows (FRN) - estimate 2026/30830 rows 20-21 and 32-33 per spec S5. What the bottom is (closed, open, cut for a hood insert) is in no source: Elda, open.",
+      "estimates_seen": [
+        "Metron estimate 2026/30833 row 8 - L 1200 H 720 P 620, LX19, ELEMENTO A DISEGNO, over a 48-inch range (Avenida Primavera). Our width is 1220: her 1200 is the slot label (decisions 2026-09-03)."
+      ]
+    },
+    "PJ1299": {
+      "description_it": "SCOCCA PERSONALIZZABILE PER PENSILI",
+      "description_en": "COSTUMIZABLE CARCASS FOR WALL UNITS",
+      "variant_grid": "SCP008",
+      "annullato": 0,
+      "family": "Wall H.120",
+      "object_class": "cabinet",
+      "mounting": "wall_hung",
+      "nominal_mm": { "w": 1200, "h": 1200, "d": 620 },
+      "range_mm": { "w": [150, 1220], "h": [961, 1200], "d": [390, 620] },
+      "composition_note": "Same article and grid as PE1299 at H.120. No estimate has named it for us yet - held so that the first one can be built, not because one exists.",
+      "estimates_seen": []
+    }
+  },
+  "not_held": {
+    "PB1299": "In the database at H.36 but with NO range on any axis (n_dim_min = n_dim_max = 0, nominal 1200 x 360 x 620), while estimate 2026/30830 (Alta Vista) ordered it at 1067 x 360 x 620 with WIDTH REDUCTION. Which of the two governs its sizes is a question for Elda; until then it is not held, so it is refused rather than built on a guess.",
+    "PC1299 PD1299 PG1299 PF1299": "In the database with ranges (H.48 / H.60 / H.84 / H.96), named by no estimate and asked for by no kitchen. Demand-driven: added when a kitchen needs one.",
+    "PD0699 PD0799 PD0999 PE0799": "In the database with fixed sizes and no range. Applied as codes onto existing bodies in 2026-09 (claude/findings-2026-09-05-the-ten-codes-applied.md); not a build path today."
+  }
+}

@@ -166,3 +166,18 @@ H 601-720 / D 390-620) - which weakens "project-scoped" above, but not
 "registry = printed book". So the rule above stands, the check that pins it stays
 green, and the choice is Andriy's: see
 `claude/findings-2026-11-27-s1-pj0151-pe1299.md`.
+
+---
+
+## Dated addition, 2026-11-27 (later) — the store exists, and the build path
+
+Spec S5, core 1.9.36. Andriy chose option (a) of the S1 findings in a new form:
+**PE1299 stays out of the registry, and the engine builds it anyway** — from
+`factory_codes/cesar.json`, which is the store named above as missing ("no store
+for codes this project received from the factory"). It sits OUTSIDE `registry/`
+and holds what Metron allows for an article (description, grid, W/H/D ranges from
+the 2026-11-27 snapshot), never which object owns it. `Generator.build_factory_code`
+refuses without an estimate number and row, so every object still carries its own
+`source_ref` and nothing is lent by analogy. PE1299 and PJ1299 are held; PB1299 is
+not (no range in Metron, yet 30830 ordered it at 1067 — Elda). The rules above are
+unchanged. See `claude/findings-2026-11-27-s5-factory-code-pe1299.md`.
