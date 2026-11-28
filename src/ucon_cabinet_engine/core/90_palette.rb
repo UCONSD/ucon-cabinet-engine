@@ -140,6 +140,33 @@ module UCON
             UI.messagebox("Nothing was reserved.\n\n#{e.message}")
           end
         end
+        # CUSTOM ELEMENTS BY UCON (core 1.9.37, spec 2026-11-27 S6 row 9). The
+        # palette builds only in the "awaiting factory estimate" mode, and says
+        # so in the one choice it offers: an estimate maps every piece to a row,
+        # which an input box cannot hold - that build goes through
+        # Generator.build_custom with rows:. Nothing is pre-answered: W, H, D
+        # open empty, as the hood reservation's height does.
+        @dialog.add_action_callback('custom_hood') do |_|
+          begin
+            inserts = CustomUcon.insert_models
+            answer = UI.inputbox(
+              ['Insert (appliance catalog)', 'Width W, mm (600-1219)', 'Height H, mm (600-1300)',
+               'Depth D, mm (390-650)', 'Front', 'Bottom above the floor, mm', 'Codes'],
+              [inserts.first.to_s, '', '', '', 'clips', '', 'awaiting factory estimate'],
+              [inserts.join('|'), '', '', '', 'clips|hinged_2', '', 'awaiting factory estimate'],
+              'Hood box (custom insert) - Custom elements by UCON'
+            )
+            if answer
+              Generator.build_custom('UCON-CUSTOM-HOOD', Sketchup.active_model,
+                                     insert: answer[0], width_mm: answer[1], height_mm: answer[2],
+                                     depth_mm: answer[3], front: answer[4],
+                                     mount_bottom_mm: (answer[5].to_s.strip.empty? ? nil : answer[5].to_f),
+                                     estimate: CustomUcon::PENDING)
+            end
+          rescue StandardError => e
+            UI.messagebox("Nothing was built.\n\n#{e.message}")
+          end
+        end
         # The tool lives in core, so it arrives with a Reload core - no restart.
         @dialog.add_action_callback('place') do |_|
           begin
@@ -1586,6 +1613,8 @@ module UCON
             <button onclick="sketchup.sink()">Sink over selected unit…</button>
             <button onclick="sketchup.retag()">Retag model for LayOut…</button>
             <button onclick="sketchup.orphans()">Bodies no rule owns…</button>
+            <div class="grp">Custom elements by UCON</div>
+            <button onclick="sketchup.custom_hood()">Hood box (custom insert)…</button>
             <button onclick="sketchup.reload()">Reload core</button>
             #{DevBridge.available? ? '<button onclick="sketchup.reload_bridge()">Reload probe bridge (dev)</button><button onclick="sketchup.apply_probe()">Apply waiting probe… (dev)</button>' : ''}
             <div class="grp">Opening symbols</div>

@@ -775,9 +775,26 @@ end
 TH_7612 = %w[CIT36YWBB UCVM36XS VTI1FZ MEDMC301WS T36IT100NP T24IW905SP DWHD660EPR TCM24PS
              T24IR905SP T24IF905SP].freeze
 
-check('the ten 7612 models are in the Thermador catalogue and nowhere else') do
-  A.for_brand('thermador').map { |a| a['model'] }.sort == TH_7612.sort &&
-    TH_7612.all? { |m| A.brand_key_of(m) == 'thermador' }
+# 2026-11-27 (appliances 0.6.4, spec 2026-11-27 S6): VCIN36GWS joined for the LA Demo
+# Kitchen hood box - a custom insert, install_class hood_insert, read by the cabinet
+# engine's custom_ucon hood template and by nothing in this extension.
+TH_LA = %w[VCIN36GWS].freeze
+
+check('the ten 7612 models and the LA insert are in the Thermador catalogue and nowhere else') do
+  A.for_brand('thermador').map { |a| a['model'] }.sort == (TH_7612 + TH_LA).sort &&
+    (TH_7612 + TH_LA).all? { |m| A.brand_key_of(m) == 'thermador' }
+end
+
+check('VCIN36GWS: an insert reserves nothing in a run, and every insert number names its page') do
+  a = A.find('VCIN36GWS')
+  i = a['insert']
+  a['install_class'] == 'hood_insert' && a['installations'].empty? &&
+    i['body_h_mm'] == 325 && i['cutout_w_mm'] == 836 && i['cutout_d_mm'] == 540 &&
+    i['source'] == 'thermador-design-guide-vol10.1.pdf p.136' &&
+    i['duct_in']['default'] == 10 && i['duct_source'].start_with?('thermador-design-guide-vol10.1.pdf p.113') &&
+    # the facing page's 324 (VCI3B36ZS) must never come back as this model's height
+    a['notes'].any? { |n| n.include?('NOT 324 mm') } &&
+    !A.run_gap?('VCIN36GWS') && !A.height_missing?('VCIN36GWS') && A.price('VCIN36GWS').nil?
 end
 
 check('every Thermador value names Vol. 10.1 and a printed page') do

@@ -433,6 +433,55 @@
     "a side-by-side installation kit is included with every freezer column (p.164)",
     "7612 Hillside Dr (Andriy 2026-09-30): the fridge is 24 + 24, this column beside T24IR905SP"
    ]
+  },
+  {
+   "model": "VCIN36GWS",
+   "brand": "Thermador",
+   "series": "Professional Custom Insert",
+   "type": "hood_insert",
+   "install_class": "hood_insert",
+   "finish": "stainless",
+   "nominal_w_in": 36,
+   "product_name": "36\" Professional custom hood insert (VCIN36GWS), blower ordered separately",
+   "installations": {},
+   "insert": {
+    "cutout_w_mm": 836,
+    "cutout_d_mm": 540,
+    "cutout_note": "Cut-out for insert without liner accessory: 32 15/16 x 21 1/4 in (836 x 540); a 5/8 in (16) lip is drawn at its edge",
+    "body_h_mm": 325,
+    "body_w_mm": 822,
+    "body_d_mm": 524,
+    "trim_w_mm": 856,
+    "trim_d_mm": 559,
+    "transition_h_mm": 213,
+    "duct_opening_mm": [
+     349,
+     242
+    ],
+    "duct_axis_from_wall_mm": 187,
+    "source": "thermador-design-guide-vol10.1.pdf p.136",
+    "duct_in": {
+     "default": 10,
+     "induction_only_blowers": 6
+    },
+    "duct_source": "thermador-design-guide-vol10.1.pdf p.113 - Custom Inserts Professional, 36 in: duct size at discharge 10-inch with VTR2FZ / VTI2FZ / VTN2FZ / VTN2DA; 6-inch only with VTI1FZ or VTN1DZ, both induction only"
+   },
+   "services": [
+    {
+     "service": "power",
+     "datum_x": "none",
+     "spec": "120 V, 60 Hz; 10.3 A / 1,236 W with a remote or inline blower, 8.7 A / 1,044 W with the integrated blower",
+     "note": "",
+     "source": "thermador-design-guide-vol10.1.pdf p.134"
+    }
+   ],
+   "ada_variant": null,
+   "notes": [
+    "a custom insert sits in a hood box the cabinetry builds; it reserves nothing in a run, so installations is empty and the floor housing builder never sees it - its dimensions are the `insert` block",
+    "body 12 13/16 in (325) high, 32 3/8 x 20 5/8 in (822 x 524), trim 33 3/4 x 22 in (856 x 559); duct transition 8 3/8 in (213) on top, duct opening 13 3/4 x 9 1/2 in (349 x 242), duct axis 7 3/8 in (187) from the wall (p.136)",
+    "NOT 324 mm: that is VCI3B36ZS's 'total height with 6 in duct transition' on p.137, the facing page. LA v0.30 (probe 1016) took it for this model - claude/findings-2026-11-27-s6-custom-hood.md",
+    "VCIN models include hood trim pieces (p.136)"
+   ]
   }
  ]
 }

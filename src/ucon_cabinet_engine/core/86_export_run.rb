@@ -58,7 +58,8 @@ module UCON
         found = objects(model)
         rows  = Export.rows(found)
         held  = Export.reservations(found)
-        if rows.empty? && held.empty?
+        wait  = Export.awaiting_estimate(found)
+        if rows.empty? && held.empty? && wait.empty?
           UI.messagebox('No UCON objects in this model — nothing to export.')
           return nil
         end
@@ -76,11 +77,19 @@ module UCON
                   "decided what fills them. Answer before the install.\n"
           body += Export.reservations_csv(held)
         end
+        # core 1.9.37 (spec S6): what waits for Elda's estimate is printed after
+        # the order, never in it, and the message says how many.
+        unless wait.empty?
+          body += "\nAWAITING FACTORY ESTIMATE - drawn, NOT in the order above. Send these to " \
+                  "Elda; her estimate gives them their codes and rows.\n"
+          body += Export.awaiting_csv(wait)
+        end
         File.write(path, body)
         UI.messagebox(
           "Order schedule written:\n\n#{path}\n\n" \
           "#{found.length} object(s), #{rows.length} row(s)" \
-          "#{held.empty? ? '' : ", #{held.length} RESERVED span(s) below the order"}.\n\n" \
+          "#{held.empty? ? '' : ", #{held.length} RESERVED span(s) below the order"}" \
+          "#{wait.empty? ? '' : ", #{wait.length} AWAITING ESTIMATE, listed apart and not ordered"}.\n\n" \
           'Empty quantity cells are the ones no single object can answer - a ' \
           'linear-metre profile is measured along the RUN, and a handle count ' \
           'follows the fronts. The note column says which is which.'

@@ -77,7 +77,8 @@ echo "===== 2. stage, BY NAME ====="
 # claude/README.md). 6 files predicted; the list must print 6.
 # The 2026-10-05 drawing-set commit printed 6 and is pushed (16d7497).
 # 2026-10-05, core 1.9.27: catalog recon group 1, 230 codes (1332 -> 1562).
-# 19 files predicted; the list must print 19.
+# tools/probe_inbox/ is git-ignored, so probes 1016/1017 are not staged.
+# 18 files predicted; the list must print 18.
 # 2026-10-07: palette button "Apply waiting probe... (dev)" - 4 printed 4 (38ecf69).
 # 2026-10-07, housekeeping: "Claude outputs/" ignored. 2 files predicted;
 # the list must print 2.
@@ -135,22 +136,30 @@ echo "===== 2. stage, BY NAME ====="
 # PE1299 NOT added (no printed page) - see claude/findings-2026-11-27-s1-pj0151-pe1299.md.
 # NOT in this commit, other sessions' work: tools/wallpanels/room_extras.rb, tools/glb_export.rb, tools/wallpanels/walls/AP_ML_Foyer_v2*.json.
 # 9 files predicted; the list must print 9.
-# 2026-11-27, laptop: S1 committed LOCALLY as 3c5c26d + 5f5e1f8 (spec only). NOT PUSHED as of the S5 session:
-# .git/refs/remotes/origin/main = b0b997f (two Inessa MEP commits from the other Mac), which is not an
-# ancestor of local main - the branches have diverged and git push will be rejected until they are joined.
-# 2026-11-27, laptop (LA Demo Kitchen): core 1.9.36 - engine story S5 of claude/spec-2026-11-27-engine-la-backlog.md:
-# a code from the factory's estimate ("a disegno", PE1299 / PJ1299) built by Generator.build_factory_code from the new
-# store factory_codes/cesar.json (outside registry/), estimate row required. PE1299 stays out of registry/cesar.
+# 2026-11-27, laptop: S1 + S5 pushed after the branches were joined (merge a320f38 = origin/main).
+# 2026-11-27, laptop (LA Demo Kitchen): core 1.9.37 + appliances 0.6.4 - engine story S6 of
+# claude/spec-2026-11-27-engine-la-backlog.md: Custom elements by UCON - the hood box UCON-CUSTOM-HOOD built from
+# Cesar panels (custom_ucon/catalog.json, core/59_custom_ucon.rb, Generator.build_custom), pending-estimate mode in the
+# order export, palette section; VCIN36GWS in the Thermador catalog (install_class hood_insert, p.136 / p.113).
+# The planning session's recon and proposal ride along, and the spec with its S5b/S6 sections.
 # NOT in this commit, other sessions' work: tools/wallpanels/room_extras.rb, tools/glb_export.rb, tools/wallpanels/walls/AP_ML_Foyer_v2*.json.
 # build/commit-msg.txt is git-ignored (build/*) and is read by git commit -F, never staged.
-# The S5 spec itself is already in 5f5e1f8, so it is not listed.
-# 9 files predicted; the list must print 9.
-git add factory_codes/cesar.json \
-        src/ucon_cabinet_engine/core/58_factory_code.rb \
+# 19 files predicted; the list must print 19.
+git add custom_ucon/catalog.json \
+        src/ucon_cabinet_engine/core/59_custom_ucon.rb \
         src/ucon_cabinet_engine/core/60_generator.rb \
+        src/ucon_cabinet_engine/core/85_export.rb \
+        src/ucon_cabinet_engine/core/86_export_run.rb \
+        src/ucon_cabinet_engine/core/90_palette.rb \
         src/ucon_cabinet_engine/core/00_version.rb \
+        src/ucon_appliances/data/brands/thermador.json \
+        src/ucon_appliances/lib/appliances.rb \
         tools/test_contract.rb \
-        claude/findings-2026-11-27-s5-factory-code-pe1299.md \
+        tools/test_appliances.rb \
+        claude/findings-2026-11-27-s6-custom-hood.md \
+        claude/spec-2026-11-27-engine-la-backlog.md \
+        claude/recon-2026-11-27-alta-vista-hood-box.md \
+        claude/proposal-2026-11-27-cesar-usa-elements-hood-box.md \
         claude/README.md \
         claude/decisions-2026-09-03-factory-assigned-codes.md \
         build/go.sh

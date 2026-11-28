@@ -1387,6 +1387,69 @@ module UCON
         end
       end
 
+      # ---- CUSTOM ELEMENTS BY UCON (core 1.9.37, spec 2026-11-27 S6) ----------
+      # An element assembled from Cesar panels - the first is the hood box for a
+      # custom insert. CustomUcon.unit_for decides every part, size, refusal and
+      # order line headlessly; this only draws them, one named group per piece,
+      # because the piece IS the order line (one row per panel, as Elda quoted
+      # Alta Vista) and a sheet that hides the pieces hides the order.
+      #
+      # No symbols: the fronts are pieces, not a front_layout, and a fixed panel
+      # on clips opens nothing. The insert and the clips are not drawn (S6 NOT):
+      # the insert is the appliance catalog's, the clips are recorded positions.
+      #
+      # UNTESTED HEADLESS - it draws. Run it in the model before believing it.
+      def build_custom(id, model = Sketchup.active_model, width_mm: nil, height_mm: nil,
+                       depth_mm: nil, insert: nil, insert_h_mm: nil, duct_mm: nil, front: nil,
+                       estimate: nil, rows: nil, mount_bottom_mm: nil)
+        unit = CustomUcon.unit_for(id, width_mm: width_mm, height_mm: height_mm, depth_mm: depth_mm,
+                                       insert: insert, insert_h_mm: insert_h_mm, duct_mm: duct_mm,
+                                       front: front, estimate: estimate, rows: rows,
+                                       mount_bottom_mm: mount_bottom_mm)
+        attrs = CustomUcon.attributes_for(unit)
+        Contract.validate!(attrs.dup)
+        placement = placement_transform(model, unit)
+        z0 = unit['mount_bottom_mm'].to_f
+
+        model.start_operation("UCON: build #{unit['code']} (Custom elements by UCON)", true)
+        begin
+          mats = {
+            'finish'  => Geometry.material(model, 'UCON_Front_White',        [245, 245, 245]),
+            'front'   => Geometry.material(model, 'UCON_Front_White',        [245, 245, 245]),
+            'carcass' => Geometry.material(model, 'UCON_Carcass_Light_Gray', [220, 220, 216])
+          }
+          definition = model.definitions.add(
+            "#{unit['code']}_#{CustomUcon.fmt(unit['width_mm'])}_#{Time.now.strftime('%Y%m%d_%H%M%S')}"
+          )
+          e = definition.entities
+          unit['parts'].each do |p|
+            g = Geometry.box(e, "#{p['name']} [#{p['code'] || 'FRN'}]", p['x'], p['y'], z0 + p['z'],
+                             p['sx'], p['sy'], p['sz'], mats[p['role']])
+            next unless (c = p['cutout'])
+
+            # THROUGH THE FINISHED BOTTOM: a face drawn on its top, pushed down
+            # by the panel thickness - the same move probe 1016 made by hand.
+            zt = (z0 + p['z'] + p['sz']).mm
+            hole = g.entities.add_face([c['x'].mm, c['y'].mm, zt], [(c['x'] + c['w']).mm, c['y'].mm, zt],
+                                       [(c['x'] + c['w']).mm, (c['y'] + c['d']).mm, zt],
+                                       [c['x'].mm, (c['y'] + c['d']).mm, zt])
+            hole.pushpull(-p['sz'].mm) if hole && hole.valid?
+          end
+          Contract.write!(definition, attrs)
+
+          instance = model.active_entities.add_instance(definition, placement)
+          instance.name = "#{unit['code']}-#{CustomUcon.fmt(unit['width_mm'])} — #{unit['label']}" \
+                          "#{unit['estimate'] == CustomUcon::PENDING ? ' (awaiting factory estimate)' : ''}"
+          model.selection.clear
+          model.selection.add(instance)
+          model.commit_operation
+          instance
+        rescue StandardError
+          model.abort_operation
+          raise
+        end
+      end
+
       # Front layout -> flat slab list, in mm, z measured from the carcass
       # bottom. Slabs butt together with no drawn gap, so each joint reads as
       # exactly one line — the same one-line-per-edge rule as the flush front.

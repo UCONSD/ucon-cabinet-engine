@@ -139,7 +139,10 @@ module UCON
       # row number is the composition position, and ours has to mean the same
       # thing for the two tables to sit side by side.
       def rows(objects)
-        blocks = Array(objects).select { |o| orderable?(o) }.map do |attrs|
+        # AWAITING AN ESTIMATE IS NOT ORDERED (spec 2026-11-27 S6 row 8): its
+        # codes are ours until Elda quotes it, so it goes to awaiting_estimate
+        # beside the order and never into it.
+        blocks = Array(objects).select { |o| orderable?(o) && !pending?(o) }.map do |attrs|
           a = attrs || {}
           kids = []
           hand_row(a).tap { |r| kids << r if r }
@@ -178,6 +181,43 @@ module UCON
 
       def flag_rank(attrs)
         FLAG_RANK.fetch(flag_for(attrs), 2)
+      end
+
+      # ---- awaiting the factory's estimate (core 1.9.37, spec S6) -------------
+      #
+      # DRAWN, AND NOT YET ORDERABLE. A Custom element by UCON is built before
+      # Elda has quoted it - a demo kitchen may never be quoted at all - so its
+      # panel codes are our reading, not her order. Such a body is listed BESIDE
+      # the order, like a reservation, and the export says so instead of
+      # dropping it in silence. The marker is the first words of source_ref, so
+      # Contract.read shows it too (S5b AC-1): nothing hides it in a key the
+      # sheet does not print.
+      AWAITING_ESTIMATE = 'AWAITING FACTORY ESTIMATE'
+      AWAITING_COLUMNS = %w[row code description l_mm h_mm p_mm lines note].freeze
+
+      def pending?(attrs)
+        (attrs || {})['source_ref'].to_s.start_with?(AWAITING_ESTIMATE)
+      end
+
+      def awaiting_estimate(objects)
+        number = 0
+        Array(objects).select { |o| orderable?(o) && pending?(o) }.map do |attrs|
+          a = attrs || {}
+          number += 1
+          lines = Array(a['companion_refs'])
+          AWAITING_COLUMNS.each_with_object({}) { |c, h| h[c] = nil }.merge(
+            'row' => number, 'code' => a['code'],
+            'description' => [AWAITING_ESTIMATE, a['unit_type']].compact.join(' - '),
+            'l_mm' => a['width_mm'], 'h_mm' => a['height_mm'], 'p_mm' => a['depth_mm'],
+            'lines' => lines.map { |l| "#{l['code'] || 'FRN (no code yet)'} #{l['qty']} #{l['um']}" }.join('; '),
+            'note' => a['source_ref']
+          )
+        end
+      end
+
+      def awaiting_csv(rows)
+        table = [AWAITING_COLUMNS] + rows.map { |r| AWAITING_COLUMNS.map { |c| r[c] } }
+        table.map { |cells| cells.map { |v| csv_cell(v) }.join(',') }.join("\n") + "\n"
       end
 
       # ---- reservations ------------------------------------------------------
@@ -284,6 +324,12 @@ module UCON
       # UCON-... keys. Whoever reads the sheet must not take one for an article.
       def ucon_key_note(a)
         return nil unless a['code'].to_s.start_with?('UCON-')
+        # A CUSTOM ELEMENT IS A UCON KEY OF ANOTHER KIND (core 1.9.37, spec S6):
+        # it is made of printed panels, ordered as the lines beneath it.
+        if a['code'].to_s.start_with?('UCON-CUSTOM-')
+          return 'NOT A CESAR CODE - Custom elements by UCON; made of the Cesar panels ' \
+                 'listed beneath it, one line per piece, quoted a disegno'
+        end
 
         'NOT A CESAR CODE - UCON key; the price list prints no code for this ' \
         'article (Bathroom Collection mirrors) - order by model and size (BL-19)'

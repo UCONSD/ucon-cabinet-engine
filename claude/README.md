@@ -410,9 +410,12 @@ USA p.422/427). Blocked on one decision: the perimeter is H.78 by 2026-09-25.
   - `handoff-2026-10-20-ap-master-bedroom-v1.0.md` - AP Capital Master Bedroom: 11 walls (stone bed wall, entrance piers on shims, window liner, doors to the ceiling); room set v1.0 FOR REVIEW released (c749153)
   - `handoff-2026-10-17-ap-safe-av-v1.0-draft.md` - AP Capital Garage wall to SAFE / AV rooms (SAFE-AV): wall JSON + room file, TM door profile, v1.0 DRAFT 2 (19 sheets) waits for Andriy's review, not released
   - `handoff-2026-10-16-sinks-for-tom.md` - core 1.9.31 sinks: what Tom does in the 7612 models (6 bath washbasins, kitchen / laundry after the client decides)
-  - `spec-2026-11-27-engine-la-backlog.md` - LA Demo Kitchen engine backlog, five stories S1-S5 (PJ0151 / PE1299, Cesar Swing, ..., S5 a-disegno factory codes), one coding session each
+  - `spec-2026-11-27-engine-la-backlog.md` - LA Demo Kitchen engine backlog, stories S1-S6 (PJ0151 / PE1299, Cesar Swing, ..., S5 a-disegno factory codes, S6 Custom elements by UCON), one coding session each
   - `findings-2026-11-27-s1-pj0151-pe1299.md` - S1: PJ0151 in the registry (p.434) and a filler that follows a cut neighbour (core 1.9.35); PE1299 held - no printed page in any of the five books, Andriy to choose
   - `findings-2026-11-27-s5-factory-code-pe1299.md` - S5: a code from Elda's estimate ("a disegno", PE1299 / PJ1299) built by the engine with its estimate row as source, store `factory_codes/cesar.json` outside the registry (core 1.9.36)
+  - `recon-2026-11-27-alta-vista-hood-box.md` - Alta Vista hood box (estimate 2026/30830): Elda built it from panels (DZAK22 sides, DZAC00 dividers and horizontals, 2 FRN doors), not from PB1299 - the old teardown reading corrected
+  - `proposal-2026-11-27-cesar-usa-elements-hood-box.md` - DRAFT proposal to Cesar via DzineElements: the custom-insert hood box as a standard USA Element (not sent)
+  - `findings-2026-11-27-s6-custom-hood.md` - S6: Custom elements by UCON - the hood box built from panels by the engine, pending-estimate mode, VCIN36GWS in the appliance catalog (core 1.9.37, appliances 0.6.4); the prototype's 324 was another model's number
   - `findings-2026-11-02-7612-baths-r02-model.md` - R02: Powder / Guest / Bath 2 / Bath 3 brought to the designer's selection (ARMED 41, 44), exporter core 1.9.34 (LAVABO, finishes, fixed fronts, MAX2.2), the four exports; scenes hide per object
   - `findings-2026-10-23-cesar-db-vs-registry.md` - the registry against the Cesar database snapshot (read only, CONTROL): 129 codes not in the base, the bath line absent as a whole
   - `handoff-2026-10-14-7612-baths-drawings-v0.3.md` - client approval set v0.3, baths + laundry, 14 sheets;

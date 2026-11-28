@@ -181,3 +181,17 @@ refuses without an estimate number and row, so every object still carries its ow
 `source_ref` and nothing is lent by analogy. PE1299 and PJ1299 are held; PB1299 is
 not (no range in Metron, yet 30830 ordered it at 1067 — Elda). The rules above are
 unchanged. See `claude/findings-2026-11-27-s5-factory-code-pe1299.md`.
+
+## Dated addition, 2026-11-27 (S6) — before the estimate, and an element of our own
+
+Spec S6, core 1.9.37. Two things the rule above did not cover. **(1) Before the
+round trip:** an element may be drawn and built with `estimate: :pending` — said
+explicitly, never by omission. It carries `AWAITING FACTORY ESTIMATE` at the head of
+its `source_ref` and is listed BESIDE the order, never in it, until her estimate
+names a row for every part (then it is the ordinary case above). **(2) An element of
+our own:** "Custom elements by UCON" (`custom_ucon/catalog.json`) — made of printed
+panels (DZAK22, DZAC00, resolved from the registry), proposed to Cesar for USA
+Elements. Its id `UCON-CUSTOM-HOOD` is OUR key, not a factory code, and the exporter
+says so. The comparison stays mandatory: if her estimate drops a part, the build
+refuses until the two compositions are compared. See
+`claude/findings-2026-11-27-s6-custom-hood.md`.

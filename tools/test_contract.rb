@@ -26,6 +26,9 @@ require_relative '../src/ucon_cabinet_engine/core/50_registry'
 # 58_factory_code is PURE: the a-disegno path of spec 2026-11-27 S5 decides every
 # refusal and attribute here; only Generator.build_factory_code draws.
 require_relative '../src/ucon_cabinet_engine/core/58_factory_code'
+# 59_custom_ucon is PURE: Custom elements by UCON (spec 2026-11-27 S6) - parts, refusals
+# and order lines; only Generator.build_custom draws.
+require_relative '../src/ucon_cabinet_engine/core/59_custom_ucon'
 # 85_export is the order schedule and is PURE - no SketchUp at all, which is
 # what lets it be checked against a real factory estimate headlessly.
 require_relative '../src/ucon_cabinet_engine/core/85_export'
@@ -11988,6 +11991,246 @@ check('S5 AC-2: PE1299 and its kin stay OUT of the registry, and the store stays
   # PJ1299 is the same rule at H.120, 961-1200.
   s5_refusal('H 961-1200') { FactoryCode.unit_for('PJ1299', **S5_LA.merge(fronts: 0)) }
   FactoryCode.unit_for('PJ1299', **S5_LA.merge(height_mm: 1178, fronts: 2))
+end
+
+puts "\nCustom elements by UCON: the hood box UCON-CUSTOM-HOOD (spec 2026-11-27 S6, core 1.9.37)"
+# One check per row of the S6 matrix, then AC-1..AC-3. The insert is read from the
+# appliance catalog: VCIN36GWS, Thermador Vol. 10.1 printed p.136 (body 325, cut-out
+# 836 x 540) and p.113 (10-inch duct). See claude/findings-2026-11-27-s6-custom-hood.md.
+CustomUcon = UCON::CabinetEngine::CustomUcon
+S6_LA = { width_mm: 914, height_mm: 695, depth_mm: 620, insert: 'VCIN36GWS', estimate: :pending }.freeze
+
+def s6_unit(extra = {})
+  CustomUcon.unit_for('UCON-CUSTOM-HOOD', **S6_LA.merge(extra))
+end
+
+def s6_part(u, key)
+  u['parts'].find { |p| p['key'] == key } || raise("no part #{key}")
+end
+
+check('S6 row 1: 914 x 695 x 620 for VCIN36GWS - 7 panels and one FRN panel on clips') do
+  u = s6_unit
+  raise u['parts'].map { |p| p['key'] }.inspect unless
+    u['parts'].map { |p| p['key'] } == %w[side_w side_e bottom horizontal top divider_1 divider_2 front]
+  sw = s6_part(u, 'side_w')
+  raise sw.inspect unless sw['code'] == 'DZAK22' && [sw['sx'], sw['sy'], sw['sz']] == [22, 620, 695]
+  b = s6_part(u, 'bottom')
+  raise b.inspect unless b['code'] == 'DZAK22' && b['sz'] == 22 && b['cutout']['w'] == 836 && b['cutout']['d'] == 540
+  hz = s6_part(u, 'horizontal')
+  # the horizontal sits on the insert BODY, 325 printed on p.136 - not 324 (that is VCI3B36ZS, p.137)
+  raise hz.inspect unless hz['code'] == 'DZAC00' && hz['sz'] == 18 && hz['z'] == 22 + 325
+  raise 'top' unless s6_part(u, 'top')['z'] == 695 - 18
+  d1 = s6_part(u, 'divider_1'); d2 = s6_part(u, 'divider_2')
+  mid = d2['x'] - (d1['x'] + d1['sx'])
+  raise "middle #{mid}: must be >= 10 in duct (254) + 100" unless mid >= 354 && mid == 354
+  raise 'three compartments, sides equal' unless d1['x'] - 22 == 892 - (d2['x'] + 18)
+  f = s6_part(u, 'front')
+  raise f.inspect unless f['code'].nil? && [f['x'], f['sx'], f['sz']] == [3, 908, 693] && f['y'] == -22
+  raise f['clips_xz_mm'].inspect unless f['clips_xz_mm'] == [[11, 75], [11, 618], [903, 75], [903, 618]]
+  a = CustomUcon.attributes_for(u)
+  Contract.validate!(a.dup)
+  raise 'clip positions on the object' unless a['variants'].any? { |v| v['key'] == 'CLIPS' && v['value'].include?('11/75') }
+end
+
+check('S6 row 2: up to 1200 one panel on clips by default; front: hinged_2 gives two doors') do
+  raise 'default' unless s6_unit['parts'].count { |p| p['role'] == 'front' } == 1
+  u = s6_unit(front: 'hinged_2')
+  fr = u['parts'].select { |p| p['role'] == 'front' }
+  raise fr.inspect unless fr.length == 2 && fr.all? { |p| p['sx'] == 452 && p['clips_xz_mm'].nil? }
+  a = CustomUcon.attributes_for(u)
+  raise a['opening'] unless a['opening'] == 'doors' && a['variants'].none? { |v| v['key'] == 'CLIPS' }
+  raise 'one panel at 1200' unless s6_unit(width_mm: 1200)['parts'].count { |p| p['role'] == 'front' } == 1
+  begin
+    s6_unit(front: 'lift_up'); raise 'an unknown front was built'
+  rescue ArgumentError => e
+    raise e.message unless e.message.include?('clips / hinged_2')
+  end
+end
+
+check('S6 row 3: over 1200, two panels on clips with the joint at the centre (Elda: front <= 1200)') do
+  u = s6_unit(width_mm: 1219, height_mm: 1300)
+  fr = u['parts'].select { |p| p['role'] == 'front' }
+  raise fr.inspect unless fr.length == 2 && fr.all? { |p| p['sx'] <= 1200 }
+  raise 'joint at the centre' unless (fr[0]['x'] + fr[0]['sx'] + fr[1]['x']) / 2.0 == 1219 / 2.0
+  raise 'clips on the outer sides only' unless fr[0]['clips_xz_mm'].map(&:first).uniq == [11] &&
+                                               fr[1]['clips_xz_mm'].map(&:first).uniq == [1208]
+  raise 'the unsupported centre edge must be said' unless fr[0]['clip_note'].to_s.include?('open')
+end
+
+check('S6 row 4: outside W 600-1219, H 600-1300, D 390-650 is refused with the range (ASSUMED)') do
+  [[599, 695, 620, 'W 599'], [1220, 695, 620, 'W 1220'], [914, 599, 620, 'H 599'],
+   [914, 1301, 620, 'H 1301'], [914, 695, 389, 'D 389'], [914, 695, 651, 'D 651']].each do |w, h, d, asked|
+    begin
+      s6_unit(width_mm: w, height_mm: h, depth_mm: d); raise "#{asked} built"
+    rescue ArgumentError => e
+      raise e.message unless e.message.include?('W 600-1219, H 600-1300, D 390-650') && e.message.include?(asked) &&
+                             e.message.include?('ASSUMED')
+    end
+  end
+  s6_unit(width_mm: 1219, height_mm: 1300, depth_mm: 650)
+  # and the template's own limits: too low for the insert and its transition, too narrow for its cut-out
+  # 600 is enough for VCIN36GWS (217 left over the horizontal for its 213 transition);
+  # a stated 450 zone is not - the transition no longer fits above it
+  s6_unit(height_mm: 600)
+  begin; s6_unit(insert_h_mm: 450); raise '450 zone built'; rescue ArgumentError => e; raise e.message unless e.message.include?('too low') && e.message.include?('213'); end
+  begin; s6_unit(width_mm: 600); raise '600 wide built'; rescue ArgumentError => e; raise e.message unless e.message.include?('does not fit'); end
+end
+
+check('S6 row 5: an insert not in the appliance catalog is refused; its zone height may be stated') do
+  begin
+    s6_unit(insert: 'VCIN30XX'); raise 'an unknown insert was built'
+  rescue ArgumentError => e
+    raise e.message unless e.message.include?('not a hood insert in the appliance catalog')
+  end
+  begin
+    s6_unit(insert: nil); raise 'no insert and no height built'
+  rescue ArgumentError => e
+    raise e.message unless e.message.include?('insert_h_mm')
+  end
+  u = s6_unit(insert: nil, insert_h_mm: 300)
+  raise 'stated height' unless s6_part(u, 'horizontal')['z'] == 322 && u['insert']['h_source'].include?('stated')
+  raise 'no cut-out size invented' unless s6_part(u, 'bottom')['cutout'].nil? &&
+                                          u['lines'][2]['variants'].any? { |v| v['value'].include?('not known') }
+  raise 'catalog lists it' unless CustomUcon.insert_models.include?('VCIN36GWS')
+end
+
+check('S6 row 6: the record - lines per piece in m2 and FRN by the piece, derived section/id, no points') do
+  a = CustomUcon.attributes_for(s6_unit)
+  Contract.validate!(a.dup)
+  l = a['companion_refs']
+  raise l.length.to_s unless l.length == 8
+  panels = l.reject { |x| x['um'] == 'PZ' }
+  raise panels.inspect unless panels.map { |x| x['code'] } == %w[DZAK22 DZAK22 DZAK22 DZAC00 DZAC00 DZAC00 DZAC00] &&
+                              panels.all? { |x| x['um'] == 'MQ' && x['origin'] == 'implied' }
+  raise 'side area' unless panels[0]['qty'] == 0.431 && panels[2]['qty'] == 0.539
+  frn = l.last
+  raise frn.inspect unless frn['code'].nil? && frn['um'] == 'PZ' && frn['qty'] == 1 &&
+                           frn['variants'][0]['value'].start_with?('front panel fixed on clips: 908 x 693 x 22')
+  raise 'the hole is the printed surcharge' unless l[3]['variants'].any? { |v| v['key'] == 'CUTOUT FOR ELECTRICAL SOCKET' }
+  d = CustomUcon.describe(a)
+  raise d.inspect unless d == { 'section' => 'custom_ucon', 'custom_id' => 'UCON-CUSTOM-HOOD', 'a_disegno' => true,
+                                'source_kind' => 'factory_pending', 'estimate' => :pending }
+  raise 'a points figure reached the object' if a.to_s =~ /\b(405|129|252)\b/ || a.to_s.include?('points')
+  # the panel codes are printed articles and are resolved, never retyped
+  raise 'DZAK22 must be a registry article' unless Registry.lookup('DZAK22')['depth_mm'] == 22
+  # pending only when said - nil and '' are refused as in S5
+  [nil, ''].each do |e|
+    begin
+      s6_unit(estimate: e); raise "estimate #{e.inspect} built"
+    rescue ArgumentError => err
+      raise err.message unless err.message.include?('factory code needs the estimate it came from')
+    end
+  end
+  begin; s6_unit(estimate: 'pending'); raise 'the string pending passed'; rescue ArgumentError; end
+end
+
+check('S6 row 7: with an estimate, pending lifts - codes and rows come off it') do
+  rows = { side_w: 47, side_e: 61, bottom: 48, horizontal: 74, top: 60, divider_1: 58, divider_2: 72,
+           front: { code: 'FRN013170747', row: 20 } }
+  u = s6_unit(estimate: '2026/30830', rows: rows)
+  a = CustomUcon.attributes_for(u)
+  Contract.validate!(a.dup)
+  raise a['source_ref'] unless a['source_ref'].start_with?('Metron estimate 2026/30830 rows 47, 61')
+  raise 'pending must be gone' if a['source_ref'].include?(Export::AWAITING_ESTIMATE) ||
+                                  a['companion_refs'].any? { |x| x['source_ref'].include?(Export::AWAITING_ESTIMATE) }
+  raise a['companion_refs'].last.inspect unless a['companion_refs'].last['code'] == 'FRN013170747' &&
+                                                a['companion_refs'].last['source_ref'] == 'Metron estimate 2026/30830 row 20'
+  raise CustomUcon.describe(a).inspect unless CustomUcon.describe(a)['source_kind'] == 'factory_order' &&
+                                              CustomUcon.describe(a)['estimate'] == '2026/30830'
+  begin
+    s6_unit(estimate: '2026/30830', rows: rows.reject { |k, _| k == :bottom }); raise 'a missing part built'
+  rescue ArgumentError => e
+    raise e.message unless e.message.include?('part bottom has no row') && e.message.include?('compared')
+  end
+  begin
+    s6_unit(estimate: '2026/30830', rows: rows.merge(front: 20)); raise 'a front without FRN built'
+  rescue ArgumentError => e
+    raise e.message unless e.message.include?('FRN code')
+  end
+  begin; s6_unit(estimate: '2026/30830'); raise 'no rows built'; rescue ArgumentError => e; raise e.message unless e.message.include?('needs rows'); end
+end
+
+check('S6 row 8: the order lists a pending element apart and never orders it; quoted, it is A DISEGNO') do
+  pend = CustomUcon.attributes_for(s6_unit)
+  rows = Export.rows([export_attrs('B80601'), pend])
+  raise rows.map { |r| r['code'] }.inspect if rows.any? { |r| %w[UCON-CUSTOM-HOOD DZAK22 DZAC00].include?(r['code']) }
+  wait = Export.awaiting_estimate([export_attrs('B80601'), pend])
+  raise wait.inspect unless wait.length == 1 && wait[0]['code'] == 'UCON-CUSTOM-HOOD' &&
+                            wait[0]['description'].start_with?('AWAITING FACTORY ESTIMATE') &&
+                            wait[0]['lines'].include?('FRN (no code yet) 1 PZ')
+  raise 'csv' unless Export.awaiting_csv(wait).lines.first.start_with?('row,code,description')
+  run = File.read(File.expand_path('../src/ucon_cabinet_engine/core/86_export_run.rb', __dir__))
+  raise 'the CSV must print the awaiting list' unless run.include?('Export.awaiting_estimate(found)') && run.include?('awaiting_csv')
+  rows7 = { side_w: 47, side_e: 61, bottom: 48, horizontal: 74, top: 60, divider_1: 58, divider_2: 72,
+            front: { code: 'FRN013170747', row: 20 } }
+  quoted = CustomUcon.attributes_for(s6_unit(estimate: '2026/30830', rows: rows7))
+  out = Export.rows([export_attrs('B80601'), quoted])
+  unit = out.find { |r| r['code'] == 'UCON-CUSTOM-HOOD' }
+  raise out.map { |r| [r['level'], r['code'], r['flag']] }.inspect unless unit && unit['flag'] == Export::FLAG_A_DISEGNO &&
+                                                                       unit['row'] == 1 && unit['note'].include?('Custom elements by UCON')
+  raise 'the pieces are its lines' unless out.count { |r| r['level'] == 1 && %w[DZAK22 DZAC00].include?(r['code']) } == 7
+  raise 'quoted is not awaiting' unless Export.awaiting_estimate([quoted]).empty?
+end
+
+check('S6 row 9: the palette has the section and the button, and it builds pending only') do
+  pal = File.read(File.expand_path('../src/ucon_cabinet_engine/core/90_palette.rb', __dir__))
+  raise 'section label' unless pal.include?('<div class="grp">Custom elements by UCON</div>')
+  raise 'button' unless pal.include?('onclick="sketchup.custom_hood()">Hood box (custom insert)')
+  raise 'callback' unless pal.include?("add_action_callback('custom_hood')")
+  raise 'the palette must say pending, not pass nil' unless pal.include?('estimate: CustomUcon::PENDING')
+end
+
+check('S6 AC-1: the LA v0.31 prototype is reproduced within 0,5 mm on its own inputs; the rest is the source') do
+  # The 8 pieces probes 1016 / 1017 / 1017b drew, in this template's frame (x from the
+  # box's left, y 0 at the carcass front, z from the box bottom 2040). The prototype
+  # assumed a 324 insert zone (VCI3B36ZS's number, p.137) and a 330 middle (no duct rule).
+  proto = {
+    'side_w' => [0, 0, 0, 22, 620, 695], 'side_e' => [892, 0, 0, 22, 620, 695],
+    'bottom' => [22, 0, 0, 870, 620, 22], 'horizontal' => [22, 0, 346, 870, 620, 18],
+    'top' => [22, 0, 677, 870, 620, 18], 'divider_1' => [274, 0, 364, 18, 620, 313],
+    'divider_2' => [622, 0, 364, 18, 620, 313], 'front' => [3, -22, 0, 908, 22, 693]
+  }
+  same = s6_unit(insert_h_mm: 324, duct_mm: 152)
+  proto.each do |k, want|
+    got = s6_part(same, k).values_at('x', 'y', 'z', 'sx', 'sy', 'sz')
+    raise "#{k}: #{got.inspect} vs prototype #{want.inspect}" unless got.zip(want).all? { |g, w| (g - w).abs <= 0.5 }
+  end
+  raise 'clips as 1017b' unless s6_part(same, 'front')['clips_xz_mm'] == [[11, 75], [11, 618], [903, 75], [903, 618]]
+  # With the catalogued insert the template follows the printed page, and exactly these differ:
+  src = s6_unit
+  raise 'horizontal +1 (325 printed)' unless s6_part(src, 'horizontal')['z'] == 347
+  raise 'dividers from the 10 in duct rule' unless s6_part(src, 'divider_1')['x'] == 262 && s6_part(src, 'divider_2')['x'] == 634 &&
+                                                    s6_part(src, 'divider_1')['sz'] == 312
+  raise 'cut-out printed 836 x 540, not the assumed 812 x 500' unless s6_part(src, 'bottom')['cutout'].values_at('w', 'd') == [836, 540]
+  %w[side_w side_e bottom top front].each do |k|
+    raise "#{k} must not move" unless s6_part(src, k).values_at('x', 'y', 'z', 'sx', 'sy', 'sz') == proto[k]
+  end
+end
+
+check('S6 AC-2: custom_ucon/ is data outside registry/, and its element is no registry article') do
+  raise 'outside registry/' if CustomUcon.catalog_path.include?('/registry/')
+  raise CustomUcon.ids.inspect unless CustomUcon.ids == ['UCON-CUSTOM-HOOD']
+  raise 'not a registry code' if Registry.codes.include?('UCON-CUSTOM-HOOD')
+  raw = File.read(CustomUcon.catalog_path)
+  raise 'no point value may be copied into the custom catalog' if raw =~ /points|\b405\b|\b129\b/
+  it = CustomUcon.item('UCON-CUSTOM-HOOD')
+  raise 'the element names its template and its panels by role' unless it['template'] == 'hood_box' &&
+                                                                     it['panels'].keys.sort == %w[carcass finish]
+  begin
+    CustomUcon.unit_for('UCON-CUSTOM-ISLAND', **S6_LA); raise 'an element not in the catalog was built'
+  rescue ArgumentError => e
+    raise e.message unless e.message.include?('not a Custom element by UCON')
+  end
+end
+
+check('S6 AC-3: S5 stands - factory_codes untouched, PE1299 still out of the registry') do
+  raise 'S5 store' unless UCON::CabinetEngine::FactoryCode.codes == %w[PE1299 PJ1299]
+  raise 'PE1299 in the registry' if Registry.codes.include?('PE1299')
+  a = UCON::CabinetEngine::FactoryCode.attributes_for(
+    UCON::CabinetEngine::FactoryCode.unit_for('PE1299', width_mm: 914, height_mm: 695, depth_mm: 620,
+                                                        fronts: 2, estimate: '2026/30833', row: 8))
+  raise 'an S5 body is not pending' if Export.pending?(a)
+  raise 'and it is still ordered' unless Export.rows([a]).first['code'] == 'PE1299'
 end
 
 puts "\n#{$checks} checks, #{$failures} failure(s)\n\n"
