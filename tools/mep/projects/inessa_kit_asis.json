@@ -1,0 +1,466 @@
+{
+ "project": "INESSA - Kitchen, 5236 Union Ave, San Jose: rough-in coordination SAMPLE v0.2 for ECDS - REQUIRED locations for the ordered cabinets; TYPICAL where the appliance is not specified",
+ "model": "INESSA_KIT_MEP (walls measured + Stosa CON 753912; soffit 12\" + generic oven / hood insert added by INESSA_93)",
+ "room": "KITCHEN",
+ "frame": "origin = virtual inner corner of W1 (x = 0, along -y to the open end -3530) and W2 (y = 0, along +x to 4159); diagonal from (0, -951.8) to (951.8, 0), along u = (0.707, 0.707); mm",
+ "refs": {
+  "W1C": {
+   "axis": "y",
+   "at": -951.8,
+   "text": "W1 / diagonal corner"
+  },
+  "W2C": {
+   "axis": "x",
+   "at": 951.8,
+   "text": "W2 / diagonal corner"
+  }
+ },
+ "anchors": [],
+ "placed": [
+  {
+   "id": "E1",
+   "sys": "E",
+   "sym": "DUP",
+   "x": 0,
+   "y": -2163,
+   "z": 1120,
+   "ref": "W1C",
+   "lab": "E",
+   "item": "Fridge receptacle",
+   "req": "Fridge not specified (freestanding 36\" assumed): 120 V 15 A dedicated, recessed box behind the fridge, inside the opening, 44\" AFF. Verify with the fridge manual.",
+   "where": "KITCHEN, W1 (fridge wall)",
+   "status": "TYPICAL",
+   "src": "typical freestanding fridge"
+  },
+  {
+   "id": "P1",
+   "sys": "P",
+   "sym": "IMB",
+   "x": 0,
+   "y": -2513,
+   "z": 200,
+   "ref": "W1C",
+   "lab": "E",
+   "item": "Fridge water (ice maker) box",
+   "req": "Recessed valve box, 1/4\" line, inside the opening, 8\" AFF, apart from the receptacle. Verify with the fridge manual.",
+   "where": "KITCHEN, W1 (fridge wall)",
+   "status": "TYPICAL",
+   "src": "typical freestanding fridge"
+  },
+  {
+   "id": "S1",
+   "sys": "E",
+   "sym": "S",
+   "x": 0,
+   "y": -1800,
+   "z": 1120,
+   "ref": "W1C",
+   "lab": "E",
+   "item": "Switch - under-cabinet LED",
+   "req": "Wall switch on the W1 backsplash over base 1, 44\" AFF; switches E7 and E8 (both LED drivers). Not at the open end: tall unit 8 stands there.",
+   "where": "KITCHEN, W1 (fridge wall)",
+   "status": "TYPICAL",
+   "src": "Andriy 11.16.26: ordinary wall switch"
+  },
+  {
+   "id": "E8",
+   "sys": "E",
+   "sym": "SPLIT",
+   "x": 0,
+   "y": -1604,
+   "z": 300,
+   "ref": "W1C",
+   "lab": "E",
+   "item": "LED driver 2 receptacle (switched)",
+   "req": "In base 1, behind the drawers: 120 V, switched by S1. Driver 2 (20 W, CON) feeds wall unit 13.",
+   "where": "KITCHEN, W1 (fridge wall)",
+   "status": "REQUIRED",
+   "src": "CON 753912: 2 x 200AC00080 driver + 2 m cables"
+  },
+  {
+   "id": "LV3",
+   "sys": "L",
+   "sym": "LV",
+   "x": 0,
+   "y": -1502,
+   "z": 1520,
+   "ref": "W1C",
+   "lab": "E",
+   "item": "LV cable to wall unit 13 LED",
+   "req": "Class 2 cable in the wall from driver 2 (base 1); 24\" spare coiled inside unit 13.",
+   "where": "KITCHEN, W1 (fridge wall)",
+   "status": "REQUIRED",
+   "src": "CON: LED Mini Kendo 24 V on 13"
+  },
+  {
+   "id": "G1",
+   "x": 671.8,
+   "y": -280.0,
+   "z": 250,
+   "along": 950,
+   "lab": "E",
+   "where": "KITCHEN, diagonal (cooktop / oven)",
+   "sys": "G",
+   "sym": "G",
+   "item": "Cooktop gas stub + shutoff valve",
+   "req": "1/2\" stub + shutoff in niche 10, right side, 10\" AFF: reached by sliding the oven out; within the cooktop connector length. Cooktop not specified - verify with its manual. Never behind a filler or in the blind corner.",
+   "status": "TYPICAL",
+   "src": "typical gas cooktop over a built-in oven"
+  },
+  {
+   "id": "E3",
+   "x": 318.2,
+   "y": -633.6,
+   "z": 300,
+   "along": 450,
+   "lab": "E",
+   "where": "KITCHEN, diagonal (cooktop / oven)",
+   "sys": "E",
+   "sym": "J240",
+   "item": "Oven J-box 240 V",
+   "req": "Built-in oven (not specified, 30\" assumed): 240 V hardwired J-box in niche 10, left side, inside OZ; conduit length per the oven manual.",
+   "status": "TYPICAL",
+   "src": "typical 30\" built-in oven"
+  },
+  {
+   "id": "E9",
+   "x": 318.2,
+   "y": -633.6,
+   "z": 600,
+   "along": 450,
+   "lab": "E",
+   "where": "KITCHEN, diagonal (cooktop / oven)",
+   "sys": "E",
+   "sym": "DUP",
+   "item": "Cooktop igniter receptacle 120 V",
+   "req": "Gas cooktop igniters: 120 V receptacle in niche 10, inside OZ, reached by sliding the oven out.",
+   "status": "TYPICAL",
+   "src": "typical gas cooktop"
+  },
+  {
+   "id": "E4",
+   "x": 714.2,
+   "y": -237.6,
+   "z": 2150,
+   "along": 1010,
+   "lab": "E",
+   "where": "KITCHEN, diagonal (cooktop / oven)",
+   "sys": "E",
+   "sym": "J",
+   "item": "Hood feed (insert)",
+   "req": "Hood insert (not specified, 28\" assumed) in lift-up 20: 120 V J-box / receptacle inside the cabinet, right of the duct - never inside the duct circle.",
+   "status": "TYPICAL",
+   "src": "typical hood insert"
+  },
+  {
+   "id": "M1",
+   "x": 589.0,
+   "y": -589.1,
+   "z": 2412,
+   "along": 673,
+   "lab": "E",
+   "where": "KITCHEN, diagonal (cooktop / oven)",
+   "sys": "M",
+   "sym": "DUCT",
+   "item": "Hood duct 6\" min / 8\" preferred",
+   "req": "Up from the insert through lift-up 20 into the soffit, on the hood CL. Size per the hood CFM: 6\" up to ~400 CFM, 8\" above - never reduced. Over 400 CFM: make-up air (CMC). Route in the soffit and exterior cap - GC.",
+   "status": "TYPICAL",
+   "src": "typical; Andriy 11.16.26: two circles 6\" + 8\"",
+   "flag": true
+  },
+  {
+   "id": "P2",
+   "sys": "P",
+   "sym": "DR",
+   "x": 2590,
+   "y": 0,
+   "z": 550,
+   "ref": "W2C",
+   "lab": "S",
+   "group": "SINK5",
+   "item": "Sink drain 1 1/2\"",
+   "req": "On the sink / window CL. Arm 20 1/2\" - 22 3/4\" AFF: above the lower drawer of LE90H00 (gola 433), below the bowl (9\" bowl under a 2 cm slab assumed).",
+   "where": "KITCHEN, W2 (sink wall)",
+   "status": "REQUIRED",
+   "src": "Stosa LE90H00 drawer split (CON) + 2 cm slab + 9\" bowl - ASSUMED",
+   "flag": true
+  },
+  {
+   "id": "P3",
+   "sys": "P",
+   "sym": "HW",
+   "x": 2490,
+   "y": 0,
+   "z": 560,
+   "ref": "W2C",
+   "lab": "S",
+   "group": "SINK5",
+   "item": "Sink HW supply",
+   "req": "Capped stub-out inside the plumbing zone.",
+   "where": "KITCHEN, W2 (sink wall)",
+   "status": "TYPICAL",
+   "src": "UCON default"
+  },
+  {
+   "id": "P4",
+   "sys": "P",
+   "sym": "CW",
+   "x": 2690,
+   "y": 0,
+   "z": 560,
+   "ref": "W2C",
+   "lab": "S",
+   "group": "SINK5",
+   "item": "Sink CW supply (+ DW tee)",
+   "req": "Capped stub-out inside the plumbing zone; DW supply tees here.",
+   "where": "KITCHEN, W2 (sink wall)",
+   "status": "TYPICAL",
+   "src": "UCON default"
+  },
+  {
+   "id": "E5",
+   "sys": "E",
+   "sym": "GFCI",
+   "x": 2950,
+   "y": 0,
+   "z": 300,
+   "ref": "W2C",
+   "lab": "S",
+   "item": "Dishwasher receptacle",
+   "req": "120 V 15/20 A dedicated, GFCI, in sink base 5 next to the DW niche; cord through a hole max 1 1/2\" in the side panel.",
+   "where": "KITCHEN, W2 (sink wall)",
+   "status": "TYPICAL",
+   "src": "typical DW manual"
+  },
+  {
+   "id": "E6",
+   "sys": "E",
+   "sym": "SPLIT",
+   "x": 2800,
+   "y": 0,
+   "z": 300,
+   "ref": "W2C",
+   "lab": "S",
+   "item": "Disposal receptacle (if chosen)",
+   "req": "Split-wired, switched half for the disposal. Delete if no disposal.",
+   "where": "KITCHEN, W2 (sink wall)",
+   "status": "TYPICAL",
+   "src": "UCON default"
+  },
+  {
+   "id": "E7",
+   "sys": "E",
+   "sym": "SPLIT",
+   "x": 2380,
+   "y": 0,
+   "z": 300,
+   "ref": "W2C",
+   "lab": "S",
+   "item": "LED driver 1 receptacle (switched)",
+   "req": "120 V, switched by S1. Driver 1 (20 W) feeds wall units 16 + 17. ECDS A.02: drivers in unit 5.",
+   "where": "KITCHEN, W2 (sink wall)",
+   "status": "REQUIRED",
+   "src": "ECDS A.02; CON 200AC00080"
+  },
+  {
+   "id": "LV1",
+   "sys": "L",
+   "sym": "LV",
+   "x": 1487,
+   "y": 0,
+   "z": 1520,
+   "ref": "W2C",
+   "lab": "S",
+   "item": "LV cable to wall unit 16 LED",
+   "req": "Class 2 cable in the wall from driver 1, under the window sill; 24\" spare coiled inside unit 16.",
+   "where": "KITCHEN, W2 (sink wall)",
+   "status": "REQUIRED",
+   "src": "CON: LED Mini Kendo on 16"
+  },
+  {
+   "id": "LV2",
+   "sys": "L",
+   "sym": "LV",
+   "x": 3702,
+   "y": 0,
+   "z": 1520,
+   "ref": "W2C",
+   "lab": "S",
+   "item": "LV cable to wall unit 17 LED",
+   "req": "Class 2 cable in the wall from driver 1; 24\" spare coiled inside unit 17.",
+   "where": "KITCHEN, W2 (sink wall)",
+   "status": "REQUIRED",
+   "src": "CON: LED Mini Kendo on 17"
+  }
+ ],
+ "ceiling_mm": 2717,
+ "levels": {
+  "ceiling": 2717,
+  "soffit_bottom": 2412,
+  "shadow_gap": 19,
+  "wall_top_required": 2393,
+  "wall_top_ordered": 2410,
+  "note": "Andriy 2026-11-16: soffit 12\" over the installed kitchen, 3/4\" shadow gap required; ceiling 2717 ASSUMED (not measured)"
+ },
+ "electrical_zones": [
+  {
+   "id": "EZ1",
+   "label": "ELECTRICAL ZONE EZ1",
+   "tag": "EZ1",
+   "color": [
+    217,
+    108,
+    0
+   ],
+   "x0": 2190,
+   "x1": 2990,
+   "y0": 0,
+   "y1": 0,
+   "z0": 150,
+   "z1": 400,
+   "ids": [
+    "E5",
+    "E6",
+    "E7"
+   ],
+   "why": "sink base 5 back, 2\" from the sides, below the lower drawer top"
+  },
+  {
+   "id": "OZ",
+   "label": "OVEN / COOKTOP ZONE OZ",
+   "tag": "OZ",
+   "color": [
+    217,
+    108,
+    0
+   ],
+   "a0": 380,
+   "a1": 1040,
+   "x0": 268.7,
+   "y0": -683.1,
+   "x1": 735.4,
+   "y1": -216.4,
+   "z0": 100,
+   "z1": 700,
+   "ids": [
+    "E3",
+    "E9"
+   ],
+   "why": "inside oven niche 10, 2\" from its sides, behind the oven"
+  }
+ ],
+ "blocking": [
+  {
+   "id": "B1",
+   "sys": "B",
+   "wall": "W1",
+   "a0": -3466,
+   "a1": -1000,
+   "cl": 2343,
+   "h": 140,
+   "ext": 0,
+   "item": "2x6 blocking, CL 2343 AFF (required top of tall 8 / lift-up 12 / wall 13 / filler 14 = 2393 under the soffit)",
+   "status": "REQUIRED",
+   "src": "Stosa wall units 340 deep: top row only, hanging-rail axis 50 below the top"
+  },
+  {
+   "id": "B2",
+   "sys": "B",
+   "wall": "W2",
+   "a0": 1002,
+   "a1": 1837,
+   "cl": 2343,
+   "h": 140,
+   "ext": 0,
+   "item": "2x6 blocking, CL 2343 AFF (filler 15 + wall 16)",
+   "status": "REQUIRED",
+   "src": "as B1"
+  },
+  {
+   "id": "B3",
+   "sys": "B",
+   "wall": "W2",
+   "a0": 3352,
+   "a1": 4159,
+   "cl": 2343,
+   "h": 140,
+   "ext": 0,
+   "item": "2x6 blocking, CL 2343 AFF (wall 17 + filler 18)",
+   "status": "REQUIRED",
+   "src": "as B1"
+  },
+  {
+   "id": "B4",
+   "sys": "B",
+   "wall": "D",
+   "a0": 66,
+   "a1": 1280,
+   "cl": 2343,
+   "h": 140,
+   "ext": 0,
+   "item": "2x backing in the diagonal soffit face, CL 2343 AFF (fillers 19 / 21 + lift-up 20); leave the duct opening clear",
+   "status": "REQUIRED",
+   "src": "as B1; soffit framing by GC"
+  }
+ ],
+ "led": {
+  "route_w2": [
+   [
+    2380,
+    300
+   ],
+   [
+    2380,
+    860
+   ],
+   [
+    1487,
+    860
+   ],
+   [
+    1487,
+    1520
+   ]
+  ],
+  "route_w2b": [
+   [
+    2380,
+    860
+   ],
+   [
+    3702,
+    860
+   ],
+   [
+    3702,
+    1520
+   ]
+  ],
+  "route_w1": [
+   [
+    -1604,
+    300
+   ],
+   [
+    -1604,
+    860
+   ],
+   [
+    -1502,
+    860
+   ],
+   [
+    -1502,
+    1520
+   ]
+  ]
+ },
+ "duct": {
+  "along": 673,
+  "depth": 160,
+  "d6": 152.4,
+  "d8": 203.2,
+  "z0": 2054,
+  "z1": 2412
+ }
+}
