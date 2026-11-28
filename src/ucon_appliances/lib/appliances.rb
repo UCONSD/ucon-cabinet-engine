@@ -37,7 +37,7 @@ module UCON
     # extension loader reads it from here; the panel shows it beside the
     # engine's core version. Two extensions, two clocks, on purpose - a shared
     # number would make "the engine runs without appliances" untestable.
-    VERSION = '0.6.4'
+    VERSION = '0.7.0'
 
     module_function
 
@@ -577,6 +577,217 @@ module UCON
         problems << "#{i['model']} has no price" if price(i['model']).nil?
       end
       problems
+    end
+
+    # ------------------------------------------------------------ the body
+    #
+    # A1, 2026-11-27: THE MACHINE ITSELF, not the gap it needs. Until now this
+    # module described what UCON must keep clear; LA Demo Kitchen drew every
+    # machine by hand as a grey box. `body` is the third description of a model,
+    # beside `installations` (the cutout) and `services`, and it obeys the same
+    # file rule: every number is printed by the manufacturer and names its page.
+    #
+    # Two sources. `vendor_skp` is the manufacturer's TradeCAD SketchUp file,
+    # placed by its bounding box. `parametric` is boxes built from the PRINTED
+    # appliance dimensions where no SKP exists. A position the page does not
+    # print (a body centred under its trim) is written on the part as a
+    # representation, and an arithmetic result says `derived` and from what -
+    # so nothing in the file looks like a measurement it is not.
+    #
+    # The frame is the engine's own (Geometry, origin convention): x across the
+    # face, y from the front (0) toward the back, z up from the body's bottom.
+
+    BODY_SOURCES = %w[vendor_skp parametric].freeze
+    BODY_HOSTS = %w[niche worktop hood_insert none].freeze
+    BODY_MATERIALS = %w[APPLIANCE_STEEL APPLIANCE_GLASS_BLACK APPLIANCE_PANEL APPLIANCE_DARK].freeze
+
+    def body(model)
+      a = find(model)
+      a && a['body']
+    end
+
+    # The anchor for one installation: the model's own, with that
+    # installation's printed overrides on top (an oven's flush face is 25 mm
+    # further out than its standard one, from the same page).
+    def body_anchor(model, installation = nil)
+      b = body(model) or return nil
+      base = b['anchor'] || {}
+      over = (base['installations'] || {})[installation.to_s] || {}
+      base.reject { |k, _| k == 'installations' }.merge(over)
+    end
+
+    # The parts drawn for one installation: a trim kit exists only where the
+    # installation that needs it was chosen.
+    def body_parts(model, installation = nil)
+      b = body(model) or return []
+      inst = (installation || default_installation(model) || 'standard').to_s
+      (b['parts'] || []).select { |p| p['when_installation'].nil? || p['when_installation'] == inst }
+    end
+
+    # Everything wrong with one body block, in words. [] is a clean block. The
+    # suite runs it over every model; the SketchUp layer runs it before
+    # drawing, so a broken block is refused, never half-drawn.
+    def body_problems(model)
+      b = body(model)
+      return ["#{model}: no body block"] unless b
+
+      out = []
+      out << "#{model}: body source #{b['source'].inspect} is not one of #{BODY_SOURCES.join(', ')}" unless BODY_SOURCES.include?(b['source'])
+      out << "#{model}: body host #{b['host'].inspect} is not one of #{BODY_HOSTS.join(', ')}" unless BODY_HOSTS.include?(b['host'])
+      env = b['envelope'] || {}
+      out << "#{model}: the envelope names no page" unless env['source'].to_s.match?(/p\.\d+/)
+      %w[w d].each { |k| out << "#{model}: envelope #{k} is not a number" unless env[k].is_a?(Numeric) && env[k].positive? }
+      out << "#{model}: the anchor names no source" unless (b['anchor'] || {})['source'].to_s.strip != ''
+      if b['source'] == 'vendor_skp'
+        out << "#{model}: a vendor body names no .skp file" unless b['file'].to_s.end_with?('.skp')
+        out << "#{model}: a vendor body does not say which way its front faces" unless %w[-y +y].include?(b['front'])
+      end
+      if b['source'] == 'parametric'
+        parts = b['parts'] || []
+        out << "#{model}: a parametric body has no parts" if parts.empty?
+        parts.each do |p|
+          out << "#{model}: part #{p['name']} names no page" unless p['source'].to_s.match?(/p\.\d+/)
+          out << "#{model}: part #{p['name']} uses #{p['material']}, not an appliance material" unless BODY_MATERIALS.include?(p['material'])
+          %w[x y z w d h].each do |k|
+            out << "#{model}: part #{p['name']} #{k} is not a number" unless p[k].is_a?(Numeric)
+          end
+          out << "#{model}: part #{p['name']} has no extent" if [p['w'], p['d'], p['h']].count { |v| v.to_f.zero? } > 1
+        end
+      end
+      unless b['host'] == 'none'
+        an = b['anchor'] || {}
+        %w[x z].each { |k| out << "#{model}: the anchor states no #{k}" if an[k].nil? }
+      end
+      out
+    end
+
+    # DOES THIS MODEL FIT THIS HOST - the question swap_body asks before it
+    # touches anything. PURE: the SketchUp layer measures the host and hands
+    # the numbers in.
+    #
+    # It refuses only on what does not physically go in: a cutout WIDER, TALLER
+    # or DEEPER than the space. A narrower machine is a GAP, reported with its
+    # millimetres and not refused - a 24 in column in a 30 in niche goes in, and
+    # whether that is acceptable is a person's decision, not this file's.
+    #
+    # The published opening is what is compared, as in matches_niche?, because
+    # it is the manufacturer's statement of the space the machine needs; the
+    # seam's own findings ride along under 'seam' so the two never disagree in
+    # silence.
+    #
+    #   niche   {'kind'=>'niche', 'width_mm', 'depth_mm', 'height_mm', 'bottom_mm', 'top_mm'}
+    #   worktop {'kind'=>'worktop', 'width_mm', 'depth_mm'}
+    #   hood    {'kind'=>'hood_insert', 'cutout_w_mm', 'cutout_d_mm'}
+    def body_fit(host, model, installation = nil, tol_mm: 1.0)
+      a = find(model)
+      return { 'checked' => false, 'fits' => false, 'mismatches' => [], 'gaps' => [],
+               'reason' => "unknown model #{model}" } unless a
+
+      b = a['body'] || {}
+      want = b['host']
+      kind = host['kind'].to_s
+      res = { 'checked' => true, 'model' => model, 'mismatches' => [], 'gaps' => [], 'seam' => [] }
+      if want == 'none'
+        return res.merge('fits' => false, 'reason' => "#{model} reserves nothing in the cabinetry - #{(b['anchor'] || {})['source']}")
+      end
+      if want != kind
+        return res.merge('fits' => false, 'reason' => "#{model} goes into a #{want}, and this host is a #{kind}")
+      end
+
+      inst = (installation || default_installation(model) || 'standard').to_s
+      too = lambda do |axis, have, need, src|
+        next if have.nil? || need.nil?
+
+        d = (need.to_f - have.to_f).round(1)
+        row = { 'axis' => axis, 'host_mm' => have.to_f.round(1), 'required_mm' => need.to_f.round(1),
+                'delta_mm' => d, 'source' => src }
+        if d > tol_mm
+          res['mismatches'] << row
+        elsif d < -tol_mm
+          res['gaps'] << row
+        end
+      end
+
+      case kind
+      when 'niche'
+        o = opening(model, inst)
+        return res.merge('fits' => false, 'reason' => "#{model} publishes no opening for #{inst}") unless o
+
+        # THE MACHINE IS WHAT HAS TO GO IN, so the refusal compares the body's
+        # printed envelope, not the cutout. Found on the first run: every engine
+        # niche is d.62 = 620 and every Thermador column asks for a 635 CUTOUT,
+        # so a cutout comparison refused all eight LA columns - while the
+        # machine itself is 610 deep and goes in. That is §13 finding 2 ("two
+        # states") arriving from the other side, and the answer is the same: the
+        # cutout disagreement is REPORTED (under 'seam', the seam's own words),
+        # never used to block. Same for width (§13 finding 3: a flush cutout is
+        # wider than the door nominal by design).
+        env = b['envelope'] || {}
+        esrc = env['source']
+        too.call('width', host['width_mm'], env['w'], esrc)
+        floor_datum = %w[tall_opening undercounter].include?(a['install_class'])
+        too.call(floor_datum ? 'height from the floor' : 'height',
+                 floor_datum ? host['top_mm'] : host['height_mm'], env['h'], esrc)
+        # depth: deeper is room behind the machine, never a gap worth naming.
+        # A face that stands proud of the cabinet (oven, coffee) is not in the
+        # niche, so only what goes behind the fronts plane is compared.
+        inside = body_depth_inside(model, inst)
+        if inside && host['depth_mm'] && inside - host['depth_mm'].to_f > tol_mm
+          too.call('depth behind the fronts', host['depth_mm'], inside, esrc)
+        end
+        res['seam'] = matches_niche?({ 'width_mm' => host['width_mm'], 'depth_mm' => host['depth_mm'],
+                                       'bottom' => host['bottom_mm'].to_f <= tol_mm ? 'floor' : nil,
+                                       'bottom_mm' => host['bottom_mm'],
+                                       'top_mm' => floor_datum ? host['top_mm'] : nil },
+                                     model, inst)['findings'] || []
+      when 'worktop'
+        o = opening(model, inst)
+        return res.merge('fits' => false, 'reason' => "#{model} publishes no cutout") unless o
+
+        if o['w'] && host['width_mm'] && o['w'].to_f - host['width_mm'].to_f > tol_mm
+          too.call('cutout width against the cabinet under it', host['width_mm'], o['w'], o['source'])
+        end
+        if o['d'] && host['depth_mm'] && o['d'].to_f - host['depth_mm'].to_f > tol_mm
+          too.call('cutout depth against the cabinet under it', host['depth_mm'], o['d'], o['source'])
+        end
+      when 'hood_insert'
+        ins = a['insert'] || {}
+        # A cut-out is made FOR one insert: any difference either way is a
+        # wrong hole, so both directions are mismatches here.
+        %w[w d].each do |k|
+          have = host["cutout_#{k}_mm"]
+          need = ins["cutout_#{k}_mm"]
+          next if have.nil? || need.nil?
+
+          d = (need.to_f - have.to_f).round(1)
+          next if d.abs <= tol_mm
+
+          res['mismatches'] << { 'axis' => "insert cut-out #{k == 'w' ? 'width' : 'depth'}",
+                                 'host_mm' => have.to_f.round(1), 'required_mm' => need.to_f,
+                                 'delta_mm' => d, 'source' => ins['source'] }
+        end
+      end
+      res.merge('fits' => res['mismatches'].empty?, 'installation' => inst)
+    end
+
+    # How much of the body lies BEHIND its anchor plane - the part a niche has
+    # to hold. nil when the envelope prints no depth.
+    def body_depth_inside(model, installation = nil)
+      b = body(model) or return nil
+      d = (b['envelope'] || {})['d'] or return nil
+      an = body_anchor(model, installation) || {}
+      y = an['y_at_body_mm'].to_f
+      an['y_from'] == 'back' ? y : d.to_f - y
+    end
+
+    # The words a refusal carries: one line per axis, millimetres and page.
+    def fit_words(fit)
+      return [fit['reason']] if fit['reason']
+
+      fit['mismatches'].map do |m|
+        format('%s: needs %g, the host gives %g (%+g mm) - %s', m['axis'], m['required_mm'], m['host_mm'],
+               m['delta_mm'], m['source'])
+      end
     end
 
     # ------------------------------------------------------- seam to the engine

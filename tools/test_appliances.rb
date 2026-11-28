@@ -778,9 +778,11 @@ TH_7612 = %w[CIT36YWBB UCVM36XS VTI1FZ MEDMC301WS T36IT100NP T24IW905SP DWHD660E
 # 2026-11-27 (appliances 0.6.4, spec 2026-11-27 S6): VCIN36GWS joined for the LA Demo
 # Kitchen hood box - a custom insert, install_class hood_insert, read by the cabinet
 # engine's custom_ucon hood template and by nothing in this extension.
-TH_LA = %w[VCIN36GWS].freeze
+# A1, 2026-11-27: PCG366W joins for LA Demo Kitchen (spec A1 §4). TCMTK30RS is
+# NOT a row - it is a companion of TCM24PS, like a blower is of a downdraft.
+TH_LA = %w[VCIN36GWS PCG366W].freeze
 
-check('the ten 7612 models and the LA insert are in the Thermador catalogue and nowhere else') do
+check('the ten 7612 models and the LA insert and rangetop are in the Thermador catalogue and nowhere else') do
   A.for_brand('thermador').map { |a| a['model'] }.sort == (TH_7612 + TH_LA).sort &&
     (TH_7612 + TH_LA).all? { |m| A.brand_key_of(m) == 'thermador' }
 end
@@ -886,6 +888,194 @@ end
 check('it passes under gola as it is - no substitution, no end cap asked for') do
   r = A.for_front_system('DDW24G9000AP', 'gola')
   r['ok'] && r['model'] == 'DDW24G9000AP' && !r['substituted']
+end
+
+# ------------------------------------------------ A1, 2026-11-27: the bodies
+#
+# claude/spec-2026-11-27-appliances-a1-bodies-swap.md. The machine itself, not
+# the gap it needs: every Thermador model carries a `body`, every number in it
+# names its page, and swap_body refuses a model that does not fit WITHOUT
+# touching the SketchUp model.
+
+THERMADOR = A.for_brand('thermador').map { |a| a['model'] }
+BODIES_RB = File.expand_path('../src/ucon_appliances/bodies.rb', __dir__)
+MAIN_RB = File.expand_path('../src/ucon_appliances/main.rb', __dir__)
+
+check('every Thermador model carries a body, and every body block is clean') do
+  THERMADOR.size >= 12 && THERMADOR.all? { |m| A.body(m) && A.body_problems(m).empty? }
+end
+
+check('every number in a body names a page - envelope, anchor and every part') do
+  THERMADOR.all? do |m|
+    b = A.body(m)
+    b['envelope']['source'].to_s.match?(/p\.\d+/) && b['anchor']['source'].to_s.strip != '' &&
+      (b['parts'] || []).all? { |p| p['source'].to_s.match?(/p\.\d+/) }
+  end
+end
+
+check('a vendor SKP is used exactly where the CAD folder holds one: MEDMC301WS, CIT36YWBB, VTI1FZ') do
+  vendor = THERMADOR.select { |m| A.body(m)['source'] == 'vendor_skp' }.sort
+  vendor == %w[CIT36YWBB MEDMC301WS VTI1FZ] &&
+    vendor.all? { |m| A.body(m)['file'].start_with?('sources/appliances/thermador/cad/') && A.body(m)['file'].end_with?('.skp') }
+end
+
+check('on a machine that has the CAD folder, every vendor file named is there') do
+  cad = File.expand_path('../sources/appliances/thermador/cad', __dir__)
+  next true unless File.directory?(cad) # sources/ is not in git; the other machine may not have it
+
+  THERMADOR.select { |m| A.body(m)['source'] == 'vendor_skp' }
+           .all? { |m| File.file?(File.expand_path("../#{A.body(m)['file']}", __dir__)) }
+end
+
+check('a parametric body is built from the four appliance materials and nothing else') do
+  THERMADOR.flat_map { |m| A.body(m)['parts'] || [] }.all? { |p| A::BODY_MATERIALS.include?(p['material']) } &&
+    A::BODY_MATERIALS == %w[APPLIANCE_STEEL APPLIANCE_GLASS_BLACK APPLIANCE_PANEL APPLIANCE_DARK]
+end
+
+check('a vendor body remaps to appliance materials and never keeps a TradeCAD texture') do
+  src = File.read(BODIES_RB)
+  THERMADOR.select { |m| A.body(m)['source'] == 'vendor_skp' }
+           .all? { |m| (A.body(m)['materials'] || {}).values.all? { |v| A::BODY_MATERIALS.include?(v) } } &&
+    src.include?('remap_vendor!') && src.include?('su.materials.remove')
+end
+
+check('a body states its anchor in the engine frame: x, z, and y with its plane') do
+  THERMADOR.reject { |m| A.body(m)['host'] == 'none' }.all? do |m|
+    an = A.body_anchor(m)
+    an['x'] && an['z'] && an['y']
+  end
+end
+
+check('an installation can move the anchor: the flush oven face is 25 further out than the standard one') do
+  A.body_anchor('MEDMC301WS', 'standard')['y_at_body_mm'] == 597 &&
+    A.body_anchor('MEDMC301WS', 'flush')['y_at_body_mm'] == 622
+end
+
+COL_NICHE = { 'kind' => 'niche', 'width_mm' => 610, 'depth_mm' => 620, 'height_mm' => 2134,
+              'bottom_mm' => 0, 'top_mm' => 2134 }.freeze
+
+check('a 24 in column goes into the engine d.62 niche: the 635 CUTOUT depth is reported, not refused (§13 two states)') do
+  f = A.body_fit(COL_NICHE, 'T24IR905SP')
+  f['fits'] && f['mismatches'].empty? && f['seam'].any? { |s| s.include?('635') }
+end
+
+check('a 36 in machine in a 610 niche is refused, by axis, in mm, with its page') do
+  f = A.body_fit(COL_NICHE, 'T36IT100NP')
+  m = f['mismatches'].find { |x| x['axis'] == 'width' }
+  !f['fits'] && m && m['required_mm'] == 895 && m['host_mm'] == 610 && m['delta_mm'] == 285 &&
+    m['source'].include?('p.150') && A.fit_words(f).first.include?('+285 mm')
+end
+
+check('a narrower machine is a GAP with its millimetres, never a refusal') do
+  f = A.body_fit(COL_NICHE.merge('width_mm' => 762), 'T24IR905SP')
+  f['fits'] && f['gaps'].any? { |g| g['axis'] == 'width' && g['delta_mm'] == -159 }
+end
+
+check('a body goes only into its own kind of host') do
+  !A.body_fit({ 'kind' => 'worktop', 'width_mm' => 900, 'depth_mm' => 600 }, 'T24IR905SP')['fits'] &&
+    !A.body_fit(COL_NICHE, 'PCG366W')['fits'] &&
+    A.body_fit(COL_NICHE, 'VTI1FZ')['reason'].include?('reserves nothing')
+end
+
+check('an insert cut-out must be the insert\'s own, either way') do
+  A.body_fit({ 'kind' => 'hood_insert', 'cutout_w_mm' => 836, 'cutout_d_mm' => 540 }, 'VCIN36GWS')['fits'] &&
+    !A.body_fit({ 'kind' => 'hood_insert', 'cutout_w_mm' => 812, 'cutout_d_mm' => 500 }, 'VCIN36GWS')['fits']
+end
+
+check('a rangetop cut wider than the cabinet under it is refused') do
+  A.body_fit({ 'kind' => 'worktop', 'width_mm' => 900, 'depth_mm' => 600 }, 'PCG366W')['fits'] &&
+    !A.body_fit({ 'kind' => 'worktop', 'width_mm' => 762, 'depth_mm' => 600 }, 'PCG366W')['fits']
+end
+
+check('PCG366W: a 36 in rangetop cut into the worktop, 892 x 579, 195 below the top (p.46)') do
+  a = A.find('PCG366W')
+  o = A.opening('PCG366W')
+  a && a['type'] == 'rangetop' && A.countertop?('PCG366W') && o['w'] == 892 && o['d'] == 579 &&
+    o['below_top'] == 195 && o['source'].include?('p.46') && !A.height_missing?('PCG366W') && !A.run_gap?('PCG366W')
+end
+
+check('a downdraft is never paired with the new rangetop') do
+  A.pairing_problems(%w[UCVM36XS PCG366W]).any? { |x| x.include?('rangetop') }
+end
+
+check('TCMTK30RS is a companion of TCM24PS, with the frame and cutout of p.229') do
+  k = (A.find('TCM24PS')['companions'] || {})['trim_kits'].to_a.find { |t| t['model'] == 'TCMTK30RS' }
+  k && k['frame_w_mm'] == 755 && k['frame_h_mm'] == 498 && k['cutout_w_mm'] == 724 && k['cutout_h_mm'] == 488 &&
+    k['source'].include?('p.229') && A.installations_for('TCM24PS').include?('trim_kit_30') &&
+    A.default_installation('TCM24PS') == 'standard'
+end
+
+check('the trim frame is drawn only for the trim-kit installation') do
+  A.body_parts('TCM24PS', 'standard').none? { |p| p['name'].include?('TCMTK30RS') } &&
+    A.body_parts('TCM24PS', 'trim_kit_30').any? { |p| p['name'].include?('TCMTK30RS') }
+end
+
+check('an arithmetic number in a body says it is derived, and from what') do
+  top = A.body('PCG366W')['parts'].find { |p| p['name'] == 'top' }
+  top['source'].include?('DERIVED') && A.body('CIT36YWBB')['anchor']['derived'].to_s.include?('46.5')
+end
+
+# swap_body on a stand-in SketchUp: the refusal must return BEFORE an operation
+# is opened, so the model is untouched - not "undone", untouched.
+check('swap_body refuses a model that does not fit and does not touch the model') do
+  require 'tmpdir'
+  Dir.mktmpdir do |dir|
+    File.write(File.join(dir, 'sketchup.rb'), <<~STUB)
+      module Sketchup
+        class ComponentInstance; end
+        class Group; end
+        class Face; end
+        class Model; end
+        class FakeModel
+          attr_reader :ops
+          def initialize; @ops = []; end
+          def start_operation(*a); @ops << [:start, *a]; end
+          def commit_operation; @ops << :commit; end
+          def abort_operation; @ops << :abort; end
+        end
+        def self.active_model; @m ||= FakeModel.new; end
+      end
+      ORIGIN = nil unless defined?(ORIGIN)
+      Z_AXIS = nil unless defined?(Z_AXIS)
+    STUB
+    $LOAD_PATH.unshift(dir)
+    load BODIES_RB
+    $LOAD_PATH.delete(dir)
+  end
+  old_body = Object.new
+  def old_body.get_attribute(*_); 'T24IR905SP'; end
+  def old_body.erased; @erased; end
+  def old_body.erase!; @erased = true; end
+  A.define_singleton_method(:measure_host) do |_h, **_|
+    { 'kind' => 'niche', 'pid' => 7, 'name' => 'Appliance niche 610', 'findings' => [], 'fit_host' => COL_NICHE }
+  end
+  A.define_singleton_method(:body_on) { |_su, _pid| old_body }
+  r = A.swap_body(:host, 'T36IT100NP')
+  ok = r['ok'] == false && r['changed'] == false && r['body'].equal?(old_body) && old_body.erased.nil? &&
+       Sketchup.active_model.ops.empty? && r['mismatches'].any? { |m| m['axis'] == 'width' && m['source'].include?('p.150') }
+  r2 = A.swap_body(:host, 'T24IF905SP')
+  ok && r2['fit']['fits'] && Sketchup.active_model.ops.first == [:start, 'Swap appliance body to T24IF905SP', true]
+end
+
+check('the body layer never writes the engine\'s dictionary and never calls the engine (§11)') do
+  src = File.read(BODIES_RB)
+  !src.match?(/set_attribute\(\s*ENGINE_DICT/) && !src.include?("set_attribute('CabinetEngine'") &&
+    !src.match?(/CabinetEngine::/) && !src.include?('ApplianceCheck')
+end
+
+check('no dialog in the body layer, and place(quiet: true) refuses in words, not in a messagebox') do
+  body_src = File.read(BODIES_RB)
+  main = File.read(MAIN_RB)
+  place = main[/def place\(.*?\n    def draw_void/m].to_s
+  !body_src.include?('UI.') && place.scan('UI.messagebox').empty? && place.include?('tell(') &&
+    main.include?("require File.join(File.dirname(__FILE__), 'bodies')")
+end
+
+check('one body per niche: put_body refuses a host that already holds one') do
+  src = File.read(BODIES_RB)
+  put = src[/def put_body.*?\n    def swap_body/m].to_s
+  put.include?('body_on(su,') && put.include?('one body per niche') &&
+    put.index('body_on(su,') < put.index('start_operation')
 end
 
 puts "#{$checks} checks, #{$fails.size} failures"

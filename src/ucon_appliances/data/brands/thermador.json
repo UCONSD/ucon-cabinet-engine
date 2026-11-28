@@ -5,7 +5,7 @@
  "generated": "2026-09-24",
  "units": "mm, measured from the finished floor",
  "rule": "a value appears here only if it is printed in the manufacturer's own document (design guide, planning guide or specification sheet), with that document named on the value",
- "note": "Thermador: the first eight models, for 7612 Hillside Dr (decisions-2026-09-24-appliance-brands.md, thermador-recon-2026-09-24.md). Every value is read from the Design and Planning Guide Vol. 10.1 and names its PRINTED page. No prices here - prices are checked when a proposal is made. 2026-09-30: T24IR905SP + T24IF905SP added (7612 fridge 24 + 24, Andriy); T36IT100NP and TCM24PS stay in the catalogue but are no longer in the 7612 list.",
+ "note": "Thermador: the first eight models, for 7612 Hillside Dr (decisions-2026-09-24-appliance-brands.md, thermador-recon-2026-09-24.md). Every value is read from the Design and Planning Guide Vol. 10.1 and names its PRINTED page. No prices here - prices are checked when a proposal is made. 2026-09-30: T24IR905SP + T24IF905SP added (7612 fridge 24 + 24, Andriy); T36IT100NP and TCM24PS stay in the catalogue but are no longer in the 7612 list. 2026-11-27 (A1): every model carries a body block (vendor SKP for MEDMC301WS, CIT36YWBB, VTI1FZ; parametric from printed appliance dimensions for the rest); PCG366W added (36\" Professional rangetop, p.42-46); TCMTK30RS as a companion of TCM24PS with installation trim_kit_30 (p.229).",
  "sources": [
   {
    "brand": "Thermador",
@@ -51,7 +51,37 @@
     "WITH A DOWNDRAFT BEHIND IT the cutout is the combined one on p.133, not this one - see UCVM36XS",
     "may sit above a Thermador oven if the cabinet-floor-to-countertop minimum is kept (p.98-101)",
     "listed as ADA compliant by Thermador when installed to ADA requirements (thermador.com ADA page, 2026-09-24)"
-   ]
+   ],
+   "body": {
+    "source": "vendor_skp",
+    "host": "worktop",
+    "file": "sources/appliances/thermador/cad/21802207_CIT36YWBB_TradeCADs/CIT36YWBB_TradeCAD.skp",
+    "front": "-y",
+    "front_status": "ASSUMED - the SKP is not readable headless; confirm in the probe",
+    "envelope": {
+     "w": 940,
+     "h": null,
+     "d": 540,
+     "source": "thermador-design-guide-vol10.1.pdf p.100 (appliance 37 x 21 1/4 in; no overall height printed - installed depth 4 1/8 in (105) below the worktop including a 1 in (26) air gap)"
+    },
+    "anchor": {
+     "x": "center",
+     "z": "worktop",
+     "z_from": "skp_origin",
+     "y": "worktop_front",
+     "y_from": "front",
+     "y_at_body_mm": -46.5,
+     "derived": "glass front = 64 setback + (505 cutout - 540 glass) / 2 = 46.5 behind the worktop front edge",
+     "source": "thermador-design-guide-vol10.1.pdf p.100 - 2 1/2 in (64) setback from the front edge, cutout 19 7/8 in (505), appliance 21 1/4 in (540); the TradeCAD OBJ beside the SKP has its origin on the worktop plane (glass top 0.28 in above it, body 3.00 in below) - a file fact, not a printed one"
+    },
+    "materials": {
+     "default": "APPLIANCE_STEEL",
+     "dark": "APPLIANCE_GLASS_BLACK"
+    },
+    "notes": [
+     "WITH UCVM36XS BEHIND IT the cutout is the combined one on p.133 and the cooktop moves forward - not modelled yet"
+    ]
+   }
   },
   {
    "model": "UCVM36XS",
@@ -120,7 +150,50 @@
     "WHAT IT DOES TO THE CABINET: the body hangs 746 below the worktop surface, i.e. nearly the full base height, at the rear of the cooktop base - that base cannot be an ordinary drawer unit",
     "for non-professional gas or induction cooktops only; hood width should equal the cooktop width (p.108, p.126)",
     "side and rear exhaust need at least 18 in of clearance for blower and transition; some applications need deeper cabinets (p.129-130)"
-   ]
+   ],
+   "body": {
+    "source": "parametric",
+    "host": "worktop",
+    "envelope": {
+     "w": 940,
+     "h": 1127,
+     "d": 70,
+     "source": "thermador-design-guide-vol10.1.pdf p.132"
+    },
+    "anchor": {
+     "x": "center",
+     "z": "worktop",
+     "z_at_body_mm": 746,
+     "y": "cabinet_back",
+     "y_from": "back",
+     "y_at_body_mm": -16,
+     "source": "thermador-design-guide-vol10.1.pdf p.132 (29 3/8 in (746) below the worktop), p.133 (rear of the downdraft min 5/8 in (16) to the rear of the cabinet - drawn AT the minimum)"
+    },
+    "parts": [
+     {
+      "name": "body",
+      "material": "APPLIANCE_STEEL",
+      "x": 47.5,
+      "y": 0,
+      "z": 0,
+      "w": 845,
+      "d": 70,
+      "h": 746,
+      "source": "thermador-design-guide-vol10.1.pdf p.132 - body 33 1/4 in (845) x 2 3/4 in (70), 29 3/8 in (746) below the worktop; centred under the 940 trim (centring is a representation)"
+     },
+     {
+      "name": "trim (retracted)",
+      "material": "APPLIANCE_DARK",
+      "x": 0,
+      "y": 6.5,
+      "z": 746,
+      "w": 940,
+      "d": 57,
+      "h": 10,
+      "source": "thermador-design-guide-vol10.1.pdf p.132 - trim 37 in (940), 2 1/4 in (57) deep, 3/8 in (10) above the worktop; centred on the body depth (representation). Raised it rises 15 in (381) - not drawn"
+     }
+    ]
+   }
   },
   {
    "model": "VTI1FZ",
@@ -146,7 +219,27 @@
     "mounted between the kitchen and the external wall, in the duct run (p.115) - for 7612 Hillside Dr in the crawl space",
     "dimensions are a drawing on p.115; not transcribed until a drawing needs them",
     "not a cabinet appliance: it reserves nothing in the cabinetry"
-   ]
+   ],
+   "body": {
+    "source": "vendor_skp",
+    "host": "none",
+    "file": "sources/appliances/thermador/cad/21811121_VTI1FZ_TradeCAD/VTI1FZ_TradeCAD.skp",
+    "front": "-y",
+    "front_status": "ASSUMED - confirm in the probe",
+    "envelope": {
+     "w": 359,
+     "h": 340,
+     "d": 298,
+     "source": "thermador-design-guide-vol10.1.pdf p.115 (14 1/8 x 11 3/4 x 13 3/8 in; 15 1/2 in (394) with the collar)"
+    },
+    "anchor": {
+     "source": "a remote inline blower reserves nothing in the cabinetry (p.115: mounted between the kitchen and the external wall) - put_body refuses it; place it by hand in the duct run"
+    },
+    "materials": {
+     "default": "APPLIANCE_STEEL",
+     "dark": "APPLIANCE_DARK"
+    }
+   }
   },
   {
    "model": "MEDMC301WS",
@@ -187,7 +280,42 @@
     "bottom of the cutout 4 3/4-18 in (121-457) above the cabinet floor as drawn (p.73)",
     "upper cavity is a 1.6 cu ft speed oven with microwave, 1000 W; lower a 4.5 cu ft oven (p.61)",
     "Masterpiece handle protrudes 2 3/8 in (61) from the door (p.73)"
-   ]
+   ],
+   "body": {
+    "source": "vendor_skp",
+    "host": "niche",
+    "file": "sources/appliances/thermador/cad/29272966_MEDMC301WS_TradeCAD/MEDMC301WS.skp",
+    "front": "-y",
+    "front_status": "ASSUMED - confirm in the probe",
+    "envelope": {
+     "w": 755,
+     "h": 1244,
+     "d": 622,
+     "source": "thermador-design-guide-vol10.1.pdf p.73 (face 29 3/4 in (755) x 49 in (1244), body 28 7/16 in (722) x 48 7/16 in (1230), 24 1/2 in (622) overall depth of which 23 1/2 in (597) behind the face; Masterpiece handle 2 3/8 in (61) more)"
+    },
+    "anchor": {
+     "x": "center",
+     "z": "niche_bottom",
+     "z_at_body_mm": 0,
+     "y": "fronts",
+     "y_from": "back",
+     "y_at_body_mm": 597,
+     "source": "thermador-design-guide-vol10.1.pdf p.73 - standard installation: the 597 body goes into the cutout and the face stands on the cabinet face",
+     "installations": {
+      "flush": {
+       "y_at_body_mm": 622,
+       "source": "thermador-design-guide-vol10.1.pdf p.73 - flush: inset depth 24 1/2 in (622), the face flush with the cabinet face"
+      }
+     }
+    },
+    "materials": {
+     "default": "APPLIANCE_STEEL",
+     "dark": "APPLIANCE_DARK"
+    },
+    "notes": [
+     "aligned by the BACK of the vendor bounding box, not the front: the OBJ beside the SKP is 674.5 deep, 597 + 25 + 61 = 683 by the page - the handle is not where the page puts it to within 9 mm"
+    ]
+   }
   },
   {
    "model": "T36IT100NP",
@@ -228,7 +356,42 @@
     "furniture return at least 4 in (100) (p.171)",
     "door panels 17 13/16 x 49 7/16 in (452 x 1255) each, max 141 lb (64 kg) per panel; drawer panels 35 3/4 x 10 1/2 in (908 x 266), max 121 lb (55 kg), and 35 3/4 x 19 3/4 in (908 x 502), max 66 lb (30 kg); panel stack 79 7/8 in (2029) (p.171)",
     "side tipping radius needs a ceiling of at least 90 3/4 in (2305) to stand it up (p.168)"
-   ]
+   ],
+   "body": {
+    "source": "parametric",
+    "host": "niche",
+    "envelope": {
+     "w": 895,
+     "h": 2122.5,
+     "d": 610,
+     "source": "thermador-design-guide-vol10.1.pdf p.150"
+    },
+    "anchor": {
+     "x": "center",
+     "z": "floor",
+     "z_at_body_mm": 0,
+     "y": "carcass_front",
+     "y_from": "front",
+     "y_at_body_mm": 0,
+     "source": "panel-ready: the Cesar front IS the custom panel, so the machine's own front stands on the carcass front plane behind it; datum floor (appliance-rules-decided.md §1); appliance dimensions thermador-design-guide-vol10.1.pdf p.150"
+    },
+    "parts": [
+     {
+      "name": "carcass",
+      "material": "APPLIANCE_DARK",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 895,
+      "d": 610,
+      "h": 2122.5,
+      "source": "thermador-design-guide-vol10.1.pdf p.150 - appliance 83 9/16 in min - 85 1/2 in max x 35 1/4 in x 24 in without panel or handles; drawn at the minimum height"
+     }
+    ],
+    "notes": [
+     "no panel part: the panel is the Cesar front the engine draws; no other panel is drawn here"
+    ]
+   }
   },
   {
    "model": "T24IW905SP",
@@ -261,7 +424,42 @@
     "cutout 84 x 24 x 25 in (p.158); columns take 84-85 3/16 in (2134-2164) high (p.190); appliance 83 3/4 x 23 3/4 x 24 in (p.158)",
     "no water connection for a wine column (p.191: water only where an ice maker or dispenser exists)",
     "92 bottles, 3 temperature zones (p.158)"
-   ]
+   ],
+   "body": {
+    "source": "parametric",
+    "host": "niche",
+    "envelope": {
+     "w": 603,
+     "h": 2127,
+     "d": 610,
+     "source": "thermador-design-guide-vol10.1.pdf p.158"
+    },
+    "anchor": {
+     "x": "center",
+     "z": "floor",
+     "z_at_body_mm": 0,
+     "y": "carcass_front",
+     "y_from": "front",
+     "y_at_body_mm": 0,
+     "source": "panel-ready: the Cesar front IS the custom panel, so the machine's own front stands on the carcass front plane behind it; datum floor (appliance-rules-decided.md §1); appliance dimensions thermador-design-guide-vol10.1.pdf p.158"
+    },
+    "parts": [
+     {
+      "name": "carcass",
+      "material": "APPLIANCE_DARK",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 603,
+      "d": 610,
+      "h": 2127,
+      "source": "thermador-design-guide-vol10.1.pdf p.158 - appliance 83 3/4 x 23 3/4 x 24 in, height adjustable +/- 1/2 in"
+     }
+    ],
+    "notes": [
+     "no panel part: the panel is the Cesar front the engine draws; no other panel is drawn here"
+    ]
+   }
   },
   {
    "model": "DWHD660EPR",
@@ -309,7 +507,42 @@
     "cutout 33 7/8 in min x 24 in min x 24 in (p.220); custom panel 23 1/16 x 27 1/2-30 1/8 in, 5/8-7/8 in thick, 11-18 lb recommended (p.223)",
     "push to open: custom-panel model only (p.218-220) - the reason this is Sapphire and not Emerald DWHD640EPR",
     "2026-09-28: NOT the 7612 dishwasher any more (Andriy). At 860-890 high it does not fit the 843 niche under a continuous gola profile in an H.84 run, and its fixed hinge cannot carry Cesar's H.84 tall door; the kitchen takes Dacor DDW24G9000AP (brands/dacor.json)."
-   ]
+   ],
+   "body": {
+    "source": "parametric",
+    "host": "niche",
+    "envelope": {
+     "w": 598,
+     "h": 860,
+     "d": 603,
+     "source": "thermador-design-guide-vol10.1.pdf p.220"
+    },
+    "anchor": {
+     "x": "center",
+     "z": "floor",
+     "z_at_body_mm": 0,
+     "y": "carcass_front",
+     "y_from": "front",
+     "y_at_body_mm": 0,
+     "source": "panel-ready: the Cesar front IS the custom panel, so the machine's own front stands on the carcass front plane behind it; datum floor (appliance-rules-decided.md §1); appliance dimensions thermador-design-guide-vol10.1.pdf p.220"
+    },
+    "parts": [
+     {
+      "name": "carcass",
+      "material": "APPLIANCE_DARK",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 598,
+      "d": 603,
+      "h": 860,
+      "source": "thermador-design-guide-vol10.1.pdf p.220 - custom panel model, overall 33 7/8 x 23 9/16 x 23 3/4 in"
+     }
+    ],
+    "notes": [
+     "no panel part: the panel is the Cesar front the engine draws; no other panel is drawn here"
+    ]
+   }
   },
   {
    "model": "TCM24PS",
@@ -326,6 +559,13 @@
      "h": 450,
      "d": 597,
      "source": "thermador-design-guide-vol10.1.pdf p.227"
+    },
+    "trim_kit_30": {
+     "w": 724,
+     "h": 488,
+     "d": 597,
+     "source": "thermador-design-guide-vol10.1.pdf p.229",
+     "note": "TCMTK30RS trim kit in a 30 in cutout: 28 1/2 in (724) x 19 1/4 in (488); depth printed as 19 7/8-23 1/2 in (504-597) on p.229 and as min 23 1/2 in (597) including the transformer on p.228 - the stricter 597 is kept"
     }
    },
    "services": [
@@ -356,9 +596,98 @@
     "cutout 22 5/16 +5/16 in (560 +8) wide x 17 3/4 +1/8 in (450 +2) high x min 23 1/2 in (597) deep including the transformer (p.227)",
     "recommended installation height 37 1/2-57 in (950-1450) from the floor to the lower edge of the machine (p.226-227)",
     "ventilation: rear panel removed or cut 19 11/16 x 15 3/4 in (500 x 400), and 1 3/8 in (35) gap to the wall (p.226)",
-    "in a 30 in column it needs the trim kit TCMTK30RS (p.224)",
+    "in a 30 in column it needs the trim kit TCMTK30RS (p.224) - companions.trim_kits, installation trim_kit_30 (p.229)",
     "TCM24PS is the plumbed model; TCM24TS has a refillable reservoir (p.224)"
-   ]
+   ],
+   "body": {
+    "source": "parametric",
+    "host": "niche",
+    "envelope": {
+     "w": 558,
+     "h": 455,
+     "d": 613,
+     "source": "thermador-design-guide-vol10.1.pdf p.227 (front 22 in (558) x 17 7/8 in (455) x 3/4 in (19); body 17 5/8 in (449) high, 23 3/8 in (594) behind the front)"
+    },
+    "anchor": {
+     "x": "center",
+     "z": "niche_bottom",
+     "z_at_body_mm": 0,
+     "y": "fronts",
+     "y_from": "front",
+     "y_at_body_mm": 19,
+     "source": "thermador-design-guide-vol10.1.pdf p.227 - the 3/4 in (19) front stands proud of the cabinet face; the machine sits on the niche floor (p.227)"
+    },
+    "parts": [
+     {
+      "name": "front",
+      "material": "APPLIANCE_STEEL",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 558,
+      "d": 19,
+      "h": 455,
+      "source": "thermador-design-guide-vol10.1.pdf p.227 - front 22 in (558) x 17 7/8 in (455) x 3/4 in (19)"
+     },
+     {
+      "name": "body",
+      "material": "APPLIANCE_DARK",
+      "x": 0,
+      "y": 19,
+      "z": 0,
+      "w": 558,
+      "d": 594,
+      "h": 449,
+      "source": "thermador-design-guide-vol10.1.pdf p.227 - body 17 5/8 in (449) high, 23 3/8 in (594) deep; its width is drawn as the front's 558 and its bottom on the front's bottom - neither is printed apart"
+     },
+     {
+      "name": "trim frame TCMTK30RS",
+      "material": "APPLIANCE_STEEL",
+      "x": -98.5,
+      "y": 19,
+      "z": -21.5,
+      "w": 755,
+      "d": 0,
+      "h": 498,
+      "source": "thermador-design-guide-vol10.1.pdf p.229 - trim kit face 29 3/4 in (755) x 19 5/8 in (498), drawn as a FACE (its thickness is not printed), centred on the machine (centring is a representation)",
+      "when_installation": "trim_kit_30",
+      "hole": {
+       "x": 98.5,
+       "z": 21.5,
+       "w": 558,
+       "h": 455
+      }
+     }
+    ]
+   },
+   "companions": {
+    "trim_kits": [
+     {
+      "model": "TCMTK30RS",
+      "product_name": "30\" Stainless Steel Trim Kit for the built-in coffee machine",
+      "installation": "trim_kit_30",
+      "for_cutout_in": 30,
+      "frame_w_mm": 755,
+      "frame_h_mm": 498,
+      "cutout_w_mm": 724,
+      "cutout_h_mm": 488,
+      "cutout_d_min_mm": 504,
+      "cutout_d_max_mm": 597,
+      "flush": {
+       "opening_w_mm": 762,
+       "between_cleats_mm": 724,
+       "cutout_h_mm": 511,
+       "reveal_cleats_mm": 19,
+       "baseplate_mm": {
+        "h": 8,
+        "w": 724,
+        "d": 571
+       }
+      },
+      "source": "thermador-design-guide-vol10.1.pdf p.229 (both drawings), p.224 (TCM24PS shown with the optional trim kit), p.244 (accessories)"
+     }
+    ]
+   }
   },
   {
    "model": "T24IR905SP",
@@ -392,7 +721,42 @@
     "no ice maker and no water dispenser in the fresh food column (p.155) - no water line",
     "7612 Hillside Dr (Andriy 2026-09-30): the fridge is 24 + 24, this column beside T24IF905SP; the freezer column ships with the side-by-side kit, no heater kit for this pair (p.164)",
     "custom panel 3/4 in (19 mm) on the page (p.198); the Cesar CH4640 front is 22 mm - Elda W2"
-   ]
+   ],
+   "body": {
+    "source": "parametric",
+    "host": "niche",
+    "envelope": {
+     "w": 603,
+     "h": 2127,
+     "d": 610,
+     "source": "thermador-design-guide-vol10.1.pdf p.155"
+    },
+    "anchor": {
+     "x": "center",
+     "z": "floor",
+     "z_at_body_mm": 0,
+     "y": "carcass_front",
+     "y_from": "front",
+     "y_at_body_mm": 0,
+     "source": "panel-ready: the Cesar front IS the custom panel, so the machine's own front stands on the carcass front plane behind it; datum floor (appliance-rules-decided.md §1); appliance dimensions thermador-design-guide-vol10.1.pdf p.155"
+    },
+    "parts": [
+     {
+      "name": "carcass",
+      "material": "APPLIANCE_DARK",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 603,
+      "d": 610,
+      "h": 2127,
+      "source": "thermador-design-guide-vol10.1.pdf p.155 - appliance 83 3/4 x 23 3/4 x 24 in, height adjustable +/- 1/2 in"
+     }
+    ],
+    "notes": [
+     "no panel part: the panel is the Cesar front the engine draws; no other panel is drawn here"
+    ]
+   }
   },
   {
    "model": "T24IF905SP",
@@ -432,7 +796,42 @@
     "cutout 84 x 24 x 25 in (p.157); columns take 84-85 3/16 in (2134-2164) high (p.204); appliance 84 x 23 3/4 x 24 in (p.157)",
     "a side-by-side installation kit is included with every freezer column (p.164)",
     "7612 Hillside Dr (Andriy 2026-09-30): the fridge is 24 + 24, this column beside T24IR905SP"
-   ]
+   ],
+   "body": {
+    "source": "parametric",
+    "host": "niche",
+    "envelope": {
+     "w": 603,
+     "h": 2134,
+     "d": 610,
+     "source": "thermador-design-guide-vol10.1.pdf p.157"
+    },
+    "anchor": {
+     "x": "center",
+     "z": "floor",
+     "z_at_body_mm": 0,
+     "y": "carcass_front",
+     "y_from": "front",
+     "y_at_body_mm": 0,
+     "source": "panel-ready: the Cesar front IS the custom panel, so the machine's own front stands on the carcass front plane behind it; datum floor (appliance-rules-decided.md §1); appliance dimensions thermador-design-guide-vol10.1.pdf p.157"
+    },
+    "parts": [
+     {
+      "name": "carcass",
+      "material": "APPLIANCE_DARK",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 603,
+      "d": 610,
+      "h": 2134,
+      "source": "thermador-design-guide-vol10.1.pdf p.157 - appliance 84 x 23 3/4 x 24 in, height adjustable +/- 1/2 in"
+     }
+    ],
+    "notes": [
+     "no panel part: the panel is the Cesar front the engine draws; no other panel is drawn here"
+    ]
+   }
   },
   {
    "model": "VCIN36GWS",
@@ -481,7 +880,147 @@
     "body 12 13/16 in (325) high, 32 3/8 x 20 5/8 in (822 x 524), trim 33 3/4 x 22 in (856 x 559); duct transition 8 3/8 in (213) on top, duct opening 13 3/4 x 9 1/2 in (349 x 242), duct axis 7 3/8 in (187) from the wall (p.136)",
     "NOT 324 mm: that is VCI3B36ZS's 'total height with 6 in duct transition' on p.137, the facing page. LA v0.30 (probe 1016) took it for this model - claude/findings-2026-11-27-s6-custom-hood.md",
     "VCIN models include hood trim pieces (p.136)"
-   ]
+   ],
+   "body": {
+    "source": "parametric",
+    "host": "hood_insert",
+    "envelope": {
+     "w": 856,
+     "h": 538,
+     "d": 559,
+     "source": "thermador-design-guide-vol10.1.pdf p.136 (trim 856 x 559, body 325 high + duct transition 213 = 538)"
+    },
+    "anchor": {
+     "x": "cutout_center",
+     "y": "cutout_center",
+     "z": "hood_bottom",
+     "z_at_body_mm": 0,
+     "source": "thermador-design-guide-vol10.1.pdf p.136 - the insert hangs in the cut-out of the hood-box bottom, its trim under the bottom face (UCON-CUSTOM-HOOD, custom_ucon/catalog.json)"
+    },
+    "parts": [
+     {
+      "name": "trim",
+      "material": "APPLIANCE_STEEL",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 856,
+      "d": 559,
+      "h": 0,
+      "source": "thermador-design-guide-vol10.1.pdf p.136 - trim 33 3/4 x 22 in (856 x 559), drawn as a FACE (its thickness is not printed)"
+     },
+     {
+      "name": "body",
+      "material": "APPLIANCE_STEEL",
+      "x": 17,
+      "y": 17.5,
+      "z": 0,
+      "w": 822,
+      "d": 524,
+      "h": 325,
+      "source": "thermador-design-guide-vol10.1.pdf p.136 - body 32 3/8 x 20 5/8 in (822 x 524), 12 13/16 in (325) high; centred on the trim (representation)"
+     },
+     {
+      "name": "duct transition",
+      "material": "APPLIANCE_DARK",
+      "x": 253.5,
+      "y": 251,
+      "z": 325,
+      "w": 349,
+      "d": 242,
+      "h": 213,
+      "source": "thermador-design-guide-vol10.1.pdf p.136 - transition 8 3/8 in (213) on top, duct opening 13 3/4 x 9 1/2 in (349 x 242), axis 7 3/8 in (187) from the wall - drawn 187 from the BACK OF THE TRIM, the wall's position under the box is the box's"
+     }
+    ]
+   }
+  },
+  {
+   "model": "PCG366W",
+   "brand": "Thermador",
+   "series": "Professional",
+   "type": "rangetop",
+   "install_class": "countertop_cutout",
+   "finish": "stainless",
+   "nominal_w_in": 36,
+   "product_name": "36\" Professional Gas Rangetop, 6 burners",
+   "installations": {
+    "standard": {
+     "w": 892,
+     "h": null,
+     "d": 579,
+     "below_top": 195,
+     "source": "thermador-design-guide-vol10.1.pdf p.46 (and p.42)"
+    }
+   },
+   "services": [
+    {
+     "service": "power",
+     "datum_x": "none",
+     "spec": "120 V AC, 60 Hz, single phase; dedicated 15 A circuit breaker; NEMA 5-15 receptacle; 3-wire plug",
+     "note": "",
+     "source": "thermador-design-guide-vol10.1.pdf p.43"
+    },
+    {
+     "service": "gas",
+     "datum_x": "none",
+     "spec": "natural gas as shipped (LP by conversion kit); inlet 1/2 in NPT internal, min 3/4 in dia. flex line; supply 6-14 in water column, manifold 5 in",
+     "note": "inlet for the 36 in model 11 in from the left side and 2 1/4 in from the rear to its centreline (p.44) - the page prints (267 mm) and (54 mm) beside them, which are 10 1/2 in and 2 1/8 in; the inches are kept, the mm are not used. Manual shut-off valve outside the appliance, reachable from the front",
+     "source": "thermador-design-guide-vol10.1.pdf p.43, p.44"
+    }
+   ],
+   "ada_variant": null,
+   "notes": [
+    "appliance 8 1/8 x 35 15/16 x 25 13/16 in (HxWxD); required cutout 7 11/16 x 35 1/8 x 22 13/16 in (p.42)",
+    "cutout drawing: top 35 15/16 in (913) x 25 13/16 in (656); cutout 35 1/8 in (892) x 22 13/16 in (579), 7 11/16 in (195) deep below the countertop surface; a 7 5/8 in (194) dimension is drawn at the top and its two ends are not clear on the page; 2 x 4 in corner supports (p.46)",
+    "hangs from the countertop by its side flanges; front flush or projecting depending on the countertop depth; cleats, a corner brace or a deck may be needed (p.43)",
+    "min 5 in (127) from the cooking surface to a combustible side wall; 36 in to an unprotected cabinet above, 30 in when protected (p.46); 6 in rear clearance to combustibles unless a Low Backguard is fitted (p.43)",
+    "above a Thermador warming drawer: min 2 3/4 in (70) between the rangetop bottom and the drawer top (p.43)",
+    "ventilation: 36 or 42 in Pro Wall Hood, 36 in Wall Chimney Hood, 42 in Island Hood, 36 or 42 in Custom Insert; DOWNDRAFT SHOULD NOT BE USED (p.44)",
+    "the host is the top of the base unit under it; its datum is the worktop, which the engine owns - this module only reads its height"
+   ],
+   "body": {
+    "source": "parametric",
+    "host": "worktop",
+    "envelope": {
+     "w": 913,
+     "h": 206,
+     "d": 656,
+     "source": "thermador-design-guide-vol10.1.pdf p.42 (8 1/8 x 35 15/16 x 25 13/16 in), p.46 (913 x 656 mm)"
+    },
+    "anchor": {
+     "x": "center",
+     "z": "worktop",
+     "z_at_body_mm": 195,
+     "y": "worktop_front",
+     "y_from": "front",
+     "y_at_body_mm": 0,
+     "source": "thermador-design-guide-vol10.1.pdf p.46 (7 11/16 in (195) below the countertop surface), p.43 (front flush with the countertop - one of the two printed options; projecting is the other)"
+    },
+    "parts": [
+     {
+      "name": "chassis",
+      "material": "APPLIANCE_STEEL",
+      "x": 10.5,
+      "y": 77,
+      "z": 0,
+      "w": 892,
+      "d": 579,
+      "h": 195,
+      "source": "thermador-design-guide-vol10.1.pdf p.46 / p.42 - drawn as the cutout it fills, 892 x 579 x 195 below the countertop; rear-aligned with the top (representation)"
+     },
+     {
+      "name": "top",
+      "material": "APPLIANCE_STEEL",
+      "x": 0,
+      "y": 0,
+      "z": 195,
+      "w": 913,
+      "d": 656,
+      "h": 11,
+      "source": "thermador-design-guide-vol10.1.pdf p.42 / p.46 - 913 x 656; its 11 mm is DERIVED, 206 overall - 195 below the countertop"
+     }
+    ]
+   }
   }
  ]
 }

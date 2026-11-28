@@ -145,23 +145,22 @@ echo "===== 2. stage, BY NAME ====="
 # NOT in this commit, other sessions' work: tools/wallpanels/room_extras.rb, tools/glb_export.rb, tools/wallpanels/walls/AP_ML_Foyer_v2*.json.
 # build/commit-msg.txt is git-ignored (build/*) and is read by git commit -F, never staged.
 # 19 files predicted; the list must print 19.
-git add custom_ucon/catalog.json \
-        src/ucon_cabinet_engine/core/59_custom_ucon.rb \
-        src/ucon_cabinet_engine/core/60_generator.rb \
-        src/ucon_cabinet_engine/core/85_export.rb \
-        src/ucon_cabinet_engine/core/86_export_run.rb \
-        src/ucon_cabinet_engine/core/90_palette.rb \
-        src/ucon_cabinet_engine/core/00_version.rb \
-        src/ucon_appliances/data/brands/thermador.json \
+# 2026-11-27, laptop (LA Demo Kitchen): appliances 0.7.0 - A1 of claude/spec-2026-11-27-appliances-a1-bodies-swap.md:
+# appliance bodies (body block on every Thermador model, put_body / swap_body / bodies, probe-safe), PCG366W, TCMTK30RS.
+# Core untouched. The S6 list above is pushed (288ce43).
+# NOT in this commit, other sessions' work: tools/wallpanels/room_extras.rb, tools/glb_export.rb,
+# tools/wallpanels/walls/AP_ML_Foyer_v2*.json, docs/Cesar_Estimate_Teardown_v0.1.md,
+# claude/proposal-2026-11-27-cesar-usa-elements-hood-box.md (modified before this session).
+# build/ucon-appliances-0.7.0.rbz is git-ignored (build/*).
+# 9 files predicted; the list must print 9.
+git add src/ucon_appliances/data/brands/thermador.json \
         src/ucon_appliances/lib/appliances.rb \
-        tools/test_contract.rb \
+        src/ucon_appliances/bodies.rb \
+        src/ucon_appliances/main.rb \
         tools/test_appliances.rb \
-        claude/findings-2026-11-27-s6-custom-hood.md \
-        claude/spec-2026-11-27-engine-la-backlog.md \
-        claude/recon-2026-11-27-alta-vista-hood-box.md \
-        claude/proposal-2026-11-27-cesar-usa-elements-hood-box.md \
+        claude/spec-2026-11-27-appliances-a1-bodies-swap.md \
+        claude/findings-2026-11-27-a1-appliance-bodies.md \
         claude/README.md \
-        claude/decisions-2026-09-03-factory-assigned-codes.md \
         build/go.sh
 
 echo

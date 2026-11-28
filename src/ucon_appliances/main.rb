@@ -22,6 +22,7 @@
 require 'sketchup.rb'
 require 'json'
 require File.join(File.dirname(__FILE__), 'lib', 'appliances')
+require File.join(File.dirname(__FILE__), 'bodies')
 
 module UCON
   module AppliancesUI
@@ -117,14 +118,27 @@ module UCON
 
     # ------------------------------------------------------------------ draw
 
+    # A1, 2026-11-27: quiet means NO DIALOG, refusals included. A probe called
+    # place(quiet: true) and stopped on the first messagebox, because quiet only
+    # ever silenced the success report. Refusals now go to last_findings and
+    # the call returns nil as before.
+    attr_reader :last_findings
+
+    def tell(text, quiet)
+      (@last_findings ||= []) << text
+      UI.messagebox(text) unless quiet
+      nil
+    end
+
     def place(model_no, installation: nil, front_system: 'handle', section_top_mm: 2200,
               origin: ORIGIN, quiet: false)
       su = Sketchup.active_model
+      @last_findings = []
 
       sub = A.for_front_system(model_no, front_system)
       unless sub['ok']
-        UI.messagebox([sub['error'], '', 'What the catalogue offers instead:',
-                       *sub['remedies'].map { |r| "  - #{[r['code'], r['what']].compact.join(': ')}" }].join("\n"))
+        tell([sub['error'], '', 'What the catalogue offers instead:',
+                       *sub['remedies'].map { |r| "  - #{[r['code'], r['what']].compact.join(': ')}" }].join("\n"), quiet)
         return nil
       end
       model_no = sub['model']
@@ -133,7 +147,7 @@ module UCON
       inst = installation || A.default_installation(model_no) || 'standard'
       open = A.opening(model_no, inst)
       unless open
-        UI.messagebox("#{model_no} has no published opening — it is not built into the cabinetry.")
+        tell("#{model_no} has no published opening — it is not built into the cabinetry.", quiet)
         return nil
       end
 
@@ -143,37 +157,37 @@ module UCON
       # reserved - by the ENGINE, which owns the run and knows its depth and its
       # top. Nothing here calls the engine; §11's arrow points the other way.
       if A.run_gap?(model_no, inst)
-        UI.messagebox(["#{model_no} stands in a GAP IN THE RUN, not in an opening.",
+        tell(["#{model_no} stands in a GAP IN THE RUN, not in an opening.",
                        "The guide prints its width — #{open['w']} mm — and nothing else, " \
                        'because the machine sits between two runs and not inside one.',
                        '',
                        'Reserve the span from the UCON palette (Reserve appliance run gaps).',
-                       "Source: #{open['source']}"].join("\n"))
+                       "Source: #{open['source']}"].join("\n"), quiet)
         return nil
       end
 
       # A WORKTOP CUTOUT IS NOT A HOUSING either (2026-09-24). Its datum is the
       # worktop surface; the engine owns the worktop, so the engine cuts it.
       if A.countertop?(model_no)
-        UI.messagebox(["#{model_no} is cut into the WORKTOP, not housed in the run.",
+        tell(["#{model_no} is cut into the WORKTOP, not housed in the run.",
                        "Cutout #{open['w']} wide x #{open['d']} front to back, reaching " \
                        "#{open['below_top']} mm below the worktop surface.",
                        '',
                        'Nothing is drawn here: the worktop belongs to the cabinet engine.',
-                       "Source: #{open['source']}"].join("\n"))
+                       "Source: #{open['source']}"].join("\n"), quiet)
         return nil
       end
 
       # AND THE OTHER MISSING HEIGHT, which is a hole and not a concept. This
       # one used to reach the builder and come out as a box zero high.
       if A.height_missing?(model_no, inst)
-        UI.messagebox(["#{model_no}: this file holds no opening HEIGHT for the model.",
+        tell(["#{model_no}: this file holds no opening HEIGHT for the model.",
                        "It publishes #{open['w']} wide and #{open['d']} deep, from " \
                        "#{open['source']}, and no height at all.",
                        '',
                        'Nothing is drawn: a housing with no height is a box with no height.',
                        'Re-read the page and add the number, or record in words why it is absent — ' \
-                       'every range does.'].join("\n"))
+                       'every range does.'].join("\n"), quiet)
         return nil
       end
 
@@ -225,8 +239,7 @@ module UCON
         housing
       rescue StandardError => e
         su.abort_operation
-        UI.messagebox("Failed: #{e.message}")
-        nil
+        tell("Failed: #{e.message}", quiet)
       end
     end
 
