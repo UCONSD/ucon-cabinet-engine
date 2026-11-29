@@ -703,7 +703,9 @@
       "export_format": null,
       "status": "not converted yet - Revit, done by Andriy (spec A3 decision 3); fill by / date / tool when the file is put in converted/"
      },
-     "note": "the archive also holds T24IW905SP.dwg (2D: 0 faces, probe 1022r)"
+     "note": "the archive also holds T24IW905SP.dwg (2D: 0 faces, probe 1022r)",
+     "allow_converted": false,
+     "allow_converted_why": "Andriy 2026-11-28 (spec A4 §3): the Thermador Revit shells carry no detail (2 206 and 1 440 faces, probe 1023rb) - the column stays the planning box"
     }
    },
    "documents": {
@@ -979,8 +981,40 @@
       }
      ]
     },
-    "vendor": null,
-    "vendor_absent": "the manufacturer publishes only DWG / RFA for this model (cad/15757320_TCM24PS-Thermador-TradeCAD) - no SKP; it stays a planning box until Andriy converts the RFA through Revit and puts the result in sources/appliances/thermador/cad/converted/TCM24PS.<skp|dwg|dae|ifc> (Andriy, 2026-11-28, spec A3 decision 3)",
+    "vendor": {
+     "source": "community",
+     "file": "sources/appliances/thermador/cad/community/TCM24PS_with_trim_kit_30_3dwarehouse.skp",
+     "file_bytes": 503553,
+     "front": "+x",
+     "front_status": "face on local x = 0, looking +x (spec A4 §2, probe 1028)",
+     "for_installation": "trim_kit_30",
+     "community": {
+      "from": "3D Warehouse",
+      "component": "TCM24PS Thermador Coffe Machine",
+      "author": null,
+      "author_note": "not recorded on 3D Warehouse",
+      "chosen_by": "Andriy",
+      "chosen_on": "2026-11-28",
+      "not_manufacturer": true
+     },
+     "envelope": {
+      "w": 756.4,
+      "h": 501.0,
+      "d": 396.8,
+      "source": "the community file as measured in probe 1028 (frame 30 in included) - not a printed number"
+     },
+     "anchor": {
+      "x": "center",
+      "z": "niche_bottom",
+      "z_at_body_mm": 0,
+      "y": "fronts",
+      "y_from": "front",
+      "y_at_body_mm": 0,
+      "source": "spec A4 §2 (Andriy 2026-11-28): the face in the plane of the column fronts, the frame bottom on the opening floor, centred - as it stands in LA v0.37 (Z 900..1401, probe 1028)"
+     },
+     "light_file": "sources/appliances/thermador/cad/_ucon_light/TCM24PS.skp",
+     "light_facts": null
+    },
     "convertible_from": {
      "rfa": "sources/appliances/thermador/cad/15757320_TCM24PS-Thermador-TradeCAD/TCM24PS-Thermador-TradeCAD/TCM24PS-3D.rfa",
      "archive": "sources/appliances/thermador/cad/15757320_TCM24PS-Thermador-TradeCAD.zip",
@@ -988,17 +1022,22 @@
      "front": "-y",
      "front_status": "ASSUMED until the converted file is looked at in SketchUp",
      "conversion": {
-      "by": "Andriy - assumed from spec A3 decision 3 (the conversion is his); not written with the file",
-      "date": "2026-11-28 (file date on disk, 16:02-16:03; not a recorded conversion date)",
-      "tool": null,
-      "tool_note": "not named in the file: the SKP header reads \"SketchUp Model {21.0.391}\" (SketchUp 2021 format) - whether Revit wrote it directly or through another program is for Andriy to say",
+      "by": "Andriy",
+      "date": "2026-11-28",
+      "tool": "convert3d.org (/rfa-to-skp)",
+      "tool_note": "recorded by Andriy 2026-11-28 (spec A4 §3); the SKP header reads SketchUp Model {21.0.391}",
       "export_format": "skp",
       "file": "sources/appliances/thermador/cad/converted/TCM24PS.skp",
       "file_bytes": 121115,
-      "status": "file present on the laptop 2026-11-28; not yet opened in SketchUp by this repository (probe 1023)"
+      "status": "file present on the laptop 2026-11-28; not yet opened in SketchUp by this repository (probe 1023)",
+      "from_rfa": "TCM24PS-3D.rfa",
+      "axis_note": "files arrive with the Y axis up"
      },
-     "note": "the archive also holds TCM24PS-2D.rfa (2D families, not a body) and TCM24PS.dwg (2D: 0 faces, probe 1022r)"
-    }
+     "note": "the archive also holds TCM24PS-2D.rfa (2D families, not a body) and TCM24PS.dwg (2D: 0 faces, probe 1022r)",
+     "allow_converted": false,
+     "allow_converted_why": "Andriy 2026-11-28 (spec A4 §3): the Thermador Revit shells carry no detail (2 206 and 1 440 faces, probe 1023rb) - TCM24PS is drawn from the community model"
+    },
+    "vendor_absent_before": "the manufacturer publishes only DWG / RFA for this model (cad/15757320_TCM24PS-Thermador-TradeCAD) - no SKP; it stays a planning box until Andriy converts the RFA through Revit and puts the result in sources/appliances/thermador/cad/converted/TCM24PS.<skp|dwg|dae|ifc> (Andriy, 2026-11-28, spec A3 decision 3)"
    },
    "companions": {
     "trim_kits": [
@@ -1131,16 +1170,20 @@
      "front": "-y",
      "front_status": "ASSUMED until the converted file is looked at in SketchUp",
      "conversion": {
-      "by": "Andriy - assumed from spec A3 decision 3 (the conversion is his); not written with the file",
-      "date": "2026-11-28 (file date on disk, 16:02-16:03; not a recorded conversion date)",
-      "tool": null,
-      "tool_note": "not named in the file: the SKP header reads \"SketchUp Model {21.0.391}\" (SketchUp 2021 format) - whether Revit wrote it directly or through another program is for Andriy to say",
+      "by": "Andriy",
+      "date": "2026-11-28",
+      "tool": "convert3d.org (/rfa-to-skp)",
+      "tool_note": "recorded by Andriy 2026-11-28 (spec A4 §3); the SKP header reads SketchUp Model {21.0.391}",
       "export_format": "skp",
       "file": "sources/appliances/thermador/cad/converted/T24IR905SP.skp",
       "file_bytes": 64086,
-      "status": "file present on the laptop 2026-11-28; not yet opened in SketchUp by this repository (probe 1023)"
+      "status": "file present on the laptop 2026-11-28; not yet opened in SketchUp by this repository (probe 1023)",
+      "from_rfa": "T24IR905SP.rfa",
+      "axis_note": "files arrive with the Y axis up"
      },
-     "note": "the archive also holds T24IR905SP.dwg"
+     "note": "the archive also holds T24IR905SP.dwg",
+     "allow_converted": false,
+     "allow_converted_why": "Andriy 2026-11-28 (spec A4 §3): the Thermador Revit shells carry no detail (2 206 and 1 440 faces, probe 1023rb) - the column stays the planning box"
     }
    },
    "documents": {
@@ -1257,7 +1300,9 @@
       "export_format": null,
       "status": "not converted yet - Revit, done by Andriy (spec A3 decision 3); fill by / date / tool when the file is put in converted/"
      },
-     "note": "the archive also holds T24IF905SP.dwg"
+     "note": "the archive also holds T24IF905SP.dwg",
+     "allow_converted": false,
+     "allow_converted_why": "Andriy 2026-11-28 (spec A4 §3): the Thermador Revit shells carry no detail (2 206 and 1 440 faces, probe 1023rb) - the column stays the planning box"
     }
    },
    "documents": {

@@ -9,6 +9,9 @@ set -e
 # only honest answer is to ask neither: cd to where THIS FILE is, which is
 # <repo>/build wherever the repository happens to be sitting.
 cd "$(dirname "$0")/.."
+# 2026-11-28 (A4): the suites read UTF-8 source; a shell with no LANG made /usr/bin/ruby read it as US-ASCII and
+# 72 checks fell over on "invalid byte sequence" - not on the code. Andriy's zsh sets it; this makes it not matter.
+export LANG=en_US.UTF-8
 
 echo "===== 1. the suites, under the Ruby macOS ships ====="
 /usr/bin/ruby -v
@@ -160,7 +163,7 @@ echo "===== 2. stage, BY NAME ====="
 # tools/wallpanels/walls/AP_ML_Foyer_v2*.json, docs/Cesar_Estimate_Teardown_v0.1.md,
 # claude/proposal-2026-11-27-cesar-usa-elements-hood-box.md (modified before this session).
 # build/commit-msg.txt is git-ignored (build/*) and read by git commit -F, never staged.
-# 11 files predicted; the list must print 11.
+# 10 files predicted; the list must print 10.
 # 2026-11-28, laptop (LA Demo Kitchen): core 1.9.38 - S7 of claude/spec-2026-11-28-engine-s7-column-door-hood-duct.md:
 # the custom-sized door of CR7744 / CK7744 fitted to the appliance's cut-out (seam column_opening, remembered through
 # Apply), duct holes in the UCON-CUSTOM-HOOD horizontal and top. UCON Appliances untouched. A2 is pushed (470a667).
@@ -184,14 +187,24 @@ echo "===== 2. stage, BY NAME ====="
 # The A4 + S7b spec rides here (S7b goes first); A4's findings will ride with A4.
 # build/commit-msg.txt is git-ignored (build/*) and read by git commit -F, never staged.
 # 10 files predicted; the list must print 10.
-git add custom_ucon/catalog.json \
-        src/ucon_cabinet_engine/core/00_version.rb \
-        src/ucon_cabinet_engine/core/30_geometry.rb \
-        src/ucon_cabinet_engine/core/59_custom_ucon.rb \
-        src/ucon_cabinet_engine/core/60_generator.rb \
-        tools/test_contract.rb \
-        claude/spec-2026-11-28-appliances-a4-core-s7b-fixes.md \
-        claude/findings-2026-11-28-s7b-hood-top-hole.md \
+# S7b is pushed (fcb68b1).
+# 2026-11-28, laptop (LA Demo Kitchen): appliances 0.10.0 - A4 of claude/spec-2026-11-28-appliances-a4-core-s7b-fixes.md:
+# safe coplanar merge + smooth-only fallback in prepare_vendor (probe 1028: all four copies refused for holes),
+# TCM24PS as a community model, converted RFA shells only with allow_converted, BODY_DETAIL original for old bodies.
+# Core untouched.
+# NOT in this commit, other sessions' work: tools/wallpanels/room_extras.rb, tools/glb_export.rb,
+# tools/wallpanels/walls/AP_ML_Foyer_v2*.json, docs/Cesar_Estimate_Teardown_v0.1.md,
+# claude/proposal-2026-11-27-cesar-usa-elements-hood-box.md.
+# build/commit-msg.txt is git-ignored (build/*) and read by git commit -F, never staged.
+# 10 files predicted; the list must print 10.
+git add src/ucon_appliances/lib/appliances.rb \
+        src/ucon_appliances/vendor_light.rb \
+        src/ucon_appliances/bodies.rb \
+        src/ucon_appliances/ui_panel.rb \
+        src/ucon_appliances/data/rules.json \
+        src/ucon_appliances/data/brands/thermador.json \
+        tools/test_appliances.rb \
+        claude/findings-2026-11-28-a4-light-copies-community.md \
         claude/README.md \
         build/go.sh
 

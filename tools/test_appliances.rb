@@ -916,7 +916,7 @@ end
 # A2, 2026-11-28: three more SKPs arrived from thermador.com (PCG366W, DWHD660EPR,
 # VCIN36GWS); the columns and the coffee machine come as DWG / RFA only.
 check('a vendor SKP is used exactly where the CAD folder holds one: six models since A2') do
-  vendor = THERMADOR.select { |m| A.vendor_body?(m) }.sort
+  vendor = THERMADOR.select { |m| A.vendor_body?(m) && A.body(m)['vendor']['source'] == 'vendor_skp' }.sort
   vendor == %w[CIT36YWBB DWHD660EPR MEDMC301WS PCG366W VCIN36GWS VTI1FZ] &&
     vendor.all? { |m| A.body(m)['vendor']['file'].start_with?('sources/appliances/thermador/cad/') && A.body(m)['vendor']['file'].end_with?('.skp') }
 end
@@ -1098,12 +1098,13 @@ check('A2: every model has a planning box, and a vendor body or the reason it ha
   THERMADOR.all? do |m|
     b = A.body(m)
     b['planning'] && b['planning']['source'] == 'parametric' && !b['planning']['parts'].to_a.empty? &&
-      (b['vendor'] ? b['vendor']['source'] == 'vendor_skp' : b['vendor_absent'].to_s.include?(' '))
+      (b['vendor'] ? %w[vendor_skp community].include?(b['vendor']['source']) : b['vendor_absent'].to_s.include?(' '))
   end
 end
 
-check('A2: no SKP for the columns and the coffee machine - the reason names DWG / RFA') do
-  %w[T24IR905SP T24IF905SP T24IW905SP TCM24PS].all? { |m| A.body(m)['vendor'].nil? && A.body(m)['vendor_absent'].include?('DWG / RFA') }
+check('A2: no SKP for the columns and the coffee machine - the reason names DWG / RFA (A4: the coffee machine is a community model)') do
+  %w[T24IR905SP T24IF905SP T24IW905SP].all? { |m| A.body(m)['vendor'].nil? && A.body(m)['vendor_absent'].include?('DWG / RFA') } &&
+    A.body('TCM24PS')['vendor']['source'] == 'community' && A.body('TCM24PS')['vendor_absent_before'].include?('DWG / RFA')
 end
 
 check('A2: the default is the manufacturer 3D where it exists, the planning box with a line where not') do
@@ -1354,16 +1355,22 @@ check('A3: a file appearing in cad/converted/ gives the model a vendor body with
     old = A.vendor_root
     begin
       A.vendor_root = root
-      none = !A.vendor_body?('TCM24PS') && A.body_mode_for('TCM24PS').first == 'planning'
+      # A4: only with allow_converted: true - flipped here on T24IF905SP for the test, put back after.
+      cf = A.body('T24IF905SP')['convertible_from']
+      none = !A.vendor_body?('T24IF905SP') && A.body_mode_for('T24IF905SP').first == 'planning'
       conv = File.join(root, 'sources/appliances/thermador/cad/converted')
       FileUtils.mkdir_p(conv)
-      File.write(File.join(conv, 'TCM24PS.dae'), 'x')
-      v = A.vendor_spec('TCM24PS')
-      m, why = A.body_mode_for('TCM24PS')
-      none && A.vendor_body?('TCM24PS') && m == 'vendor' && why.nil? && v['source'] == 'vendor_rfa_converted' &&
-        v['file'].end_with?('converted/TCM24PS.dae') && v['converted_from'].end_with?('TCM24PS-3D.rfa') &&
-        A.body_view('TCM24PS', 'vendor')['source'] == 'vendor_rfa_converted' && A.body_problems('TCM24PS').empty? &&
-        A.light_file('TCM24PS') == 'sources/appliances/thermador/cad/_ucon_light/TCM24PS.skp'
+      File.write(File.join(conv, 'T24IF905SP.dae'), 'x')
+      off = !A.vendor_body?('T24IF905SP') && !A.converted_file('T24IF905SP').nil?
+      cf['allow_converted'] = true
+      v = A.vendor_spec('T24IF905SP')
+      m, why = A.body_mode_for('T24IF905SP')
+      on = A.vendor_body?('T24IF905SP') && m == 'vendor' && why.nil? && v['source'] == 'vendor_rfa_converted' &&
+           v['file'].end_with?('converted/T24IF905SP.dae') && v['converted_from'].end_with?('.rfa') &&
+           A.body_view('T24IF905SP', 'vendor')['source'] == 'vendor_rfa_converted' && A.body_problems('T24IF905SP').empty? &&
+           A.light_file('T24IF905SP') == 'sources/appliances/thermador/cad/_ucon_light/T24IF905SP.skp'
+      cf['allow_converted'] = false
+      none && off && on
     ensure
       A.vendor_root = old
     end
@@ -1400,7 +1407,8 @@ check('A3: the four DWG / RFA-only models carry convertible_from with the RFA an
   %w[TCM24PS T24IR905SP T24IF905SP T24IW905SP].all? do |m|
     b = A.body(m)
     cf = b['convertible_from']
-    b['vendor'].nil? && b['vendor_absent'].include?('DWG / RFA') && cf['rfa'].end_with?('.rfa') &&
+    (m == 'TCM24PS' ? b['vendor']['source'] == 'community' : b['vendor'].nil? && b['vendor_absent'].include?('DWG / RFA')) &&
+      cf['allow_converted'] == false && cf['rfa'].end_with?('.rfa') &&
       cf['converted_dir'] == 'sources/appliances/thermador/cad/converted' && cf['conversion'].key?('by') &&
       cf['conversion'].key?('tool') && !cf['conversion']['status'].to_s.empty? &&
       A.body_problems(m).empty?
@@ -1422,9 +1430,9 @@ check('A3: on this machine, what lies in cad/converted/ is listed (two files on 
     old = A.vendor_root
     begin
       A.vendor_root = REPO
-      have = %w[TCM24PS T24IR905SP T24IF905SP T24IW905SP].select { |m| A.vendor_body?(m) }
-      puts "  (converted on this machine: #{have.empty? ? 'none' : have.join(', ')})"
-      have.all? { |m| A.body_view(m, 'vendor')['source'] == 'vendor_rfa_converted' }
+      have = %w[TCM24PS T24IR905SP T24IF905SP T24IW905SP].select { |m| A.converted_file(m) }
+      puts "  (converted on this machine: #{have.empty? ? 'none' : have.join(', ')} - not drawn, allow_converted false)"
+      have.none? { |m| A.body_view(m, 'vendor').to_h['source'] == 'vendor_rfa_converted' }
     ensure
       A.vendor_root = old
     end
@@ -1465,7 +1473,7 @@ end
 check('A3: prepare_vendor saves to the light file, aborts its operation, and never decimates') do
   src = File.read(VENDOR_LIGHT_RB)
   src.include?('work.save_as(dst)') && src.include?('su.abort_operation') && src.include?('light_copy_problems(model_no, before, after)') &&
-    src.include?('merge_coplanar!') && src.include?('soften!') && src.include?('e.soft = true') && src.include?('e.smooth = true') &&
+    src.include?('merge_coplanar_safe!') && src.include?('soften!') && src.include?('e.soft = true') && src.include?('e.smooth = true') &&
     !src.match?(/decimat\w*!|simplif\w*!/) && !src.include?('messagebox')
 end
 
@@ -1511,8 +1519,87 @@ check('A3: a converted .dwg / .dae / .ifc is imported into its own definition, t
     A::CONVERTED_EXTS == %w[.skp .dwg .dae .ifc]
 end
 
-check('A3: the version moved to 0.9.0') do
-  A::VERSION == '0.9.0'
+check('A4: the version moved to 0.10.0 (A3 was 0.9.0)') do
+  A::VERSION == '0.10.0'
+end
+
+# ---------------------------------------------------------------- A4
+check('A4: a merge is safe only for two faces sharing just the edge ends, one plane, one material') do
+  up = [0, 0, 1]
+  m = [%w[a b], %w[a b]]
+  A.safe_merge_edge?([up, up], m, shared_vertices: 2) &&
+    !A.safe_merge_edge?([up, up], m, shared_vertices: 3) &&      # the merged loop would touch itself
+    !A.safe_merge_edge?([up, up], m, shared_vertices: 2, same_face: true) &&
+    !A.safe_merge_edge?([up, [0, 1, 0]], m, shared_vertices: 2) &&
+    !A.safe_merge_edge?([up, up], [%w[a b], %w[c b]], shared_vertices: 2) &&
+    !A.safe_merge_edge?([up], [%w[a b]], shared_vertices: 2)
+end
+
+check('A4: a merge is healed only as ONE face with the summed area within 0.01 %; a larger face (hole closed) fails') do
+  A.merge_healed?(100, 50, [150.01]) && !A.merge_healed?(100, 50, [150.1]) && !A.merge_healed?(100, 50, [100]) &&
+    !A.merge_healed?(100, 50, [100, 50]) && !A.merge_healed?(100, 50, []) && !A.merge_healed?(100, 50, [160]) &&
+    A.light_rules['merge_area_tol_ratio'] == 0.0001
+end
+
+check('A4: the mode is merged only with nothing broken and a clean merged copy, else smooth_only, and the words name it') do
+  A.light_mode(0, []) == 'merged' && A.light_mode(1, []) == 'smooth_only' && A.light_mode(0, ['x']) == 'smooth_only' &&
+    A.light_mode_words('X', 'smooth_only', { 'hidden' => 7 }).include?('SMOOTH_ONLY') &&
+    A.light_mode_words('X', 'smooth_only', { 'hidden' => 7 }).include?('7 coplanar edges soft + smooth + hidden') &&
+    A.light_mode_words('X', 'merged', { 'erased' => 3 }).include?('3 coplanar edges erased')
+end
+
+check('A4: a copy whose area GREW is refused too (PCG366W, probe 1028: -1.195 %)') do
+  b = { 'w' => 1, 'd' => 1, 'h' => 1, 'area' => 1000.0 }
+  grew = A.light_copy_problems('PCG366W', b, b.merge('area' => 1011.95))
+  lost = A.light_copy_problems('VCIN36GWS', b, b.merge('area' => 899.89))
+  grew.size == 1 && grew[0].include?('GAINED') && lost.size == 1 && lost[0].include?('made a hole') &&
+    A.light_copy_problems('X', b, b).empty?
+end
+
+check('A4: prepare_vendor tries the safe merge on its own copy, falls back to a fresh copy, hides what stays') do
+  src = File.read(VENDOR_LIGHT_RB)
+  src.include?('merge_coplanar_safe!(d, coplanar_deg, merge)') && src.include?('restore_edge!') &&
+    src.include?("mode == 'smooth_only'") && src.include?('work = unique_copy(su, vdef)') &&
+    src.include?('e.hidden = true') && src.include?("row['mode'] = mode") && !src.include?('def merge_coplanar!(')
+end
+
+check('A4: a body drawn before 0.9.0 shows detail original; a planning body shows none') do
+  A.body_detail_shown('vendor', nil) == 'original' && A.body_detail_shown('vendor', '') == 'original' &&
+    A.body_detail_shown('vendor', 'light') == 'light' && A.body_detail_shown('planning', nil).nil? &&
+    File.read(BODIES_RB).include?("body_detail_shown(i.get_attribute(BODY_DICT, 'BODY_MODE')")
+end
+
+check('A4: TCM24PS is a community model - file, component, who and when, not the manufacturer, faces +x, the 30 in frame') do
+  v = A.body('TCM24PS')['vendor']
+  c = v['community']
+  v['source'] == 'community' && v['file'] == 'sources/appliances/thermador/cad/community/TCM24PS_with_trim_kit_30_3dwarehouse.skp' &&
+    c['from'] == '3D Warehouse' && c['component'] == 'TCM24PS Thermador Coffe Machine' && c['chosen_by'] == 'Andriy' &&
+    c['not_manufacturer'] == true && v['front'] == '+x' && A.front_turn_deg('+x') == -90 && v['for_installation'] == 'trim_kit_30' &&
+    v['anchor']['y_at_body_mm'] == 0 && v['anchor']['z'] == 'niche_bottom' && A.body_problems('TCM24PS').empty? &&
+    A.body_mode_for('TCM24PS') == ['vendor', nil] && A.body_view('TCM24PS', 'vendor')['source'] == 'community'
+end
+
+check('A4: a community body that does not record who chose it, or does not say it is not the manufacturer, is a problem') do
+  v = A.body('TCM24PS')['vendor']
+  keep = v['community'].dup
+  v['community'] = keep.merge('chosen_by' => '', 'not_manufacturer' => nil)
+  probs = A.body_problems('TCM24PS')
+  v['community'] = keep
+  probs.any? { |p| p.include?('chosen_by') } && probs.any? { |p| p.include?('not the manufacturer') }
+end
+
+check('A4: the source order is manufacturer SKP -> community -> converted (only if allowed) -> box; the panel names community') do
+  A::VENDOR_ORDER == %w[vendor_skp community vendor_rfa_converted planning] &&
+    %w[TCM24PS T24IR905SP T24IF905SP T24IW905SP].all? { |m| A.body(m)['convertible_from']['allow_converted'] == false } &&
+    File.read(File.expand_path('../src/ucon_appliances/ui_panel.rb', __dir__)).include?("vendorsrc==='community'") &&
+    File.read(BODIES_RB).include?("COMMUNITY MODEL, NOT THE MANUFACTURER'S FILE")
+end
+
+check('A4: the conversions are recorded - convert3d.org, 2026-11-28, from which RFA, Y up') do
+  %w[TCM24PS T24IR905SP].all? do |m|
+    c = A.body(m)['convertible_from']['conversion']
+    c['tool'].include?('convert3d.org') && c['date'] == '2026-11-28' && c['from_rfa'].end_with?('.rfa') && c['axis_note'].include?('Y')
+  end
 end
 
 puts "#{$checks} checks, #{$fails.size} failures"

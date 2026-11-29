@@ -70,11 +70,23 @@ module UCON
 
         before = mesh_stats(vdef)
         before['bytes'] = File.size(src)
+        # A4: the safe merge first, on a copy of its own; if any edge could
+        # not be put back, or the merged copy fails bounds / area, that copy
+        # is dropped and a fresh one made with NO edge erased (smooth_only).
         work = unique_copy(su, vdef)
         tree = defs_in(work)
-        merged = 0
+        merge = { 'erased' => 0, 'unsafe' => 0, 'restored' => 0, 'broken' => 0, 'hidden' => 0 }
+        tree.each { |d| merge_coplanar_safe!(d, coplanar_deg, merge) }
+        tried = merge['broken'].zero? ? light_copy_problems(model_no, before, mesh_stats(work)) : []
+        mode = light_mode(merge['broken'], tried)
+        if mode == 'smooth_only'
+          findings.concat(tried.map { |t| "#{t} (merged attempt, discarded)" })
+          work = unique_copy(su, vdef)
+          tree = defs_in(work)
+        end
+        tree.each { |d| merge['hidden'] += hide_coplanar!(d, coplanar_deg) }
+        merged = mode == 'merged' ? merge['erased'] : 0
         softened = 0
-        tree.each { |d| merged += merge_coplanar!(d, coplanar_deg) }
         tree.each { |d| softened += soften!(d, soft_deg) }
         tex = keep_textures ? { 'replaced' => 0, 'merged' => 0, 'how' => [] } : flatten_textures!(su, model_no, tree)
         removed = drop_empty!(work)
@@ -90,6 +102,9 @@ module UCON
           findings.concat(probs)
           findings << "#{model_no}: light copy NOT saved - the original stays in use"
         end
+        findings << light_mode_words(model_no, mode, merge)
+        row['mode'] = mode
+        row['merge'] = merge
         findings.concat(light_report_words(model_no, before, after))
         findings << format('%s: %d edges between coplanar faces erased, %d edges smoothed (< %g deg), %d textures as colour ' \
                            '(%d materials merged), %d empty groups removed%s', model_no, merged, softened,
@@ -160,16 +175,96 @@ module UCON
       [face.material && face.material.name, face.back_material && face.back_material.name]
     end
 
-    # Step 1. Erasing the edge between two coplanar faces heals them into one
-    # face, as the Eraser does; the area check in light_copy_problems is what
-    # catches it if an edge took a face with it instead.
-    def merge_coplanar!(defn, tol_deg)
-      gone = defn.entities.grep(Sketchup::Edge).select do |e|
-        fs = e.faces
-        merge_edge?(fs.map { |f| normal_a(f) }, fs.map { |f| mat_key(f) }, tol_deg: tol_deg)
+    # Step 1 (A4). A3 erased every coplanar edge in one call and probe 1028
+    # found holes in all four copies. Now: in rounds, a batch of edges no two
+    # of which touch the same face (so each merge is alone), each one passing
+    # safe_merge_edge? (the faces share only the edge's two ends). After the
+    # batch is erased each merge is checked - one face where two were, with
+    # their summed area (merge_healed?) - and a failed one is put back with
+    # add_line between the old ends, which splits the face again; it is then
+    # never tried again. An edge that cannot be put back (the faces are gone
+    # or the split areas differ) counts as broken, and one broken edge sends
+    # the whole model to smooth_only - the caller discards this copy.
+    def merge_coplanar_safe!(defn, tol_deg, stat)
+      ents = defn.entities
+      tol = light_rules['merge_area_tol_ratio']
+      never = {}
+      key = ->(a, b) { [a, b].map { |p| p.to_a.map { |c| c.to_f.round(4) } }.sort }
+      loop do
+        used = {}
+        batch = []
+        ents.grep(Sketchup::Edge).each do |e|
+          fs = e.faces
+          next unless fs.size == 2
+          next if used[fs[0]] || used[fs[1]]
+
+          f1, f2 = fs
+          next unless merge_edge?(fs.map { |f| normal_a(f) }, fs.map { |f| mat_key(f) }, tol_deg: tol_deg)
+
+          s = e.start.position
+          t = e.end.position
+          next if never[key.call(s, t)]
+
+          shared = (f1.vertices & f2.vertices).size
+          unless safe_merge_edge?(fs.map { |f| normal_a(f) }, fs.map { |f| mat_key(f) },
+                                  shared_vertices: shared, same_face: f1 == f2, tol_deg: tol_deg)
+            stat['unsafe'] += 1
+            never[key.call(s, t)] = true
+            next
+          end
+          p1 = (f1.edges - [e]).first
+          p2 = (f2.edges - [e]).first
+          next unless p1 && p2
+
+          used[f1] = used[f2] = true
+          batch << { e: e, a1: f1.area, a2: f2.area, p1: p1, p2: p2, s: s, t: t }
+        end
+        break if batch.empty?
+
+        ents.erase_entities(batch.map { |b| b[:e] })
+        batch.each do |b|
+          got = b[:p1].valid? && b[:p2].valid? ? b[:p1].faces & b[:p2].faces : []
+          if merge_healed?(b[:a1], b[:a2], got.map(&:area), tol_ratio: tol)
+            stat['erased'] += 1
+            next
+          end
+          never[key.call(b[:s], b[:t])] = true
+          stat[restore_edge!(ents, b, tol) ? 'restored' : 'broken'] += 1
+        end
+        return stat unless stat['broken'].zero?
       end
-      defn.entities.erase_entities(gone) unless gone.empty?
-      gone.size
+      stat
+    end
+
+    # Put an erased edge back: a line between its old ends splits the healed
+    # face again. True only when the two faces it now separates have the two
+    # areas they had before (either order, same tolerance).
+    def restore_edge!(ents, b, tol)
+      e = ents.add_line(b[:s], b[:t])
+      return false unless e && e.faces.size == 2
+
+      a = e.faces.map(&:area)
+      ok = lambda { |x, y| merge_healed?(x, 0, [y], tol_ratio: tol) }
+      (ok.call(b[:a1], a[0]) && ok.call(b[:a2], a[1])) || (ok.call(b[:a1], a[1]) && ok.call(b[:a2], a[0]))
+    rescue StandardError
+      false
+    end
+
+    # Every coplanar edge still standing (skipped as unsafe, put back, or all
+    # of them in smooth_only) is soft + smooth + hidden: the geometry stays,
+    # the diagonal goes (spec A4 §1).
+    def hide_coplanar!(defn, tol_deg)
+      n = 0
+      defn.entities.grep(Sketchup::Edge).each do |e|
+        fs = e.faces
+        next unless merge_edge?(fs.map { |f| normal_a(f) }, fs.map { |f| mat_key(f) }, tol_deg: tol_deg)
+
+        e.soft = true
+        e.smooth = true
+        e.hidden = true
+        n += 1
+      end
+      n
     end
 
     # Step 2. Soft AND smooth: soft hides the line, smooth shades across it.

@@ -259,7 +259,7 @@ module UCON
         host = entity_by_pid(su, pid)
         model = i.get_attribute(BODY_DICT, 'MODEL')
         { 'model' => model, 'installation' => i.get_attribute(BODY_DICT, 'INSTALLATION'),
-          'mode' => i.get_attribute(BODY_DICT, 'BODY_MODE'), 'detail' => i.get_attribute(BODY_DICT, 'BODY_DETAIL'),
+          'mode' => i.get_attribute(BODY_DICT, 'BODY_MODE'), 'detail' => body_detail_shown(i.get_attribute(BODY_DICT, 'BODY_MODE'), i.get_attribute(BODY_DICT, 'BODY_DETAIL')),
           'documents' => documents(model),
           'host_pid' => pid, 'host' => host ? (host.name.to_s.empty? ? host.definition.name : host.name) : nil,
           'host_slots' => i.get_attribute(BODY_DICT, 'HOST_SLOTS'),
@@ -745,7 +745,8 @@ module UCON
                     'is proposed, NOT made: say so and it will be a separate task'
       end
       vb = vdef.bounds
-      rot = v['front'] == '+y' ? Geom::Transformation.rotation(ORIGIN, Z_AXIS, 180.degrees) : Geom::Transformation.new
+      turn = front_turn_deg(v['front']) || 0
+      rot = turn.zero? ? Geom::Transformation.new : Geom::Transformation.rotation(ORIGIN, Z_AXIS, turn.degrees)
       rb = Geom::BoundingBox.new
       (0..7).each { |k| rb.add(vb.corner(k).transform(rot)) }
       shift = Geom::Transformation.translation(Geom::Vector3d.new(-rb.min.x, -rb.min.y, -rb.min.z))
@@ -916,6 +917,14 @@ module UCON
         cv = view['conversion'] || {}
         notes << "geometry by the manufacturer, converted from RFA #{File.basename(view['converted_from'].to_s)} " \
                  "(by #{cv['by'] || 'not recorded'}, #{cv['date'] || 'date not recorded'}, #{cv['tool'] || 'tool not recorded'}); front #{view['front_status']}"
+      end
+      if mode == 'vendor' && view['source'] == 'community'
+        c = view['community'] || {}
+        notes << "COMMUNITY MODEL, NOT THE MANUFACTURER'S FILE - #{c['from']}: \"#{c['component']}\" " \
+                 "(chosen by #{c['chosen_by']}, #{c['chosen_on']}; author #{c['author'] || 'not recorded'})"
+        if view['for_installation'] && view['for_installation'] != inst
+          findings << "#{rec['model']}: the community model carries the #{view['for_installation']} frame, the installation is #{inst} - drawn as it is"
+        end
       end
       body_detail = mode == 'vendor' ? defn.get_attribute(BODY_DICT, 'DETAIL') || 'original' : nil
       notes << "Detail: #{body_detail} (#{body_detail == 'light' ? 'the light copy made by prepare_vendor' : 'the manufacturer file as published'})" if body_detail

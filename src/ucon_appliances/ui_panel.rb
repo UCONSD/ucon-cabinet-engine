@@ -63,6 +63,7 @@ module UCON
           'msrp' => A.price(a['model']), 'setback' => A.setback_for(a['model']),
           # A2: which bodies exist, and whether the spec sheet is on file
           'vendor3d' => A.vendor_body?(a['model']),
+          'vendorsrc' => (A.vendor_spec(a['model']) || {})['source'],
           'spec' => ((a['documents'] || {})['spec_sheet'] || {})['file'] ? true : false }
       end
       JSON.generate('sets' => sets, 'list' => list, 'brands' => A.brand_menu,
@@ -200,7 +201,7 @@ module UCON
   <button onclick="sketchup.bodymode('planning|'+'${r.model}')">Planning</button>
   <button class="${r.vendor3d?'pri':''}" onclick="sketchup.bodymode('vendor|'+'${r.model}')">Manufacturer 3D</button>
   <button onclick="sketchup.specsheet('${r.model}')">Spec sheet</button></div>
-  <div class="note" id="bodymsg">${r.vendor3d?'':'No manufacturer 3D for this model - its bodies stay planning boxes. '}${r.spec?'':'No spec sheet on file.'}</div></div>
+  <div class="note" id="bodymsg">${r.vendor3d?'':'No manufacturer 3D for this model - its bodies stay planning boxes. '}${r.vendorsrc==='community'?'3D body: COMMUNITY MODEL (3D Warehouse), not the manufacturer\'s file. ':''}${r.spec?'':'No spec sheet on file.'}</div></div>
 <div class="sec"><h3>Services</h3>${utils}</div>
             ${r.notes&&r.notes.length?`<div class="sec"><h3>Notes</h3>${r.notes.map(n=>`<div class="note">&bull; ${esc(n)}</div>`).join('')}</div>`:''}
             <div class="src">${inst?esc(inst.replace(/_/g,' ')):'no opening'}<br>${o?esc(o.source):''}</div>

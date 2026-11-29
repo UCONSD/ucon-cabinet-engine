@@ -134,6 +134,7 @@
   "color_tol": 8,
   "bounds_tol_mm": 0.1,
   "area_tol_ratio": 0.001,
+  "merge_area_tol_ratio": 0.0001,
   "faces_followup": 15000,
   "source": "Andriy 2026-11-28, spec A3 decisions 1-2 and section 1: merge coplanar faces of one material (< 0.5 deg), smooth edges under 20 deg, textures as their average colour, merge colours within 8 per channel; bounds before = after within 0.1 mm or the original is kept; no decimation",
   "note": "area_tol_ratio is not in the spec: a merge that loses face area made a hole, and the bounds alone would not see it - the copy is refused on either. faces_followup: above it the findings propose a next step, nothing is done"

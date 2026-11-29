@@ -37,7 +37,7 @@ module UCON
     # extension loader reads it from here; the panel shows it beside the
     # engine's core version. Two extensions, two clocks, on purpose - a shared
     # number would make "the engine runs without appliances" untestable.
-    VERSION = '0.9.0'
+    VERSION = '0.10.0'
 
     module_function
 
@@ -598,7 +598,17 @@ module UCON
     # face, y from the front (0) toward the back, z up from the body's bottom.
 
     BODY_SOURCES = %w[vendor_skp vendor_rfa_converted parametric].freeze
-    VENDOR_SOURCES = %w[vendor_skp vendor_rfa_converted].freeze
+    VENDOR_SOURCES = %w[vendor_skp community vendor_rfa_converted].freeze
+    # A4 (Andriy, 2026-11-28): the order a vendor body is looked for - the
+    # manufacturer's SKP, then a model from the community (3D Warehouse, chosen
+    # by a person and recorded), then a converted RFA shell ONLY where the
+    # model says allow_converted: true, then the planning box. The catalogue
+    # holds one `vendor` slot (manufacturer or community, whichever exists),
+    # so the first two are one lookup today.
+    VENDOR_ORDER = %w[vendor_skp community vendor_rfa_converted planning].freeze
+    # Which way the file's face looks -> the turn about Z that makes it look
+    # toward -y (the engine's front). The community TCM24PS faces +x.
+    FRONT_TURN_DEG = { '-y' => 0, '+y' => 180, '+x' => -90, '-x' => 90 }.freeze
     BODY_MODES = %w[planning vendor].freeze
     BODY_HOSTS = %w[niche worktop hood_insert none].freeze
     BODY_MATERIALS = %w[APPLIANCE_STEEL APPLIANCE_GLASS_BLACK APPLIANCE_PANEL APPLIANCE_DARK].freeze
@@ -636,6 +646,12 @@ module UCON
       @vendor_root = dir
     end
 
+    # A4 (Andriy, 2026-11-28): a converted RFA is a body only where the model
+    # says allow_converted: true. The Thermador shells were 2 206 and 1 440
+    # faces with no detail (probe 1023rb) - worse than the box, so the four
+    # convertible models say false, and set_body_mode(:vendor) for a whole
+    # model leaves them as they are. The file is still FOUND (this lookup);
+    # it is only not drawn.
     def converted_file(model)
       b = body(model) or return nil
       cf = b['convertible_from'] or return nil
@@ -655,8 +671,10 @@ module UCON
       b = body(model) or return nil
       return b['vendor'] if b['vendor']
 
-      rel = converted_file(model) or return nil
       cf = b['convertible_from']
+      return nil unless cf && cf['allow_converted'] == true
+
+      rel = converted_file(model) or return nil
       { 'source' => 'vendor_rfa_converted', 'file' => rel, 'front' => cf['front'] || '-y',
         'front_status' => cf['front_status'], 'converted_from' => cf['rfa'], 'conversion' => cf['conversion'],
         'light_file' => light_file_for(rel, model) }
@@ -736,6 +754,67 @@ module UCON
       normal_angle_deg(normals[0], normals[1]) < tol
     end
 
+    # A4, probe 1028: STEP 1 MADE HOLES. Erasing every coplanar edge at once
+    # lost 0.3 .. 10 % of the face area on three models and GAINED 1.2 % on
+    # PCG366W, so all four copies were refused. The edge now goes only when
+    # the merge cannot change the topology: exactly two faces, not one face on
+    # both sides (a slit inside a merged ring), and the two faces share no
+    # vertex but the edge's own two ends - a second shared vertex means the
+    # merged loop would touch itself (a hole or a pinch), which is the case
+    # SketchUp cannot heal into one face. shared_vertices is that count.
+    def safe_merge_edge?(normals, materials, shared_vertices:, same_face: false, tol_deg: nil)
+      return false if same_face
+      return false unless shared_vertices == 2
+
+      merge_edge?(normals, materials, tol_deg: tol_deg)
+    end
+
+    # ...and after the erase, the two faces must be ONE face with the sum of
+    # their areas (merge_area_tol_ratio, 0.01 %). areas: the faces found where
+    # the two used to be. Anything else - no face, two, a face larger than the
+    # sum (a hole closed over) - and the edge is put back.
+    def merge_healed?(area1, area2, areas, tol_ratio: nil)
+      return false unless areas.size == 1
+
+      want = area1.to_f + area2.to_f
+      return false unless want.positive?
+
+      rt = (tol_ratio || light_rules['merge_area_tol_ratio'] || 0.0001).to_f
+      ((areas[0].to_f - want) / want).abs <= rt
+    end
+
+    # The mode a light copy is saved in. 'merged': the safe merge went through
+    # and the copy passed its checks. 'smooth_only': it did not (an edge that
+    # could not be put back, or the whole copy failed bounds / area), so the
+    # copy is made again from the original with NO edge erased - coplanar
+    # edges are soft + smooth + hidden, the geometry is the original's.
+    def light_mode(broken_edges, merged_problems)
+      broken_edges.to_i.zero? && merged_problems.to_a.empty? ? 'merged' : 'smooth_only'
+    end
+
+    def light_mode_words(model, mode, merge)
+      m = merge || {}
+      base = format('%s: light copy mode %s - %d coplanar edges erased, %d skipped as unsafe, %d put back, %d could not be put back',
+                    model, mode.to_s.upcase, m['erased'].to_i, m['unsafe'].to_i, m['restored'].to_i, m['broken'].to_i)
+      return base if mode == 'merged'
+
+      "#{base}; the merged attempt was discarded and the copy made again from the original with no edge erased " \
+        "(#{m['hidden'].to_i} coplanar edges soft + smooth + hidden)"
+    end
+
+    # A4: a vendor body drawn before 0.9.0 has no BODY_DETAIL (probe 1028);
+    # it was the original file - there was nothing else then.
+    def body_detail_shown(mode, detail)
+      return nil unless mode.to_s == 'vendor'
+
+      d = detail.to_s
+      d.empty? ? 'original' : d
+    end
+
+    def front_turn_deg(front)
+      FRONT_TURN_DEG[front.to_s]
+    end
+
     # Step 2: an edge between faces closer than the threshold is soft and
     # smooth; at or above it the edge is a real crease and stays drawn.
     def soft_edge?(normals, threshold_deg: nil)
@@ -778,7 +857,14 @@ module UCON
       if before['area'] && after['area'] && before['area'].to_f.positive?
         lost = (before['area'].to_f - after['area'].to_f) / before['area'].to_f
         rt = (light_rules['area_tol_ratio'] || 0.001).to_f
-        out << format('%s: the light copy lost %.3f%% of the face area (> %g%%) - a merge made a hole', model, lost * 100, rt * 100) if lost.abs > rt
+        if lost > rt
+          out << format('%s: the light copy lost %.3f%% of the face area (> %g%%) - a merge made a hole', model, lost * 100, rt * 100)
+        elsif -lost > rt
+          # PCG366W, probe 1028: the area GREW. A merge closed a hole over
+          # (a face where there was none) - as much a failure as a hole.
+          out << format('%s: the light copy GAINED %.3f%% of the face area (> %g%%) - a merge closed a hole over', model,
+                        -lost * 100, rt * 100)
+        end
       end
       out
     end
@@ -918,7 +1004,7 @@ module UCON
         out << "#{model}: no vendor body and no reason why (vendor_absent)" if b['vendor_absent'].to_s.strip.empty?
       else
         out << "#{model}: the vendor body is not one of #{VENDOR_SOURCES.join(', ')}" unless VENDOR_SOURCES.include?(v['source'])
-        if v['source'] == 'vendor_skp'
+        if %w[vendor_skp community].include?(v['source'])
           out << "#{model}: a vendor body names no .skp file" unless v['file'].to_s.end_with?('.skp')
         elsif !CONVERTED_EXTS.include?(File.extname(v['file'].to_s).downcase)
           out << "#{model}: a converted vendor file is not one of #{CONVERTED_EXTS.join(' ')}"
@@ -926,13 +1012,22 @@ module UCON
         if v['light_file'] && !v['light_file'].to_s.include?('/_ucon_light/')
           out << "#{model}: the light copy is not under _ucon_light/"
         end
-        out << "#{model}: a vendor body does not say which way its front faces" unless %w[-y +y].include?(v['front'])
+        out << "#{model}: a vendor body does not say which way its front faces" unless FRONT_TURN_DEG.key?(v['front'])
+        if v['source'] == 'community'
+          c = v['community'] || {}
+          %w[from component chosen_by chosen_on].each do |k|
+            out << "#{model}: a community body does not record #{k}" if c[k].to_s.strip.empty?
+          end
+          out << "#{model}: a community body must say it is not the manufacturer's file" unless c['not_manufacturer'] == true
+          out << "#{model}: a community body outside cad/community/" unless v['file'].to_s.include?('/cad/community/')
+        end
         out << "#{model}: a vendor body outside sources/" unless v['file'].to_s.start_with?('sources/')
       end
       if (cf = b['convertible_from'])
         out << "#{model}: convertible_from names no .rfa" unless cf['rfa'].to_s.end_with?('.rfa')
         out << "#{model}: convertible_from names no converted_dir" unless cf['converted_dir'].to_s.end_with?('/converted')
         out << "#{model}: convertible_from without a conversion record" unless cf['conversion'].is_a?(Hash)
+        out << "#{model}: convertible_from does not say allow_converted true / false" unless [true, false].include?(cf['allow_converted'])
         out << "#{model}: convertible_from outside sources/" unless cf['rfa'].to_s.start_with?('sources/')
       end
       unless b['host'] == 'none'
