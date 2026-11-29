@@ -332,6 +332,23 @@ module UCON
         end
       end
 
+      # S7c (core 1.9.40): WHICH HOLE WALLS ARE SOFT. A hole with more than four
+      # sides is a polygon standing in for a curve (the round duct hole is a
+      # 48-gon, hole_polygon_mm): its vertical wall edges are soft + smooth in
+      # Geometry.slab_with_holes. A rectangle (the insert's cut-out) keeps its
+      # four corners drawn - they are corners.
+      def soft_hole_wall?(pts)
+        pts.to_a.length > 4
+      end
+
+      # How many edges of a slab with these holes stay DRAWN after
+      # slab_with_holes: the box 12; a soft-walled hole only its top and
+      # bottom outlines (2n); a rectangle 4 + 4 + its 4 corners. Probe 1033
+      # compares the hood top with this number.
+      def visible_slab_edges(holes)
+        12 + holes.sum { |h| soft_hole_wall?(h) ? 2 * h.length : 3 * h.length }
+      end
+
       # Every hole a part is drawn with: the insert's cut-out in the bottom and
       # the duct hole of S7. A 'none' record is a sentence, not a hole.
       def part_holes(p)

@@ -12483,9 +12483,33 @@ check('S7b: the box range is the working limits Andriy approved, not confirmed b
   raise 'the numbers did not move' unless it['range_mm'] == { 'w' => [600, 1219], 'h' => [600, 1300], 'd' => [390, 650] }
 end
 
-check('S7b: core version 1.9.39') do
+# S7c, 2026-11-28: was "S7b: core version 1.9.39" (v == '1.9.39'); the version check moves with the core.
+check('S7c: core version 1.9.40') do
   v = File.read(File.expand_path('../src/ucon_cabinet_engine/core/00_version.rb', __dir__))[/CORE_VERSION = '([^']+)'/, 1]
-  raise v.inspect unless v == '1.9.39'
+  raise v.inspect unless v == '1.9.40'
+end
+
+# S7c (probe 1029): the 48 vertical edges of the round duct hole's wall were drawn. Pure half here; the drawing half
+# (Geometry.soften_hole_walls!) is read as source - SketchUp is probe 1033.
+check('S7c: a round hole wall is soft, a rectangular one is not; the hood top keeps 12 + 96 edges drawn, not 156') do
+  round = CustomUcon.hole_polygon_mm({ 'shape' => 'round', 'x' => 300, 'y' => 200, 'dia' => 254 })
+  rect = CustomUcon.hole_polygon_mm({ 'shape' => 'rect', 'x' => 10, 'y' => 10, 'w' => 800, 'd' => 400 })
+  raise 'round is 48 sides' unless round.length == 48 && CustomUcon::ROUND_SEGMENTS == 48
+  raise 'round wall soft' unless CustomUcon.soft_hole_wall?(round)
+  raise 'rect wall drawn' if CustomUcon.soft_hole_wall?(rect)
+  raise CustomUcon.visible_slab_edges([round]).inspect unless CustomUcon.visible_slab_edges([round]) == 108
+  raise 'rect 12 + 12' unless CustomUcon.visible_slab_edges([rect]) == 24 && CustomUcon.visible_slab_edges([]) == 12
+end
+
+check('S7c: slab_with_holes softens only the walls, after the one extrusion, and erases nothing') do
+  g = File.read(File.expand_path('../src/ucon_cabinet_engine/core/30_geometry.rb', __dir__))
+  body = g[/def slab_with_holes.*?\n      end\n/m] || raise('slab_with_holes missing')
+  soft = g[/def soften_hole_walls!.*?\n      end\n/m] || raise('soften_hole_walls! missing')
+  raise 'softened after the pushpull' unless body.index('soften_hole_walls!(ge, holes_mm)') > body.index('ring.pushpull')
+  raise 'one pushpull still' unless body.scan('pushpull').length == 1
+  raise 'soft + smooth, by the pure rule' unless soft.include?('e.soft = true') && soft.include?('e.smooth = true') &&
+                                                soft.include?('CustomUcon.soft_hole_wall?(h)')
+  raise 'nothing erased, nothing hidden' if soft.include?('erase') || soft.include?('hidden')
 end
 
 puts "\n#{$checks} checks, #{$failures} failure(s)\n\n"

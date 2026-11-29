@@ -116,7 +116,39 @@ module UCON
         group.material = material
         edge_mat = Geometry.material(group.model, 'UCON_Edge_Black', [0, 0, 0])
         ge.grep(Sketchup::Edge).each { |e| e.material = edge_mat }
+        soften_hole_walls!(ge, holes_mm)
         group
+      end
+
+      # S7c (core 1.9.40, probe 1029): the wall of the round duct hole showed
+      # its 48 vertical edges - a polygon standing in for a circle, drawn as a
+      # cage. Those edges are soft + smooth: hidden, and the wall shades as one
+      # curved surface. Only the WALL of a hole that is a polygon for a curve
+      # (CustomUcon.soft_hole_wall? - more than four sides); a rectangle's
+      # corners are real corners and stay drawn, and so do the hole's top and
+      # bottom outlines and every edge of the slab - the drawing needs them.
+      # The edges are only flagged, never erased: the group stays one solid.
+      # A wall edge is found as a vertical edge standing on a hole vertex
+      # (within 0.01 mm), which is what pushpull makes of each vertex.
+      # UNTESTED HEADLESS - it edits geometry. Probe 1033 counts the edges;
+      # CustomUcon.visible_slab_edges says how many must stay drawn.
+      def soften_hole_walls!(ents, holes_mm)
+        tol = 0.01.mm
+        pts = holes_mm.select { |h| CustomUcon.soft_hole_wall?(h) }.flatten(1).map { |px, py| [px.mm, py.mm] }
+        return 0 if pts.empty?
+
+        n = 0
+        ents.grep(Sketchup::Edge).each do |e|
+          a = e.start.position
+          b = e.end.position
+          next unless (a.x - b.x).abs <= tol && (a.y - b.y).abs <= tol
+          next unless pts.any? { |px, py| (a.x - px).abs <= tol && (a.y - py).abs <= tol }
+
+          e.soft = true
+          e.smooth = true
+          n += 1
+        end
+        n
       end
 
       def prism(entities, name, plan_pts_mm, z_mm, h_mm, material)
