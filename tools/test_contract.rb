@@ -12233,5 +12233,191 @@ check('S6 AC-3: S5 stands - factory_codes untouched, PE1299 still out of the reg
   raise 'and it is still ordered' unless Export.rows([a]).first['code'] == 'PE1299'
 end
 
+# ---------------------------------------------------------------------------
+# S7 (spec claude/spec-2026-11-28-engine-s7-column-door-hood-duct.md, core 1.9.38).
+# The appliance half of task 1 (asking MEDMC301WS for 1232 / 1248) is in
+# tools/test_appliance_seam.rb: this suite must stay green without the module,
+# so here the fit is handed in as the four FIT_KEYS a build would remember.
+puts "\nS7: a custom-sized door fitted to its appliance; the duct holes in the hood box (core 1.9.38)"
+
+def s7_fit(code, opening, inst = 'standard')
+  Registry.lookup(code).merge('fit_opening_mm' => opening, 'fit_model' => 'MEDMC301WS',
+                              'fit_installation' => inst,
+                              'fit_source' => 'thermador-design-guide-vol10.1.pdf p.73')
+end
+
+def s7_stack(u)
+  Generator.front_slabs(u).map { |s| [s[:name], s[:z_mm].to_f, s[:h_mm].to_f] }
+end
+
+check('S7 task 1: only CR7744 and CK7744 mark their door custom_sized, and the page says so') do
+  marked = Registry.codes.select { |c| Generator.custom_door_stack?(Registry.lookup(c)) rescue false }.sort
+  raise marked.inspect unless marked == %w[CK7744 CR7744]
+  %w[CR7744 CK7744].each do |c|
+    u = Registry.lookup(c)
+    raise "#{c}: #{u['description']}" unless u['description'].include?('1 custom-sized door') ||
+                                             u['description'].include?('custom-sized door')
+    door = u['front_layout']['stack_top_to_bottom'].find { |e| e['custom_sized'] }
+    raise "#{c}: the marked entry must be the hinged door" unless door['kind'] == 'front' && door['leaf'] == 'door'
+  end
+end
+
+check('S7 task 1: CR7744 with no appliance - the stack as before, 480 / 600 / 600 / 420, and it says nominal') do
+  u = Generator.column_fit(Registry.lookup('CR7744'), nil)
+  got = s7_stack(u)
+  want = [['FRONT_1_FROM_BOTTOM', 0, 480], ['APPLIANCE_OPENING_600', 480, 600],
+          ['APPLIANCE_OPENING_600', 1080, 600], ['FRONT_2_FROM_BOTTOM', 1680, 420]]
+  raise got.inspect unless got == want
+  a = Generator.attributes_for(u)
+  v = a['variants'].find { |x| x['key'] == 'CUSTOM-SIZED DOOR' }
+  raise v.inspect unless v['value'].include?('H 420 mm NOMINAL') && v['value'].include?('door nominal, appliance unknown')
+  raise a['notes'] unless a['notes'].include?('door nominal, appliance unknown')
+  Contract.validate!(a.dup)
+end
+
+check('S7 task 1: fitted - standard 480 / 1232 / 388, flush 480 / 1248 / 372, CK7744 flush door 492') do
+  [['CR7744', 1232, 388], ['CR7744', 1248, 372], ['CK7744', 1248, 492]].each do |code, open, door|
+    u = s7_fit(code, open)
+    got = s7_stack(u)
+    want = [['FRONT_1_FROM_BOTTOM', 0, 480], ["APPLIANCE_OPENING_#{open}", 480, open], ['FRONT_2_FROM_BOTTOM', 480 + open, door]]
+    raise "#{code} #{open}: #{got.inspect}" unless got == want
+    # the bottom of the opening does not move, and the column is as tall as before
+    raise 'sum' unless (got.sum { |x| x[2] } - u['height_mm'].to_f).abs < 0.001
+    raise 'door' unless Generator.custom_door_mm(u) == door
+    # the gola stack is fitted by the same rule: 450 + 30 recess still puts the bottom at 480
+    gola = Generator.fitted_front_layout(u)['gola_stack_top_to_bottom'].map { |e| [e['kind'], e['h_mm'].to_f] }
+    raise gola.inspect unless gola == [['front', door], ['appliance_opening', open], ['zone', 30], ['front', 450]]
+  end
+end
+
+check('S7 task 1: the contract carries the door height, what decided it, and PRELIMINARY') do
+  a = Generator.attributes_for(s7_fit('CR7744', 1232))
+  v = a['variants'].find { |x| x['key'] == 'CUSTOM-SIZED DOOR' }
+  %w[388 MEDMC301WS standard 1232 p.73 PRELIMINARY].each { |w| raise "#{w}: #{v['value']}" unless v['value'].include?(w) }
+  raise v.inspect unless v['label'] == 'H388' && v['source_ref'].include?('1 custom-sized door')
+  raise a['notes'] unless a['notes'].include?('CUSTOM-SIZED DOOR H388')
+  raise 'the code is unchanged - the door is an order axis' unless a['code'] == 'CR7744'
+  Contract.validate!(a.dup)
+  raise 'no variant on a unit without a custom-sized door' if Generator.custom_door_variant(Registry.lookup('CR3652'))
+end
+
+check('S7 task 1: a door that cannot exist is refused with the number, before anything is drawn') do
+  begin
+    Generator.front_slabs(s7_fit('CR7744', 1700)); raise 'a door of -80 was drawn'
+  rescue ArgumentError => e
+    raise e.message unless e.message.include?('-80') && e.message.include?('1620')
+  end
+end
+
+check('S7 task 1: the fit is remembered as scalars, so Apply - which starts from Registry.lookup - keeps it') do
+  raise Generator::FIT_KEYS.inspect unless Generator::FIT_KEYS == %w[fit_opening_mm fit_model fit_installation fit_source]
+  src = File.read(File.expand_path('../src/ucon_cabinet_engine/core/60_generator.rb', __dir__))
+  raise 'build must hand the fit to remember_ground!' unless src.include?('FIT_KEYS.each { |k| inherited[k] = unit[k] if unit[k] }')
+  # Apply's gola branch walked the stack itself; it must read the fitted layout
+  psrc = File.read(File.expand_path('../src/ucon_cabinet_engine/core/80_panel.rb', __dir__))
+  body = psrc[/def effective_slabs.*?\n      end\n/m]
+  raise 'Panel.effective_slabs reads the fitted layout' unless body.include?('Generator.fitted_front_layout(unit)')
+  if defined?(Panel) && Panel.respond_to?(:effective_slabs)
+    s = Panel.effective_slabs(s7_fit('CR7744', 1248), true).map { |x| [x[:name], x[:h_mm].to_f] }
+    raise s.inspect unless s.include?(['APPLIANCE_OPENING_1248', 1248.0]) && s.include?(['FRONT_2_FROM_BOTTOM', 372.0])
+  end
+  # a column built before 1.9.38 carries no fit keys and comes back nominal
+  raise 'old model' unless s7_stack(Registry.lookup('CR7744')).length == 4
+end
+
+check('S7 task 1: the fitted opening is ONE group named APPLIANCE_OPENING_<h>, as the appliance module reads it') do
+  slabs = Generator.front_slabs(s7_fit('CR7744', 1232)).select { |s| s[:kind] == :opening }
+  raise slabs.inspect unless slabs.length == 1 && slabs[0][:name] =~ /\AAPPLIANCE_OPENING/ && slabs[0][:fitted]
+end
+
+def s7_hood(extra = {})
+  s6_unit(extra)
+end
+
+check('S7 task 2: the horizontal has a hole for the transition on the insert axis, clipped to the middle compartment') do
+  u = s7_hood
+  hz = s6_part(u, 'horizontal')
+  h = hz['duct_hole']
+  raise h.inspect unless h && h['shape'] == 'rect' && [h['x'], h['y'], h['w'], h['d']] == [280, 271.5, 354, 262]
+  raise 'between the dividers exactly' unless h['x'] == s6_part(u, 'divider_1')['x'] + 18 &&
+                                              h['x'] + h['w'] == s6_part(u, 'divider_2')['x']
+  raise 'across: on the bottom cut-out axis' unless h['x'] + h['w'] / 2.0 == 457
+  c = s6_part(u, 'bottom')['cutout']
+  raise 'same axis as the cut-out' unless c['x'] + c['w'] / 2.0 == 457
+  raise 'ASSUMED clearance named' unless h['source'].include?('clearance 10 ASSUMED')
+  raise 'catalog names the assumption' unless CustomUcon.item('UCON-CUSTOM-HOOD')['duct_holes']['clearance_status'].start_with?('ASSUMED')
+end
+
+check('S7 task 2: the top has a round hole for the 10 in duct on the same axis; wall exit cuts nothing and says why') do
+  t = s6_part(s7_hood, 'top')['duct_hole']
+  raise t.inspect unless t['shape'] == 'round' && t['dia'] == 274 && t['x'] == 457 && t['y'] == 402.5
+  w = s6_part(s7_hood(duct_exit: 'wall'), 'top')['duct_hole']
+  raise w.inspect unless w['none'].include?('wall') && w['none'].include?('no back panel')
+  begin
+    s7_hood(duct_exit: 'floor'); raise 'an unknown exit was accepted'
+  rescue ArgumentError => e
+    raise e.message unless e.message.include?('top / wall')
+  end
+  n = s7_hood(insert: nil, insert_h_mm: 325)
+  raise 'no insert, no axis: nothing placed' unless s6_part(n, 'horizontal')['duct_hole'].nil? &&
+                                                  s6_part(n, 'top')['duct_hole']['none'].include?('requested')
+end
+
+check('S7 task 2: the DZAC00 lines say WITH CUT-OUT, size and position, and leave the surcharge to Elda') do
+  u = s7_hood
+  hz = u['lines'][u['parts'].index { |p| p['key'] == 'horizontal' }]
+  tp = u['lines'][u['parts'].index { |p| p['key'] == 'top' }]
+  [hz, tp].each { |l| raise l['code'] unless l['code'] == 'DZAC00' }
+  v = hz['variants'].find { |x| x['key'] == 'WITH CUT-OUT FOR THE DUCT' }
+  raise v.inspect unless v['value'].include?('354 x 262') && v['value'].include?('217.5 from the back') &&
+                         v['value'].include?('surcharge open')
+  raise 'the socket hole of Alta Vista stays' unless hz['variants'].any? { |x| x['key'] == 'CUTOUT FOR ELECTRICAL SOCKET' }
+  vt = tp['variants'].find { |x| x['key'] == 'WITH CUT-OUT FOR THE DUCT' }
+  raise vt.inspect unless vt['value'].include?('round D 274')
+  raise 'no points' if CustomUcon.attributes_for(u).to_s =~ /points/
+  Contract.validate!(CustomUcon.attributes_for(u).dup)
+end
+
+check('S7 task 2: the planning body of VCIN36GWS (with its transition) does not cross a panel of the box') do
+  rec = JSON.parse(File.read(File.join(CustomUcon.brands_dir, 'thermador.json')))['appliances'].find { |a| a['model'] == 'VCIN36GWS' }
+  u = s7_hood
+  c = s6_part(u, 'bottom')['cutout']
+  env = rec['body']['envelope']
+  # anchor: centred on the cut-out, z at the box bottom (thermador.json body.anchor)
+  ox = c['x'] + c['w'] / 2.0 - env['w'] / 2.0
+  oy = c['y'] + c['d'] / 2.0 - env['d'] / 2.0
+  boxes = rec['body']['planning']['parts'].reject { |p| p['h'].to_f.zero? }.map do |p|
+    [p['name'], ox + p['x'], ox + p['x'] + p['w'], oy + p['y'], oy + p['y'] + p['d'], p['z'].to_f, p['z'].to_f + p['h']]
+  end
+  hits = []
+  u['parts'].reject { |p| p['role'] == 'front' || p['key'] == 'bottom' }.each do |p|
+    hole = p['duct_hole'] unless p['duct_hole'] && p['duct_hole']['none']
+    boxes.each do |name, x0, x1, y0, y1, z0, z1|
+      overlap = x0 < p['x'] + p['sx'] && x1 > p['x'] && y0 < p['y'] + p['sy'] && y1 > p['y'] &&
+                z0 < p['z'] + p['sz'] && z1 > p['z']
+      next unless overlap
+      # inside the hole is no crossing
+      next if hole && hole['shape'] == 'rect' && x0 >= hole['x'] && x1 <= hole['x'] + hole['w'] &&
+              y0 >= hole['y'] && y1 <= hole['y'] + hole['d']
+
+      hits << "#{name} x #{p['key']}"
+    end
+  end
+  raise hits.inspect unless hits.empty?
+  raise 'the transition does pass through the horizontal' unless boxes.any? { |b| b[0] == 'duct transition' && b[5] < 365 && b[6] > 347 }
+end
+
+check('S7 task 2: the prototype inputs (duct 152, middle 330) keep their geometry and the collision is said') do
+  u = s7_hood(insert_h_mm: 324, duct_mm: 152)
+  h = s6_part(u, 'horizontal')['duct_hole']
+  raise h.inspect unless h['w'] == 330 && h['conflict'].to_s.include?('stand on a divider')
+  raise 'said in the notes' unless CustomUcon.attributes_for(u)['notes'].include?('CONFLICT')
+end
+
+check('S7: core version 1.9.38') do
+  v = File.read(File.expand_path('../src/ucon_cabinet_engine/core/00_version.rb', __dir__))[/CORE_VERSION = '([^']+)'/, 1]
+  raise v.inspect unless v == '1.9.38'
+end
+
 puts "\n#{$checks} checks, #{$failures} failure(s)\n\n"
 exit($failures.zero? ? 0 : 1)

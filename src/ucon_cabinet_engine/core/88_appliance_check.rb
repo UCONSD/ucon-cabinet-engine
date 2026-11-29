@@ -176,6 +176,53 @@ module UCON
           'setback_mm' => v['setback_mm'] }
       end
 
+      # ------------------------------------------ the cut-out of a column (S7)
+      #
+      # A COLUMN WITH A CUSTOM-SIZED DOOR (printed p.422 / p.427: CR7744, CK7744)
+      # is ordered with its door height, and the catalog leaves that number to the
+      # appliance. This asks for it and for nothing else: the published cut-out
+      # height for one installation, and the page it was read from. What the
+      # column then does with it is Generator.fit_stack, on this side of the seam.
+      #
+      # THREE ANSWERS, AND ONLY ONE OF THEM RAISES. No module, an old module or a
+      # model nobody catalogued is a STATE - the column is drawn nominal and says
+      # why (spec S7). An installation the model does not offer is the person's
+      # mistake, and a nominal drawing would hide it: that one is refused, with
+      # the list. `installation` nil means the module's own default for the model
+      # (default_installation - standard for a stainless oven, §3).
+      def column_opening(model, installation = nil)
+        unless available?
+          return { 'checked' => false, 'known' => false,
+                   'reason' => 'the UCON Appliances extension is not installed in this session' }
+        end
+        a = ::UCON::Appliances
+        unless a.respond_to?(:find) && a.respond_to?(:installations_for)
+          return { 'checked' => false, 'known' => false,
+                   'reason' => 'the installed UCON Appliances package is older than this engine' }
+        end
+
+        rec = a.find(model)
+        unless rec
+          return { 'checked' => true, 'known' => false,
+                   'reason' => "#{model} is not in the appliance catalog" }
+        end
+        offered = a.installations_for(model)
+        inst = installation.to_s.empty? ? (a.default_installation(model) || offered.first) : installation.to_s
+        unless offered.include?(inst)
+          raise ArgumentError,
+                "#{model}: installation #{inst.inspect} is not offered - the guide prints " \
+                "#{offered.empty? ? 'no installation at all' : offered.join(' / ')} for it."
+        end
+        o = rec['installations'][inst] || {}
+        unless o['h']
+          return { 'checked' => true, 'known' => false,
+                   'reason' => "#{model} #{inst}: no published cut-out height" }
+        end
+
+        { 'checked' => true, 'known' => true, 'model' => rec['model'], 'installation' => inst,
+          'h_mm' => o['h'].to_f, 'source' => o['source'] }
+      end
+
       # ------------------------------------------------------------ run gaps
       #
       # THE SECOND QUESTION, AND IT IS STILL ONLY A QUESTION. A run gap is a

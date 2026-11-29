@@ -119,6 +119,7 @@
               "kind": "front",
               "h_mm": 420,
               "derivation": "DERIVED 2026-09-28: remainder 1620 minus 600 - 600. Custom-sized on the page.",
+              "custom_sized": true,
               "leaf": "door"
             },
             {
@@ -141,6 +142,7 @@
               "kind": "front",
               "h_mm": 420,
               "derivation": "DERIVED 2026-09-28: remainder 1620 minus 600 - 600. Custom-sized on the page.",
+              "custom_sized": true,
               "leaf": "door"
             },
             {
@@ -163,6 +165,7 @@
               "h_mm": 450
             }
           ],
+          "custom_sized_note": "custom_sized, 2026-11-28 (core 1.9.38, spec S7, Andriy: the catalog rule is enough - door = remainder; no Elda question). The page prints \"1 custom-sized door\" (read again 2026-11-28 in the text layer of CESAR - 2 Kitchen System.pdf, PDF 424). Built with appliance: the openings become ONE opening of the appliance's published cut-out height for the chosen installation, its bottom stays where it is, and this door takes what is left (Generator.fit_stack). Without a known appliance the stack above is drawn as it stands and the object says \"door nominal, appliance unknown\". No minimum door height is printed or recorded anywhere - only a door of 0 or less is refused.",
           "no_shorthand_note": "NO heights_mm_top_to_bottom - the remainder is not a front.",
           "split_note": "SPLIT 2026-09-28 (Andriy: 'the upper door is drawn' - the rule C92640 at H.234 got on 2026-08-27, carried to every remainder column). The page prints the SUM and calls the top door custom-sized. The openings are the ESTABLISHED ones: 600 for an oven H.60 (claude/findings-2026-08-25-tall-h210-appliance-columns.md 1), a second 600 for the microwave/double oven as C92640's render showed - HERE BY ANALOGY, NOT RE-READ on this page (learned rule 4) - and 460 for an oven H.46. The door is DERIVED: remainder minus openings, the same number in both executions. The real door height is set by the appliance at order time (7612: Thermador MEDMC301WS wants a 1248 flush opening in CK7744, i.e. a 492 door).",
           "leaves_note": "LEAVES, 2026-09-28 (Andriy: the upper door of a column was drawn with a drawer's diagonal, and the hinge side changed nothing). A horizontal stack drew EVERY front as a drawer. Each front now says what it is - leaf 'door' (one hinged leaf, hinge_side per order, never guessed) or 'doors' (a pair) - read off the printed description in order, top to bottom; a front without a leaf is a drawer."

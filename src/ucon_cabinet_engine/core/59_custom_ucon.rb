@@ -113,7 +113,7 @@ module UCON
       # ---- the entry point --------------------------------------------------
       def unit_for(id, width_mm: nil, height_mm: nil, depth_mm: nil, insert: nil,
                    insert_h_mm: nil, duct_mm: nil, front: nil, estimate: nil,
-                   rows: nil, mount_bottom_mm: nil)
+                   rows: nil, mount_bottom_mm: nil, duct_exit: nil)
         it = item(id)
         unless it
           raise ArgumentError,
@@ -124,6 +124,7 @@ module UCON
         dims = dimensions!(id, it, width_mm, height_mm, depth_mm)
         ins = insert_spec!(id, insert, insert_h_mm, duct_mm)
         fr = front_mode!(id, it, front)
+        dx = duct_exit_mode!(id, it, duct_exit)
 
         unit = {
           'code' => id.to_s, 'item' => it, 'template' => it['template'],
@@ -133,7 +134,7 @@ module UCON
           'family' => catalog['section_label'],
           'mounting' => 'wall_hung',
           'mount_bottom_mm' => (mount_bottom_mm || Standards::WALL_MOUNT_BOTTOM_MM).to_f,
-          'insert' => ins, 'front' => fr, 'estimate' => est
+          'insert' => ins, 'front' => fr, 'estimate' => est, 'duct_exit' => dx
         }
         unit['parts'] = template_parts(unit)
         check_sheets!(unit)
@@ -218,9 +219,94 @@ module UCON
           'cutout_w_mm' => i['cutout_w_mm'], 'cutout_d_mm' => i['cutout_d_mm'],
           'cutout_source' => i['source'],
           'transition_h_mm' => i['transition_h_mm'],
+          # S7: where the transition comes up through the horizontal - all three
+          # off the same printed page (p.136), carried so the hole is placed by
+          # the insert and not by us.
+          'transition_wd_mm' => i['duct_opening_mm'],
+          'duct_axis_from_wall_mm' => i['duct_axis_from_wall_mm'],
+          'trim_d_mm' => i['trim_d_mm'],
           'duct_mm' => duct && r1(duct),
           'duct_source' => duct_stated ? 'stated by the person building it' : i['duct_source']
         }
+      end
+
+      # WHERE THE DUCT LEAVES THE BOX (core 1.9.38, S7). 'top' cuts the top
+      # panel, 'wall' cuts nothing there - the box has no back panel. Both are
+      # stated as ASSUMED in the catalog; the default is its, not this file's.
+      def duct_exit_mode!(id, it, duct_exit)
+        dh = it['duct_holes'] || {}
+        mode = (duct_exit.nil? || duct_exit.to_s.empty?) ? dh['exit_default'] : duct_exit.to_s
+        unless Array(dh['exit_options']).include?(mode)
+          raise ArgumentError, "#{id}: duct_exit #{duct_exit.inspect} - one of #{Array(dh['exit_options']).join(' / ')}."
+        end
+        mode
+      end
+
+      # THE TWO DUCT HOLES (core 1.9.38, spec S7; LA probe 1021: the horizontal
+      # was named "hole for duct" and had none - six faces, no inner loop).
+      # Placed by the insert's own page: across on the bottom cut-out's axis,
+      # front to back on duct_axis_from_wall_mm from the back of the trim, the
+      # trim centred on the cut-out - the same rule the appliance module's
+      # planning body draws the transition with, so the two agree by
+      # construction and not by coincidence. Without the insert's numbers
+      # (insert_h_mm only) nothing is placed: the hole is requested in words.
+      def duct_holes(unit, cut, mid, tf, tc)
+        ins = unit['insert']
+        it = unit['item']
+        dh = it['duct_holes'] || {}
+        wd = ins['transition_wd_mm']
+        return {} unless cut && wd && ins['duct_axis_from_wall_mm'] && ins['trim_d_mm']
+
+        id = unit['code']
+        w = unit['width_mm'].to_f
+        c = dh['clearance_mm'].to_f
+        ax = w / 2.0
+        trim_back = cut['y'] + cut['d'] / 2.0 + ins['trim_d_mm'].to_f / 2.0
+        ay = trim_back - ins['duct_axis_from_wall_mm'].to_f
+        tw = wd[0].to_f
+        td = wd[1].to_f
+        # A TRANSITION WIDER THAN THE MIDDLE COMPARTMENT is a conflict, said on
+        # the hole and in the notes - NOT a refusal. It happens only on a middle
+        # someone narrowed by hand (duct_mm: 152 gives 330 against VCIN36GWS's
+        # 349): S6 AC-1 builds exactly that to reproduce the LA v0.31 prototype,
+        # and the prototype really had this collision. The catalogue's own rule
+        # (10 in duct + 100 = 354) clears it.
+        conflict = if tw > mid
+                     "the #{fmt(tw)} transition is wider than the #{fmt(mid)} middle compartment - " \
+                       'it would stand on a divider; widen the middle (duct_mm) or check the insert'
+                   end
+        # Across: clipped to the middle compartment - a divider stands on the
+        # horizontal and must keep its bearing. Front to back: the clearance.
+        hw = [tw + 2 * c, mid].min
+        hd = td + 2 * c
+        src = "#{ins['cutout_source']} (#{ins['model']}: transition #{fmt(tw)} x #{fmt(td)}, axis " \
+              "#{fmt(ins['duct_axis_from_wall_mm'])} from the trim back); clearance #{fmt(c)} ASSUMED"
+        out = {
+          'horizontal' => { 'shape' => 'rect', 'x' => r1(ax - hw / 2), 'y' => r1(ay - hd / 2),
+                            'w' => r1(hw), 'd' => r1(hd), 'axis_y' => r1(ay), 'source' => src,
+                            'what' => 'duct transition', 'conflict' => conflict }.reject { |_k, v| v.nil? }
+        }
+        if unit['duct_exit'] == 'top' && ins['duct_mm']
+          dia = ins['duct_mm'].to_f + 2 * c
+          if dia > mid
+            raise ArgumentError,
+                  "#{id}: a #{fmt(ins['duct_mm'])} duct with #{fmt(c)} clearance (#{fmt(dia)}) does not fit " \
+                  "the middle compartment of #{fmt(mid)}."
+          end
+          out['top'] = { 'shape' => 'round', 'x' => r1(ax), 'y' => r1(ay), 'dia' => r1(dia),
+                         'source' => "duct #{fmt(ins['duct_mm'])} (#{ins['duct_source']}); clearance #{fmt(c)} ASSUMED",
+                         'what' => 'duct' }
+        end
+        [out['horizontal'], out['top']].compact.each do |h|
+          y0 = h['shape'] == 'round' ? h['y'] - h['dia'] / 2.0 : h['y']
+          y1 = h['shape'] == 'round' ? h['y'] + h['dia'] / 2.0 : h['y'] + h['d']
+          next if y0 >= 0 && y1 <= unit['depth_mm'].to_f
+
+          raise ArgumentError,
+                "#{id}: the #{h['what']} hole (#{fmt(y0)}..#{fmt(y1)} from the front) does not fit a depth of " \
+                "#{fmt(unit['depth_mm'])}."
+        end
+        out
       end
 
       def front_mode!(id, it, front)
@@ -294,6 +380,15 @@ module UCON
         end
         d1 = tf + side_c
         d2 = d1 + tc + mid
+        holes = duct_holes(unit, cut, mid, tf, tc)
+        top_hole = holes['top']
+        top_hole ||= { 'none' => if unit['duct_exit'] == 'wall'
+                                   'no hole: the duct leaves through the wall behind the box, which has no back panel'
+                                 elsif holes.empty?
+                                   'no hole drawn: the insert is not named, so its duct axis is not known - requested'
+                                 else
+                                   'no hole drawn: the duct size is not known - requested'
+                                 end }
 
         parts = [
           part('side_w', 'side W finished', fin, 'finish', 0, 0, 0, tf, d, h),
@@ -301,8 +396,8 @@ module UCON
           part('bottom', 'bottom finished, cut-out for the insert', fin, 'finish', tf, 0, 0, inner, d, tf)
             .merge('cutout' => cut),
           part('horizontal', 'horizontal segment over the insert, hole for duct and wire', car, 'carcass',
-               tf, 0, hz, inner, d, tc).merge('hole' => true),
-          part('top', 'top', car, 'carcass', tf, 0, top_z, inner, d, tc),
+               tf, 0, hz, inner, d, tc).merge('hole' => true, 'duct_hole' => holes['horizontal']),
+          part('top', 'top', car, 'carcass', tf, 0, top_z, inner, d, tc).merge('duct_hole' => top_hole),
           part('divider_1', 'divider 1', car, 'carcass', d1, 0, comp_z, tc, d, comp_h),
           part('divider_2', 'divider 2', car, 'carcass', d2, 0, comp_z, tc, d, comp_h)
         ]
@@ -434,6 +529,18 @@ module UCON
             variants << { 'key' => 'CUTOUT FOR ELECTRICAL SOCKET', 'value' => 'Foro per presa luce - for duct and wire',
                           'source_ref' => 'estimate 2026/30830 row 74; registry panels_linear_elements surcharges' }
           end
+          # WITH A CUT-OUT (S7). The piece is ordered cut; what Cesar charges for
+          # the cut is Elda's to say and is not chosen here (S6 findings, open 5).
+          if (hh = p['duct_hole']) && !hh['none']
+            size = hh['shape'] == 'round' ? "round D #{fmt(hh['dia'])}" : "#{fmt(hh['w'])} x #{fmt(hh['d'])}"
+            variants << { 'key' => 'WITH CUT-OUT FOR THE DUCT',
+                          'value' => "#{hh['what']}: #{size} mm, centre #{fmt(hh['shape'] == 'round' ? hh['x'] : hh['x'] + hh['w'] / 2)} " \
+                                     "from the box left / #{fmt(unit['depth_mm'].to_f - (hh['shape'] == 'round' ? hh['y'] : hh['axis_y']))} " \
+                                     'from the back - surcharge open (Elda)',
+                          'source_ref' => hh['source'] }
+          elsif p['key'] == 'horizontal'
+            variants << { 'key' => 'WITH CUT-OUT FOR THE DUCT', 'value' => 'REQUESTED - size per the insert, not known here' }
+          end
           {
             'code' => front ? (code.to_s.empty? ? nil : code) : code,
             'qty' => front ? 1 : (fa * fb / 1_000_000.0).round(3),
@@ -522,6 +629,18 @@ module UCON
         if (cut = u['parts'].find { |p| p['cutout'] })
           parts << "Bottom cut-out #{fmt(cut['cutout']['w'])} x #{fmt(cut['cutout']['d'])} from #{cut['cutout']['source']}; " \
                    "its position (#{fmt(u['item']['bottom_cutout_from_back_mm'])} from the back) is ASSUMED."
+        end
+        u['parts'].each do |p|
+          hh = p['duct_hole']
+          next unless hh
+
+          parts << if hh['none']
+                     "Top: #{hh['none']}."
+                   else
+                     "#{p['key'].capitalize}: cut-out for the #{hh['what']} on the insert's duct axis; " \
+                       "clearance #{fmt(u['item']['duct_holes']['clearance_mm'])} ASSUMED." \
+                       "#{hh['conflict'] ? " CONFLICT: #{hh['conflict']}." : ''}"
+                   end
         end
         parts << 'Panels are invoiced at a 0,5 m2 minimum each (registry) - Elda prices it.'
         parts << 'Hangs; no plinth. code_status PRELIMINARY until Elda or Giorgio confirm in writing (domain rule 2).'

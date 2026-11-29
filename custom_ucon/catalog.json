@@ -34,6 +34,15 @@
       },
       "bottom_cutout_from_back_mm": 40,
       "bottom_cutout_note": "ASSUMED, as LA v0.30: the cut-out is set 40 from the back. Its SIZE is the insert's own, from the appliance catalog.",
+      "duct_holes": {
+        "clearance_mm": 10,
+        "clearance_status": "ASSUMED, 2026-11-28 (spec S7): 10 mm around the duct transition in the horizontal and around the duct in the top. No source states a clearance - to be confirmed by the installer or the factory.",
+        "exit_default": "top",
+        "exit_options": ["top", "wall"],
+        "exit_status": "ASSUMED, 2026-11-28 (spec S7): the duct leaves through the top of the box. 'wall' when it leaves through the wall behind - the box has no back panel, so then nothing is cut in the top.",
+        "position": "Both holes on the insert's duct axis: across, on the axis of the bottom cut-out (the insert is centred in it); front to back, duct_axis_from_wall_mm measured from the BACK OF THE INSERT TRIM, the trim centred on the cut-out - the rule the appliance module's planning body uses (src/ucon_appliances/data/brands/thermador.json, VCIN36GWS body), so the hole and the drawn transition are one axis.",
+        "divider_rule": "The hole in the horizontal never runs under a divider: the dividers stand on the horizontal. Across it is clipped to the middle compartment; a transition wider than the middle compartment is refused."
+      },
       "horizontal_hole": "CUTOUT FOR ELECTRICAL SOCKET (Foro per presa luce) - as estimate 2026/30830 row 74; the surcharge is registry/cesar/panels_linear_elements.json surcharges.cutout_for_electrical_socket",
       "reference": "Estimate 2026/30830 (Alta Vista / Dadvar), rows 20-21 FRN 607 x 1300, 47 and 61 DZAK22 1372 x 620, 57 DZAK22 1219 x 72, 58/72/73/75 DZAC00 939 x 620, 60 and 74 DZAC00 1175 x 620 - claude/recon-2026-11-27-alta-vista-hood-box.md. Finished bottom and the clip front are Andriy's 2026-11-27, not a repeat of Alta Vista.",
       "prototype": "LA_Demo_Kitchen_CD_v0.31.skp, group UCON-CUSTOM-HOOD-914 in 'LA KITCHEN (drawn)', probes 1016 / 1017 / 1017b"

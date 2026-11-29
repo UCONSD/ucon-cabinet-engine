@@ -71,6 +71,16 @@ check('the drawn niche is built from the generator, not from the registry row') 
   raise n.inspect unless (n['height_mm'] - 2133.6).abs < 0.1
 end
 
+check('S7: with no appliance module a custom-sized door is drawn nominal and says why, never raises') do
+  unless Check.available?
+    r = Check.column_opening('MEDMC301WS')
+    raise r.inspect if r['known'] || !r['reason'].include?('not installed')
+    u = UCON::CabinetEngine::Generator.column_fit(Registry.lookup('CR7744'), 'MEDMC301WS')
+    raise u['fit_status'].inspect unless u['fit_status'].include?('door nominal, appliance unknown') &&
+                                         u['fit_opening_mm'].nil?
+  end
+end
+
 # ---------------------------------------------------------------------------
 
 def appliance_lib
@@ -496,6 +506,68 @@ check('the report names the code, the model and every finding') do
   # so the report is shorter by exactly the two that were closed. The floor is
   # what a report must always have: a title, a finding and an offer.
   raise t unless t.lines.size >= 3
+end
+
+# S7 (core 1.9.38): the column asks the module for one number and fits its
+# custom-sized door to it. Numbers as printed p.73 of the Thermador guide,
+# checked on the page image 2026-11-28: 48 1/2 in (1232) standard, 49 1/8 in
+# (1248) flush cut-out height.
+puts "\nS7: CR7744 / CK7744 fitted to MEDMC301WS"
+G7 = UCON::CabinetEngine::Generator
+
+def s7_heights(u)
+  G7.front_slabs(u).map { |s| s[:h_mm].to_f }
+end
+
+check('S7: the seam answers the cut-out height and its page, for the installation asked') do
+  s = Check.column_opening('MEDMC301WS')
+  raise s.inspect unless s['known'] && s['installation'] == 'standard' && s['h_mm'] == 1232 && s['source'].include?('p.73')
+  f = Check.column_opening('MEDMC301WS', 'flush')
+  raise f.inspect unless f['h_mm'] == 1248
+  u = Check.column_opening('NOT-A-MODEL')
+  raise u.inspect unless u['checked'] && !u['known'] && u['reason'].include?('not in the appliance catalog')
+  begin
+    Check.column_opening('MEDMC301WS', 'flush_inset'); raise 'an installation the model does not offer was accepted'
+  rescue ArgumentError => e
+    raise e.message unless e.message.include?('standard / flush')
+  end
+end
+
+check('S7: CR7744 + MEDMC301WS - standard 480 / 1232 / 388, flush 480 / 1248 / 372, sum unchanged') do
+  base = Registry.lookup('CR7744')
+  raise 'nominal' unless s7_heights(G7.column_fit(base, nil)) == [480, 600, 600, 420]
+  st = G7.column_fit(base, 'MEDMC301WS')
+  raise s7_heights(st).inspect unless s7_heights(st) == [480, 1232, 388]
+  fl = G7.column_fit(base, 'MEDMC301WS', 'flush')
+  raise s7_heights(fl).inspect unless s7_heights(fl) == [480, 1248, 372]
+  [st, fl].each { |u| raise 'sum' unless (s7_heights(u).sum - 2100).abs < 0.001 }
+  a = G7.attributes_for(fl)
+  raise a['notes'] unless a['notes'].include?('MEDMC301WS flush cut-out 1248')
+end
+
+check('S7: CK7744 flush - the 492 door the registry wrote down for 7612') do
+  u = G7.column_fit(Registry.lookup('CK7744'), 'MEDMC301WS', 'flush')
+  raise s7_heights(u).inspect unless s7_heights(u) == [480, 1248, 492]
+  raise 'the registry note says 492' unless Registry.lookup('CK7744')['front_layout']['split_note'].include?('492 door')
+end
+
+check('S7: an unknown model draws nominal and says so; appliance: on other units changes nothing') do
+  u = G7.column_fit(Registry.lookup('CR7744'), 'NOT-A-MODEL')
+  raise u['fit_status'] unless s7_heights(u) == [480, 600, 600, 420] && u['fit_status'].include?('door nominal, appliance unknown')
+  other = Registry.lookup('CR3652')
+  raise 'a column without a custom-sized door is returned as it came' unless G7.column_fit(other, 'MEDMC301WS') == other
+end
+
+check('S7: the appliance module reads the fitted column as ONE aperture of the cut-out height') do
+  skip = !::UCON::Appliances.respond_to?(:column_slots)
+  unless skip
+    parts = G7.front_slabs(G7.column_fit(Registry.lookup('CR7744'), 'MEDMC301WS')).map do |s|
+      { 'name' => s[:name], 'x0' => s[:x_mm], 'x1' => s[:x_mm] + s[:w_mm], 'y0' => 0, 'y1' => 22,
+        'z0' => s[:z_mm] + 60, 'z1' => s[:z_mm] + 60 + s[:h_mm] }
+    end
+    aps = ::UCON::Appliances.column_apertures(::UCON::Appliances.column_slots(parts))
+    raise aps.inspect unless aps.length == 1 && aps[0]['z0'] == 540 && aps[0]['z1'] == 1772
+  end
 end
 
 puts "\n#{$checks} checks, #{$failures} failure(s)"

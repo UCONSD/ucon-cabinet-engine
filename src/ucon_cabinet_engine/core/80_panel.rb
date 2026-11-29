@@ -364,7 +364,11 @@ module UCON
       # leaving the grip zone empty at the top; horizontal drawer stacks keep
       # catalog heights until the gola stack is verified).
       def effective_slabs(unit, gola)
-        layout = unit['front_layout'] || { 'kind' => 'single' }
+        # FITTED, not as printed (core 1.9.38, S7): a custom-sized door fitted
+        # to its appliance at build comes back fitted on every Apply - the fit
+        # rides in with Generator.inherited_ground. Read here too, because the
+        # gola branch below walks the stack itself instead of front_slabs.
+        layout = Generator.fitted_front_layout(unit)
         if gola && %w[single vertical_split corner_door].include?(layout['kind'])
           Generator.front_slabs(unit.merge('height_mm' => unit['height_mm'] - 30))
         elsif gola && layout['kind'] == 'horizontal' && layout['gola_stack_top_to_bottom']

@@ -1156,6 +1156,12 @@ module UCON
                 "#{unit['not_buildable_reason']}"
         end
 
+        # A CUSTOM-SIZED DOOR IS FITTED TO THE NAMED APPLIANCE (core 1.9.38, S7)
+        # before anything is drawn, so a door that would not exist is refused
+        # here. The fit is remembered with the ground: Apply must not undo it.
+        unit = column_fit(unit, appliance, installation)
+        FIT_KEYS.each { |k| inherited[k] = unit[k] if unit[k] }
+
         # A MIRROR HAS NO CARCASS (core 1.9.30). Everything below this line is
         # a box builder - plinth, carcass, fronts - so a mirror leaves here.
         return build_mirror(model, code, unit) if unit['accessory_kind'].to_s == 'mirror'
@@ -1401,11 +1407,11 @@ module UCON
       # UNTESTED HEADLESS - it draws. Run it in the model before believing it.
       def build_custom(id, model = Sketchup.active_model, width_mm: nil, height_mm: nil,
                        depth_mm: nil, insert: nil, insert_h_mm: nil, duct_mm: nil, front: nil,
-                       estimate: nil, rows: nil, mount_bottom_mm: nil)
+                       estimate: nil, rows: nil, mount_bottom_mm: nil, duct_exit: nil)
         unit = CustomUcon.unit_for(id, width_mm: width_mm, height_mm: height_mm, depth_mm: depth_mm,
                                        insert: insert, insert_h_mm: insert_h_mm, duct_mm: duct_mm,
                                        front: front, estimate: estimate, rows: rows,
-                                       mount_bottom_mm: mount_bottom_mm)
+                                       mount_bottom_mm: mount_bottom_mm, duct_exit: duct_exit)
         attrs = CustomUcon.attributes_for(unit)
         Contract.validate!(attrs.dup)
         placement = placement_transform(model, unit)
@@ -1425,6 +1431,22 @@ module UCON
           unit['parts'].each do |p|
             g = Geometry.box(e, "#{p['name']} [#{p['code'] || 'FRN'}]", p['x'], p['y'], z0 + p['z'],
                              p['sx'], p['sy'], p['sz'], mats[p['role']])
+            # THE DUCT HOLES (core 1.9.38, S7) - the same move as the bottom's
+            # cut-out below, a face on the top pushed through; round for the
+            # duct in the top. Probe 1021 is the check: an inner loop on the face.
+            if (hh = p['duct_hole']) && !hh['none']
+              zt = (z0 + p['z'] + p['sz']).mm
+              face = if hh['shape'] == 'round'
+                       edges = g.entities.add_circle(Geom::Point3d.new(hh['x'].mm, hh['y'].mm, zt),
+                                                     Z_AXIS, (hh['dia'] / 2.0).mm, 48)
+                       g.entities.add_face(edges)
+                     else
+                       g.entities.add_face([hh['x'].mm, hh['y'].mm, zt], [(hh['x'] + hh['w']).mm, hh['y'].mm, zt],
+                                           [(hh['x'] + hh['w']).mm, (hh['y'] + hh['d']).mm, zt],
+                                           [hh['x'].mm, (hh['y'] + hh['d']).mm, zt])
+                     end
+              face.pushpull(-p['sz'].mm) if face && face.valid?
+            end
             next unless (c = p['cutout'])
 
             # THROUGH THE FINISHED BOTTOM: a face drawn on its top, pushed down
@@ -1480,7 +1502,7 @@ module UCON
       def front_slabs_as_printed(unit)
         w = drawn_width_mm(unit)
         h = unit['height_mm']
-        layout = unit['front_layout'] || { 'kind' => 'single' }
+        layout = fitted_front_layout(unit) # S7: a custom-sized door fitted to its appliance
 
         # A corner unit has no single width: its front is the door, sitting at
         # the end the execution letter decides. Returning it here means the
@@ -1574,7 +1596,8 @@ module UCON
             # claude/findings-2026-08-25-tall-h210-appliance-columns.md.
             slabs << { name: "APPLIANCE_OPENING_#{hh.round}",
                        x_mm: 0, z_mm: z.round(1), w_mm: w, h_mm: hh.round(1),
-                       kind: :opening, appliance_class: entry['appliance_class'] }
+                       kind: :opening, appliance_class: entry['appliance_class'],
+                       fitted: entry['fitted'] ? true : nil }
           when 'zone'
             # The gola recess. Drawing_Spec: the 30 mm zone stays empty - it is
             # not a front, and it is not a reservation either, because what
@@ -1586,6 +1609,144 @@ module UCON
           z += hh
         end
         slabs
+      end
+
+      # ---- A CUSTOM-SIZED DOOR TAKES WHAT THE APPLIANCE LEAVES (core 1.9.38) --
+      # Spec S7, LA Demo Kitchen probe 1022r: CR7744 was drawn 480 / 600 / 600 /
+      # 420 whatever machine was named, while the page says "1 custom-sized door"
+      # and Thermador MEDMC301WS wants 1232 (standard) or 1248 (flush). Andriy,
+      # 2026-11-28: the catalog rule is enough - the door is the remainder.
+      #
+      # The keys live on the UNIT, as scalars, and not as a rewritten
+      # front_layout: they are written into GROUND_DICT at build (remember_ground!
+      # stores scalars), so Apply in the panel - which starts again from
+      # Registry.lookup - gets the fitted stack back instead of the nominal one.
+      # A column built before 1.9.38 has none of them and stays nominal: nothing
+      # already in a model is rebuilt by this (7612).
+      FIT_KEYS = %w[fit_opening_mm fit_model fit_installation fit_source].freeze
+
+      def custom_door_stack?(unit)
+        layout = (unit || {})['front_layout'] || {}
+        Array(layout['stack_top_to_bottom']).any? { |e| e['custom_sized'] }
+      end
+
+      # The ONE rewrite, both stacks go through it. The openings become one
+      # opening of the appliance's height - its BOTTOM does not move (540 on
+      # CR7744: the 480 front, or 450 + the 30 recess, is printed and fixed) -
+      # and the custom-sized door above them absorbs the difference. The sum of
+      # the stack is untouched, so front_stack's invariant still holds.
+      #
+      # ONE GROUP, NOT TWO: the appliance module (0.8.0, column_apertures) joins
+      # adjacent APPLIANCE_OPENING_* groups into one aperture anyway, and a
+      # combination oven fills the whole span - there is no line between the
+      # two cavities to draw.
+      def fit_stack(stack, opening_mm, code = nil)
+        stack = Array(stack)
+        door_i = stack.index { |e| e['custom_sized'] }
+        open_i = stack.each_index.select { |i| stack[i]['kind'].to_s == 'appliance_opening' }
+        return stack if door_i.nil? || open_i.empty?
+
+        unless open_i.each_cons(2).all? { |a, b| b == a + 1 } && door_i < open_i.first
+          raise ArgumentError,
+                "#{code}: the custom-sized door must stand above one run of appliance openings " \
+                'to be fitted to an appliance - this stack is not written that way.'
+        end
+        nominal = open_i.sum { |i| stack[i]['h_mm'].to_f }
+        door = stack[door_i]['h_mm'].to_f + nominal - opening_mm.to_f
+        # NO PRINTED MINIMUM to compare with: no door height floor is recorded in
+        # the registry or the manifest (looked for 2026-11-28), and inventing one
+        # would be domain rule 1. So the refusal is for a door that cannot exist.
+        unless door > 0.5
+          raise ArgumentError,
+                "#{code}: an appliance opening of #{opening_mm.to_f.round(1)} leaves a door of " \
+                "#{door.round(1)} mm - the column has #{(stack[door_i]['h_mm'].to_f + nominal).round(1)} " \
+                'for the door and the opening together. Choose a smaller appliance or a taller column.'
+        end
+        first = stack[open_i.first]
+        out = stack.each_with_index.map do |e, i|
+          next e.merge('h_mm' => door.round(1)) if i == door_i
+          next nil if open_i.include?(i) && i != open_i.first
+          next e unless i == open_i.first
+
+          { 'kind' => 'appliance_opening', 'h_mm' => opening_mm.to_f.round(1),
+            'appliance_class' => first['appliance_class'], 'fitted' => true }
+        end
+        out.compact
+      end
+
+      # The layout this unit is drawn with: the registry's, or - once a build
+      # fitted it to an appliance - the same layout with both stacks fitted.
+      def fitted_front_layout(unit)
+        layout = unit['front_layout'] || { 'kind' => 'single' }
+        return layout unless unit['fit_opening_mm'] && custom_door_stack?(unit)
+
+        out = layout.dup
+        %w[stack_top_to_bottom gola_stack_top_to_bottom].each do |k|
+          out[k] = fit_stack(layout[k], unit['fit_opening_mm'], unit['code']) if layout[k]
+        end
+        out
+      end
+
+      # The door as it will be ordered, and what decided it - for the contract.
+      def custom_door_mm(unit)
+        e = Array(fitted_front_layout(unit)['stack_top_to_bottom']).find { |x| x['custom_sized'] }
+        e && e['h_mm'].to_f
+      end
+
+      # AT BUILD: ask the seam, and either fit the unit or say why not. Returns
+      # the unit to draw, carrying the FIT_KEYS (to be remembered) or a
+      # `fit_status` sentence (nominal). A unit with no custom-sized door is
+      # returned as it came - `appliance:` keeps meaning what it meant before.
+      def column_fit(unit, appliance, installation = nil)
+        return unit unless custom_door_stack?(unit)
+
+        if appliance.nil? || appliance.to_s.strip.empty?
+          return unit.merge('fit_status' => 'door nominal, appliance unknown - no appliance named at build')
+        end
+        ans = if defined?(ApplianceCheck)
+                ApplianceCheck.column_opening(appliance.to_s.strip, installation)
+              else
+                { 'known' => false, 'reason' => 'the appliance seam is not loaded' }
+              end
+        unless ans['known']
+          return unit.merge('fit_status' => "door nominal, appliance unknown - #{ans['reason']}")
+        end
+
+        fit = { 'fit_opening_mm' => ans['h_mm'], 'fit_model' => ans['model'],
+                'fit_installation' => ans['installation'], 'fit_source' => ans['source'] }
+        fitted = unit.merge(fit)
+        fitted_front_layout(fitted) # refuses here, before anything is drawn
+        fitted
+      end
+
+      # The variant and the note the contract carries for a custom-sized door.
+      # PRELIMINARY by construction: the height is the appliance's published
+      # cut-out against the catalog's remainder, and neither Cesar nor the
+      # client has confirmed it (domain rule 2).
+      def custom_door_variant(unit)
+        return nil unless custom_door_stack?(unit)
+
+        door = custom_door_mm(unit)
+        page = unit['source_ref']
+        if unit['fit_opening_mm']
+          { 'key' => 'CUSTOM-SIZED DOOR',
+            'value' => "H #{fmt_mm(door)} mm, set at order time - from #{unit['fit_model']} " \
+                       "#{unit['fit_installation']} cut-out #{fmt_mm(unit['fit_opening_mm'])} " \
+                       "(#{unit['fit_source']}). PRELIMINARY",
+            'label' => "H#{fmt_mm(door)}",
+            'source_ref' => "#{page}: \"1 custom-sized door\" - door = remainder minus the appliance opening" }
+        else
+          { 'key' => 'CUSTOM-SIZED DOOR',
+            'value' => "H #{fmt_mm(door)} mm NOMINAL - #{unit['fit_status'] || 'door nominal, appliance unknown'}. " \
+                       'The real height is set by the appliance at order time',
+            'label' => "H#{fmt_mm(door)} nominal",
+            'source_ref' => "#{page}: \"1 custom-sized door\"" }
+        end
+      end
+
+      def fmt_mm(v)
+        f = v.to_f.round(1)
+        f == f.round ? f.round.to_s : format('%.1f', f)
       end
 
       def front_stack(layout, h)
@@ -1708,9 +1869,15 @@ module UCON
           # of the cabinet, not a thing beside it; claiming a class for it would
           # put a second object in the order for one article. What it carries is
           # a measurement, and 88_appliance_check is what reads it.
-          note = "APPLIANCE OPENING - KEEP CLEAR, #{slab[:h_mm].round} mm" \
-                 "#{cls ? " (#{cls})" : ''}. Measured from the printed front " \
-                 'stack, not printed as a number.'
+          note = if slab[:fitted]
+                   "APPLIANCE OPENING - KEEP CLEAR, #{slab[:h_mm].round} mm: the published " \
+                   "#{unit['fit_installation']} cut-out of #{unit['fit_model']} " \
+                   "(#{unit['fit_source']}). The custom-sized door above takes what is left. PRELIMINARY."
+                 else
+                   "APPLIANCE OPENING - KEEP CLEAR, #{slab[:h_mm].round} mm" \
+                   "#{cls ? " (#{cls})" : ''}. Measured from the printed front " \
+                   'stack, not printed as a number.'
+                 end
         end
         box.set_attribute(Contract::DICTIONARY, 'height_mm', slab[:h_mm])
         box.set_attribute(Contract::DICTIONARY, 'width_mm', slab[:w_mm])
@@ -4143,6 +4310,22 @@ module UCON
                             "#{unit['height_mm']} mm. NO EXCLUSION LIST IS PRINTED FOR HEIGHT - " \
                             'the one on printed p.548 is headed for WIDTH (Elda Q17). ' \
                             'Feasibility to be confirmed with Cesar before it is relied on.'].compact.join(' | ')
+        end
+        # THE CUSTOM-SIZED DOOR (core 1.9.38, S7): its height is an order axis
+        # the article code does not carry, so it rides on the row as a variant -
+        # the same place a WIDTH REDUCTION rides - and the note says what decided
+        # it, or that nothing did.
+        if (door = custom_door_variant(unit))
+          attrs['variants'] = Array(attrs['variants']) + [door]
+          attrs['notes'] = [attrs['notes'],
+                            if unit['fit_opening_mm']
+                              "CUSTOM-SIZED DOOR #{door['label']}: from #{unit['fit_model']} " \
+                              "#{unit['fit_installation']} cut-out #{fmt_mm(unit['fit_opening_mm'])} " \
+                              "(#{unit['fit_source']}). PRELIMINARY."
+                            else
+                              "CUSTOM-SIZED DOOR #{door['label']}: " \
+                              "#{unit['fit_status'] || 'door nominal, appliance unknown'}."
+                            end].compact.join(' | ')
         end
         companions = companion_refs_for(unit)
         attrs['companion_refs'] = companions if companions
