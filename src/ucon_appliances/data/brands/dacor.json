@@ -5,7 +5,7 @@
  "generated": "2026-09-28",
  "units": "mm, measured from the finished floor",
  "rule": "a value appears here only if it is printed in the manufacturer's own document (design guide, planning guide or specification sheet), with that document named on the value",
- "note": "Dacor: one model, for 7612 Hillside Dr (Andriy, 2026-09-28). Chosen because the H.84 dishwasher door (Cesar VL0640 / VL0740, printed p.55) runs down to the 60 plinth line and needs a machine whose door hinge slides the panel up on opening; Thermador DWHD660EPR has a fixed hinge and does not fit the 843 niche under a continuous gola profile either. Values read from the Dacor spec sheet, fetched 2026-09-28 (not a local file: sources[0].url). Inches are the sheet's; mm are converted and rounded, and say so.",
+ "note": "Dacor: one model, for 7612 Hillside Dr (Andriy, 2026-09-28). Chosen because the H.84 dishwasher door (Cesar VL0640 / VL0740, printed p.55) runs down to the 60 plinth line and needs a machine whose door hinge slides the panel up on opening; Thermador DWHD660EPR has a fixed hinge and does not fit the 843 niche under a continuous gola profile either. Values read from the Dacor spec sheet, fetched 2026-09-28 (not a local file: sources[0].url). Inches are the sheet's; mm are converted and rounded, and say so. 2026-11-29 (A7): the spec sheet is now a local file (sources[1], 2 pages, printed 182-183 of a Dacor book, 'Effective April 1, 2026') and was re-read: the product depth is 22 3/4 in (578) as printed on p.1, not 21 3/4 - 21 3/4 (552) is dimension C on p.2, the tub top, and the old note had mixed the two pages; a body (planning box, no vendor 3D) and a documents block were added; ada_certified is recorded apart from ada_height.",
  "sources": [
   {
    "brand": "Dacor",
@@ -14,6 +14,21 @@
    "revision": null,
    "pages": 1,
    "fetched": "2026-09-28"
+  },
+  {
+   "brand": "Dacor",
+   "file": "sources/appliances/dacor/specs/Dacor-24-InchPanelReadyDishwasher-SpecSheet-DDW24G9000AP.pdf",
+   "revision": "'Effective April 1, 2026' (page footer)",
+   "pages": 2,
+   "page_rule": "PDF p.1 = printed 182, PDF p.2 = printed 183 (an excerpt of a larger Dacor book); values here cite the PDF page",
+   "fetched": "2026-11-29"
+  },
+  {
+   "brand": "Dacor",
+   "file": "sources/appliances/dacor/specs/Dacor_24_DDW24G9000AP_Dishwasher_Mounting_Manual.pdf",
+   "revision": "DD68-00094H-00 (printed on the sheet; file dated 2024-01-11 in its own footer)",
+   "pages": 1,
+   "fetched": "2026-11-29 (copied from ~/Documents/7612_manuals)"
   }
  ],
  "appliances": [
@@ -31,7 +46,7 @@
      "w": 600,
      "h": 819,
      "d": 575,
-     "source": "Dacor-24-Dishwasher-DDW24G9000APDA-SpecSheet.pdf p.1 - cutout 23 5/8-23 7/8 x 32 1/4-35 1/4 x 22 5/8 in (600-606 x 819-895 x 575 mm, converted); the MINIMUM of each range is held"
+     "source": "Dacor-24-InchPanelReadyDishwasher-SpecSheet-DDW24G9000AP.pdf p.2 (printed 183) - cutout M 23 5/8-23 7/8 in (60-60.6 cm), O 32 1/4-35 1/4 in (81.9-89.5 cm), N 22 5/8 in (57.5 cm); the MINIMUM of each range is held. p.1 prints the same cutout as '35 1/4 x 23 5/8 to 23 7/8 x 32 1/4' under a W x H x D label - the order is not W x H x D and the depth is not printed there; p.2 settles it. First read 2026-09-28 from Dacor-24-Dishwasher-DDW24G9000APDA-SpecSheet.pdf (sources[0]); values unchanged"
     }
    },
    "services": [
@@ -47,11 +62,90 @@
    "ada_height": true,
    "sliding_door_hinge": true,
    "notes": [
-    "product 23 3/8 x 32 1/8-35 1/4 x 21 3/4 in (594 x 816-895 x 552 mm, converted); cutout height 32 1/4-35 1/4 in (819-895) (Dacor-24-Dishwasher-DDW24G9000APDA-SpecSheet.pdf)",
+    "PRODUCT 23 3/8 x 32 1/8-35 1/8 x 22 3/4 in (594 x 816-892 x 578 mm, converted) (Dacor-24-InchPanelReadyDishwasher-SpecSheet-DDW24G9000AP.pdf p.1). CORRECTED 2026-11-29 (A7): this line said '32 1/8-35 1/4 x 21 3/4' - 35 1/4 is F 'with sub foot' and 21 3/4 is C (the tub top, 55.2 cm), both from p.2, not the product line of p.1. p.2 F: total height 32 1/8-33 7/8 in without the sub foot, 33 7/8-35 1/4 with it (p.1 and p.2 disagree on the top by 1/8 in; the minimum, which is what is drawn, agrees)",
     "ada_height TRUE HERE MEANS 'FITS UNDER A CONTINUOUS GOLA PROFILE', NOT AN ADA LISTING: the H.84 niche under the L profile is 843 (carcass top 900 minus the 5,7 cm profile, Cesar printed p.615) and this cutout starts at 819. Dacor's ADA status was not checked - the key is the engine's name for the height question the gola rule asks",
     "Kitchen Fit Sliding Door hinge: the panel slides up as the door opens, so a panel may run down to the plinth line (Dacor product page and press release, 2026-09-28). The reason it pairs with Cesar's H.84 tall dishwasher door",
-    "panel weight 10-26.5 lb (Dacor-24-Dishwasher-DDW24G9000APDA-SpecSheet.pdf); panel height and thickness limits not printed on the sheet - read the installation manual before ordering the panel"
-   ]
+    "panel weight 10-26 lb (4.5-12 kg) (Dacor-24-InchPanelReadyDishwasher-SpecSheet-DDW24G9000AP.pdf p.1, p.2); the mounting manual also prints '9-44 lb Weight Custom Panel, max. 44 lb' (Dacor_24_DDW24G9000AP_Dishwasher_Mounting_Manual.pdf) - the two disagree. Panel thickness B 11/16-7/8 in (18-22 mm), 13/16 in (20) recommended (Dacor-24-InchPanelReadyDishwasher-SpecSheet-DDW24G9000AP.pdf p.2; the callout on the same page says 3/4 in). Custom panel height 28 3/4-29 7/8 in (730-760 mm), width 23 3/8 in (594) (Dacor_24_DDW24G9000AP_Dishwasher_Mounting_Manual.pdf, the panel figure; p.2 dimension A). CORRECTED 2026-11-29: this line said thickness and height limits were not printed - they are, on p.2 and the mounting manual. Against the Cesar H.84 tall door (840 / 810) see claude/findings-2026-11-29-a7-dacor-body.md"
+   ],
+   "ada_certified": true,
+   "ada_certified_source": "Dacor-24-InchPanelReadyDishwasher-SpecSheet-DDW24G9000AP.pdf p.1 (printed 182) - 'ADA Certified' in Features & Benefits, and the ADA COMPLIANT badge beside the model number. A manufacturer's statement, not a check of this installation; kept apart from ada_height, which is the engine's gola-height question",
+   "body": {
+    "host": "niche",
+    "envelope": {
+     "w": 594,
+     "h": 816,
+     "d": 578,
+     "source": "Dacor-24-InchPanelReadyDishwasher-SpecSheet-DDW24G9000AP.pdf p.1 (printed 182) - product 23 3/8 x 32 1/8 to 35 1/8 x 22 3/4 in (594 x 816-892 x 578 mm, converted and rounded); h is the MINIMUM of the range, as for the opening"
+    },
+    "anchor": {
+     "x": "center",
+     "z": "floor",
+     "z_at_body_mm": 0,
+     "y": "carcass_front",
+     "y_from": "front",
+     "y_at_body_mm": 0,
+     "source": "panel-ready: the Cesar front (VL0640, 22 thick) IS the custom panel, so the machine's own front stands on the carcass front plane behind it - the same seating as Thermador DWHD660EPR; datum floor (appliance-rules-decided.md §1); dimensions Dacor-24-InchPanelReadyDishwasher-SpecSheet-DDW24G9000AP.pdf p.1"
+    },
+    "planning": {
+     "source": "parametric",
+     "parts": [
+      {
+       "name": "carcass",
+       "material": "APPLIANCE_DARK",
+       "x": 0,
+       "y": 0,
+       "z": 0,
+       "w": 594,
+       "d": 578,
+       "h": 816,
+       "source": "Dacor-24-InchPanelReadyDishwasher-SpecSheet-DDW24G9000AP.pdf p.1 - panel ready, overall 23 3/8 x 32 1/8 x 22 3/4 in. ASSUMED: the 22 3/4 in includes the machine's own door and not the custom panel (p.2 C, the tub top, is 21 3/4; the panel is a range, 18-22 mm, and p.1 prints one number) - one box, nothing inside drawn"
+      }
+     ]
+    },
+    "vendor": null,
+    "vendor_absent": "Dacor publishes no 3D for this model - dacor.com offers only PDFs (spec sheet, two manuals, energy label), checked 2026-11-29; none found in 3D Warehouse either. Panel ready: the machine stands behind the Cesar door VL0640 and is not seen, so the printed box is enough (Andriy, rule 2 of the appliance decisions: nothing published -> the box)",
+    "notes": [
+     "no panel part: the panel is the Cesar front the engine draws",
+     "product depth 578 against the cutout depth N 575 (p.2, 'Min 22 5/8' in the mounting manual): the machine is 3 mm deeper than the minimum cutout it asks for - not explained on either sheet; the engine niche is 620 deep, so it goes in either way"
+    ]
+   },
+   "documents": {
+    "spec_sheet": {
+     "file": "sources/appliances/dacor/specs/Dacor-24-InchPanelReadyDishwasher-SpecSheet-DDW24G9000AP.pdf",
+     "bytes": 537860,
+     "file_date": "2026-11-29",
+     "from": "dacor.com product page, Download button, 2026-11-29 (level U2: size matched the 525.3 KB the page announced)",
+     "pages": [
+      "p.1 (printed 182)",
+      "p.2 (printed 183)"
+     ]
+    },
+    "cad_archive": {
+     "file": null,
+     "status": "none published - dacor.com offers no 3D, DWG or RFA for this model (checked 2026-11-29)"
+    },
+    "design_guide": {
+     "file": null,
+     "status": "Dacor has no design guide in sources/; the two manuals below stand in its place"
+    },
+    "installation_manual": {
+     "file": "sources/appliances/dacor/specs/Dacor_24_DDW24G9000AP_Dishwasher_Installation_and_User_Manual.pdf",
+     "bytes": 17885827,
+     "file_date": "2026-11-29",
+     "from": "copied from ~/Documents/7612_manuals (iCloud), 2026-11-29; 88 pages; not read for A7"
+    },
+    "mounting_manual": {
+     "file": "sources/appliances/dacor/specs/Dacor_24_DDW24G9000AP_Dishwasher_Mounting_Manual.pdf",
+     "bytes": 2458885,
+     "file_date": "2026-11-29",
+     "from": "copied from ~/Documents/7612_manuals, 2026-11-29; one sheet, DD68-00094H-00"
+    },
+    "model_page": {
+     "url": null,
+     "status": "the product page on dacor.com; its URL was not recorded at download"
+    },
+    "file_date_note": "the date of the file on disk, not a printed date"
+   }
   }
  ]
 }

@@ -1522,8 +1522,9 @@ end
 
 # A5: was "A4: the version moved to 0.10.0" - A::VERSION == '0.10.0'.
 # A6: was "A5: the version moved to 0.11.0 (A4 was 0.10.0)" - A::VERSION == '0.11.0'.
-check('A6: the version moved to 0.12.0 (A5 was 0.11.0)') do
-  A::VERSION == '0.12.0'
+# A7: was "A6: the version moved to 0.12.0 (A5 was 0.11.0)" - A::VERSION == '0.12.0'.
+check('A7: the version moved to 0.13.0 (A6 was 0.12.0)') do
+  A::VERSION == '0.13.0'
 end
 
 # ---------------------------------------------------------------- A4
@@ -1847,6 +1848,71 @@ check('A6.4: the TCMTK30RS frame is a FACE on purpose - thickness not printed on
   fr = A.body_parts('TCM24PS', 'trim_kit_30').find { |p| p['name'].include?('TCMTK30RS') }
   fr['d'].zero? && fr['w'] == 755 && fr['h'] == 498 && fr['source'].include?('its thickness is not printed') &&
     File.read(BODIES_RB).include?('# a FACE in the x-z plane: a printed outline with no printed thickness')
+end
+
+# ---------------------------------------------------------------- A7
+#
+# claude/spec-2026-11-29-appliances-a7-dacor-body.md: the Dacor dishwasher gets
+# the printed box (Dacor publishes no 3D) and its papers.
+
+check('A7: DDW24G9000AP has a clean body - planning box, vendor null with the reason') do
+  b = A.body('DDW24G9000AP')
+  b && A.body_problems('DDW24G9000AP').empty? && b['vendor'].nil? &&
+    b['vendor_absent'].include?('no 3D') && b['host'] == 'niche' &&
+    A.body_mode_for('DDW24G9000AP', 'vendor')[0] == 'planning'
+end
+
+check('A7: the box is the p.1 product line - 594 x 816 x 578, depth 22 3/4 in, not 21 3/4') do
+  e = A.body('DDW24G9000AP')['envelope']
+  part = A.body_parts('DDW24G9000AP').first
+  e['w'] == 594 && e['h'] == 816 && e['d'] == 578 && e['source'].include?('22 3/4') &&
+    [part['w'], part['h'], part['d']] == [594, 816, 578] &&
+    A.find('DDW24G9000AP')['notes'][0].start_with?('PRODUCT 23 3/8 x 32 1/8-35 1/8 x 22 3/4 in')
+end
+
+check('A7: ada_certified is its own fact with its page; ada_height keeps its gola meaning') do
+  a = A.find('DDW24G9000AP')
+  a['ada_certified'] == true && a['ada_certified_source'].include?("'ADA Certified'") &&
+    a['ada_certified_source'].match?(/p\.1/) && a['ada_height'] == true
+end
+
+check('A7: the three Dacor papers are named, and a manual named is checked like a spec sheet') do
+  d = A.documents('DDW24G9000AP')
+  ok = A.document_problems('DDW24G9000AP').empty? &&
+       d['spec_sheet']['bytes'] == 537_860 && d['installation_manual']['bytes'] == 17_885_827 &&
+       d['mounting_manual']['bytes'] == 2_458_885
+  if File.directory?(File.join(REPO, 'sources/appliances/dacor'))
+    ok &&= A.document_problems('DDW24G9000AP', root: REPO).empty? &&
+           %w[spec_sheet installation_manual mounting_manual].all? { |k| File.size(File.join(REPO, d[k]['file'])) == d[k]['bytes'] }
+  else
+    puts '  (sources/appliances/dacor is not on this machine - Dacor files NOT checked)'
+  end
+  ok
+end
+
+check('A7: a named manual outside sources/ is refused - the optional kinds are checked, not skipped') do
+  d = A.documents('DDW24G9000AP')
+  keep = d['mounting_manual']
+  begin
+    d['mounting_manual'] = { 'file' => 'elsewhere/x.pdf' }
+    A.document_problems('DDW24G9000AP').any? { |p| p.include?('mounting_manual elsewhere/x.pdf is outside sources/') }
+  ensure
+    d['mounting_manual'] = keep
+  end
+end
+
+check('A7: it fits the island niche 600 x 620 x 840 on the floor, nothing refused') do
+  host = { 'kind' => 'niche', 'width_mm' => 600, 'depth_mm' => 620, 'height_mm' => 840,
+           'bottom_mm' => 0, 'top_mm' => 840 }
+  f = A.body_fit(host, 'DDW24G9000AP')
+  f['checked'] && f['fits'] && f['mismatches'].empty? && A.body_depth_inside('DDW24G9000AP') == 578.0
+end
+
+check('A7: a 590 niche refuses it on width, with the p.1 page in the words') do
+  host = { 'kind' => 'niche', 'width_mm' => 590, 'depth_mm' => 620, 'height_mm' => 840,
+           'bottom_mm' => 0, 'top_mm' => 840 }
+  f = A.body_fit(host, 'DDW24G9000AP')
+  !f['fits'] && A.fit_words(f).any? { |w| w.start_with?('width') && w.include?('p.1') }
 end
 
 puts "#{$checks} checks, #{$fails.size} failures"

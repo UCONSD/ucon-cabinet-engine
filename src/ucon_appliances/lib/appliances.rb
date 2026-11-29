@@ -37,7 +37,7 @@ module UCON
     # extension loader reads it from here; the panel shows it beside the
     # engine's core version. Two extensions, two clocks, on purpose - a shared
     # number would make "the engine runs without appliances" untestable.
-    VERSION = '0.12.0'
+    VERSION = '0.13.0'
 
     module_function
 
@@ -1323,6 +1323,11 @@ module UCON
     # are NOT copied from a spec sheet into the catalogue without the design
     # guide agreeing; the sheet is kept to be opened, not to be mined.
     DOCUMENT_KINDS = %w[spec_sheet cad_archive design_guide].freeze
+    # A7 (Dacor): a brand with no design guide and no CAD ships manuals
+    # instead. They are optional - Thermador has none recorded - but a manual
+    # that IS named is checked like any other paper, or a wrong path would sit
+    # in the catalogue unseen.
+    OPTIONAL_DOCUMENT_KINDS = %w[installation_manual mounting_manual].freeze
 
     def documents(model)
       a = find(model)
@@ -1338,6 +1343,7 @@ module UCON
       out = []
       DOCUMENT_KINDS.each { |k| out << "#{model}: documents has no #{k} entry" unless d[k].is_a?(Hash) }
       files = DOCUMENT_KINDS.map { |k| [k, d[k]] } + (d['other_cad_archives'] || []).map { |x| ['other_cad_archive', x] }
+      files += OPTIONAL_DOCUMENT_KINDS.select { |k| d.key?(k) }.map { |k| [k, d[k]] }
       files.each do |k, x|
         next unless x.is_a?(Hash)
 

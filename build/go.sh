@@ -217,30 +217,33 @@ echo
 # session, and its message says nothing about it. The file belonged here; the
 # silence did not.
 # 2026-11-28: S7c (83e2dd6) and A5 (bb1b1a9) are pushed - their two-commit list is removed.
-# 2026-11-28, laptop (LA Demo Kitchen): ONE COMMIT - A6, appliances 0.12.0, spec
-# claude/spec-2026-11-28-appliances-a6-merge-erase-angle.md: an edge is erased only below erase_deg 0.02 (probe 1034r),
-# the probe_gone false refusal, erase_deg + rules revision in the report and <MODEL>.json, the flat TCMTK30RS frame.
-# Core untouched. The spec and the v0.40 report ride along, with their claude/README.md index lines.
+# A6 is pushed (2c2b5c9) - its list is removed.
+# 2026-11-29, laptop (LA Demo Kitchen): ONE COMMIT - A7, appliances 0.13.0, spec
+# claude/spec-2026-11-29-appliances-a7-dacor-body.md: Dacor DDW24G9000AP gets a planning body (no vendor 3D, the
+# reason recorded) and a documents block (spec sheet + two manuals); product depth 22 3/4 in re-read from the spec
+# sheet p.1 (the catalogue said 21 3/4 - two pages had been mixed); ada_certified apart from ada_height; a named
+# manual is checked like a spec sheet. Core untouched. The spec and the v0.47 report ride along, with their
+# claude/README.md index lines.
 # NOT in this commit, other sessions' work: tools/wallpanels/room_extras.rb, tools/glb_export.rb,
 # tools/wallpanels/walls/AP_ML_Foyer_v2*.json, docs/Cesar_Estimate_Teardown_v0.1.md,
 # claude/proposal-2026-11-27-cesar-usa-elements-hood-box.md.
+# sources/appliances/dacor/ is git-ignored (the PDFs stay on this machine), as for Thermador.
 # build/commit-msg.txt is git-ignored (build/*), read by git commit -F, never staged.
-# 9 files predicted; the list must print 9.
-echo "  --- one commit: A6, appliances 0.12.0 ---"
+# 8 files predicted; the list must print 8.
+echo "  --- one commit: A7, appliances 0.13.0 ---"
 git add src/ucon_appliances/lib/appliances.rb \
-        src/ucon_appliances/vendor_light.rb \
-        src/ucon_appliances/data/rules.json \
+        src/ucon_appliances/data/brands/dacor.json \
         tools/test_appliances.rb \
-        claude/findings-2026-11-28-a6-merge-erase-angle.md \
-        claude/spec-2026-11-28-appliances-a6-merge-erase-angle.md \
-        claude/report-2026-11-28-la-kitchen-v040-a5-s7c-check.md \
+        claude/findings-2026-11-29-a7-dacor-body.md \
+        claude/spec-2026-11-29-appliances-a7-dacor-body.md \
+        claude/report-2026-11-29-la-kitchen-v047-dacor-faucet-pricing.md \
         claude/README.md \
         build/go.sh
 echo "  staged, BY NAME - a stowaway lands in this list:"
 git diff --cached --name-only | sed 's/^/    /'
 
 echo
-echo "===== 3. commit A6 ====="
+echo "===== 3. commit A7 ====="
 git commit -F build/commit-msg.txt
 
 echo
