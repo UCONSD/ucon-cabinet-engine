@@ -309,6 +309,39 @@ module UCON
         out
       end
 
+      # THE HOLES OF ONE PART AS POLYGONS, in the box frame (core 1.9.39, S7b).
+      # What Geometry.slab_with_holes draws as inner loops - pure, so the shape
+      # and the order of the drawing can be checked without SketchUp. A round
+      # hole is a regular polygon with its vertices ON the circle: never a curve
+      # (see slab_with_holes for why), and never smaller than the stated D at
+      # a vertex - between vertices it is short by r(1 - cos(pi/n)), 0,3 mm at
+      # D 274 and 48 sides.
+      ROUND_SEGMENTS = 48
+
+      def hole_polygon_mm(h, segments = ROUND_SEGMENTS)
+        if h['shape'] == 'round'
+          r = h['dia'].to_f / 2.0
+          (0...segments).map do |i|
+            a = 2 * Math::PI * i / segments
+            [(h['x'].to_f + r * Math.cos(a)).round(3), (h['y'].to_f + r * Math.sin(a)).round(3)]
+          end
+        else
+          x = h['x'].to_f
+          y = h['y'].to_f
+          [[x, y], [x + h['w'].to_f, y], [x + h['w'].to_f, y + h['d'].to_f], [x, y + h['d'].to_f]]
+        end
+      end
+
+      # Every hole a part is drawn with: the insert's cut-out in the bottom and
+      # the duct hole of S7. A 'none' record is a sentence, not a hole.
+      def part_holes(p)
+        out = []
+        out << hole_polygon_mm(p['cutout'].merge('shape' => 'rect')) if p['cutout']
+        dh = p['duct_hole']
+        out << hole_polygon_mm(dh) if dh && !dh['none']
+        out
+      end
+
       def front_mode!(id, it, front)
         f = it['front'] || {}
         mode = (front.nil? || front.to_s.empty?) ? f['default'] : front.to_s

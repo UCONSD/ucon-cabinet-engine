@@ -12057,14 +12057,16 @@ check('S6 row 3: over 1200, two panels on clips with the joint at the centre (El
   raise 'the unsupported centre edge must be said' unless fr[0]['clip_note'].to_s.include?('open')
 end
 
-check('S6 row 4: outside W 600-1219, H 600-1300, D 390-650 is refused with the range (ASSUMED)') do
+# S7b (2026-11-28): the range is no longer ASSUMED - Andriy approved it as our working limits,
+# the factory has not. The refusal must still say which of the two it is.
+check('S6 row 4: outside W 600-1219, H 600-1300, D 390-650 is refused with the range and its status') do
   [[599, 695, 620, 'W 599'], [1220, 695, 620, 'W 1220'], [914, 599, 620, 'H 599'],
    [914, 1301, 620, 'H 1301'], [914, 695, 389, 'D 389'], [914, 695, 651, 'D 651']].each do |w, h, d, asked|
     begin
       s6_unit(width_mm: w, height_mm: h, depth_mm: d); raise "#{asked} built"
     rescue ArgumentError => e
       raise e.message unless e.message.include?('W 600-1219, H 600-1300, D 390-650') && e.message.include?(asked) &&
-                             e.message.include?('ASSUMED')
+                             e.message.include?('approved by Andriy 2026-11-28 - not confirmed by the factory')
     end
   end
   s6_unit(width_mm: 1219, height_mm: 1300, depth_mm: 650)
@@ -12414,9 +12416,76 @@ check('S7 task 2: the prototype inputs (duct 152, middle 330) keep their geometr
   raise 'said in the notes' unless CustomUcon.attributes_for(u)['notes'].include?('CONFLICT')
 end
 
-check('S7: core version 1.9.38') do
+# ---------------------------------------------------------------------------
+# S7b (spec claude/spec-2026-11-28-appliances-a4-core-s7b-fixes.md, core 1.9.39). Probe 1028:
+# build_custom with duct_exit top raised "reference to deleted Entities" in SketchUp 2025.
+# The drawing cannot run here; what can is the SHAPE of the holes handed to it and the ORDER
+# of the moves in the source. Probe 1029 checks the rest in the model.
+puts "\nS7b: the hood box top hole - holes drawn as one ring extrusion (core 1.9.39)"
+
+def s7b_build_custom_src
+  src = File.read(File.expand_path('../src/ucon_cabinet_engine/core/60_generator.rb', __dir__))
+  body = src[/def build_custom.*?\n      end\n/m] || raise('build_custom not found')
+  body.lines.reject { |l| l.strip.start_with?('#') }.join # code, not the comments that explain it
+end
+
+check('S7b: every holed part hands its holes as polygons - 4 points for a rectangle, 48 on the circle for the duct') do
+  u = s7_hood
+  b = CustomUcon.part_holes(s6_part(u, 'bottom'))
+  raise b.inspect unless b.length == 1 && b[0] == [[39, 40], [875, 40], [875, 580], [39, 580]]
+  h = CustomUcon.part_holes(s6_part(u, 'horizontal'))
+  raise h.inspect unless h.length == 1 && h[0] == [[280, 271.5], [634, 271.5], [634, 533.5], [280, 533.5]]
+  t = CustomUcon.part_holes(s6_part(u, 'top'))
+  raise t.inspect unless t.length == 1 && t[0].length == CustomUcon::ROUND_SEGMENTS
+  t[0].each do |x, y|
+    raise "vertex #{x},#{y} off the D 274 circle" unless (Math.hypot(x - 457, y - 402.5) - 137).abs < 0.01
+  end
+  %w[side_w side_e divider_1 divider_2 front].each do |k|
+    raise "#{k} has a hole" unless CustomUcon.part_holes(s6_part(u, k)).empty?
+  end
+  raise 'wall exit: no hole in the top' unless CustomUcon.part_holes(s6_part(s7_hood(duct_exit: 'wall'), 'top')).empty?
+end
+
+check('S7b: every hole lies strictly inside its panel - a loop touching the edge would not be a hole') do
+  [s7_hood, s7_hood(duct_exit: 'wall'), s7_hood(width_mm: 1219, height_mm: 1300, depth_mm: 650),
+   s7_hood(width_mm: 900, height_mm: 600, depth_mm: 600)].each do |u|
+    u['parts'].each do |p|
+      CustomUcon.part_holes(p).each do |pts|
+        pts.each do |x, y|
+          inside = x > p['x'] + 0.5 && x < p['x'] + p['sx'] - 0.5 && y > p['y'] + 0.5 && y < p['y'] + p['sy'] - 0.5
+          raise "#{p['key']} #{u['width_mm']}x#{u['depth_mm']}: #{x},#{y} not inside" unless inside
+        end
+      end
+    end
+  end
+end
+
+check('S7b: build_custom places the instance BEFORE drawing, and cuts nothing into a finished solid') do
+  s = s7b_build_custom_src
+  inst = s.index('add_instance(definition, placement)')
+  loop_at = s.index("unit['parts'].each")
+  raise 'instance after the parts' unless inst && loop_at && inst < loop_at
+  raise 'a second pushpull is back in build_custom' if s.include?('pushpull')
+  raise 'a curve is back in build_custom' if s.include?('add_circle')
+  raise 'holed parts go through slab_with_holes' unless s.include?('Geometry.slab_with_holes(') && s.include?('CustomUcon.part_holes(p)')
+  raise 'the guard names the part' unless s.include?('definition.valid?') && s.include?("p['key']")
+  g = File.read(File.expand_path('../src/ucon_cabinet_engine/core/30_geometry.rb', __dir__))
+  body = g[/def slab_with_holes.*?\n      end\n/m] || raise('slab_with_holes missing')
+  raise 'one pushpull in slab_with_holes' unless body.scan('pushpull').length == 1
+  raise 'holes erased before the extrusion' unless body.index('inner.erase!') < body.index('ring.pushpull')
+end
+
+check('S7b: the box range is the working limits Andriy approved, not confirmed by the factory') do
+  it = CustomUcon.item('UCON-CUSTOM-HOOD')
+  raise it['range_status'] unless it['range_status'] == 'WORKING LIMITS, approved by Andriy 2026-11-28 - not confirmed by the factory'
+  raise 'the old mark is kept, dated' unless it['range_status_history'].include?('ASSUMED') &&
+                                             it['range_status_history'].include?('SUPERSEDED 2026-11-28')
+  raise 'the numbers did not move' unless it['range_mm'] == { 'w' => [600, 1219], 'h' => [600, 1300], 'd' => [390, 650] }
+end
+
+check('S7b: core version 1.9.39') do
   v = File.read(File.expand_path('../src/ucon_cabinet_engine/core/00_version.rb', __dir__))[/CORE_VERSION = '([^']+)'/, 1]
-  raise v.inspect unless v == '1.9.38'
+  raise v.inspect unless v == '1.9.39'
 end
 
 puts "\n#{$checks} checks, #{$failures} failure(s)\n\n"

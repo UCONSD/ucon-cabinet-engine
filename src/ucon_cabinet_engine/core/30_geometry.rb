@@ -70,6 +70,55 @@ module UCON
 
       # A solid from a plan polygon, extruded up. The 8x8 corner filler is one
       # L-shaped piece, not two panels leaning together.
+      # A PANEL WITH THROUGH-HOLES, IN ONE EXTRUSION (core 1.9.39, S7b).
+      # The holes are inner loops of the bottom face, and the ring that is left
+      # is pushed up once - exactly the move `box` makes, nothing more.
+      #
+      # WHY NOT A SECOND PUSHPULL. 1.9.38 drew a box and then pushed a face down
+      # through it, and with a ROUND hole in the top panel SketchUp 2025 deleted
+      # the definition being built: the next add_group raised "reference to
+      # deleted Entities" (probe 1028 / 1028b; the same move with a rectangle in
+      # the horizontal survived). A cut into an existing solid inside a
+      # definition with no instance yet is the step SketchUp resolves on its
+      # own terms, and a curve from add_circle is the second variable. This
+      # removes both: no cut into a solid, and a hole is a polygon of points
+      # (CustomUcon.hole_polygon_mm), never a curve.
+      #
+      # holes_mm: arrays of [x, y] points, in the same frame as x/y_mm.
+      # UNTESTED HEADLESS - it draws. Probe 1029 is the check.
+      def slab_with_holes(entities, name, x_mm, y_mm, z_mm, w_mm, d_mm, h_mm, holes_mm, material)
+        unless [w_mm, d_mm, h_mm].all? { |v| v.to_f > 0 }
+          raise ArgumentError, "Non-positive dimension for #{name}: w=#{w_mm} d=#{d_mm} h=#{h_mm}"
+        end
+
+        z = z_mm.mm
+        group = entities.add_group
+        group.name = name
+        ge = group.entities
+        outer = ge.add_face([x_mm.mm, y_mm.mm, z], [(x_mm + w_mm).mm, y_mm.mm, z],
+                            [(x_mm + w_mm).mm, (y_mm + d_mm).mm, z], [x_mm.mm, (y_mm + d_mm).mm, z])
+        raise "Face creation failed for #{name}" unless outer
+
+        # Each loop drawn on the face splits it; the piece inside is erased and
+        # the hole is left. The ring is then the only face in the group.
+        holes_mm.each do |pts|
+          inner = ge.add_face(pts.map { |px, py| [px.mm, py.mm, z] })
+          raise "Hole face creation failed for #{name}" unless inner
+
+          inner.erase! if inner.valid?
+        end
+        rings = ge.grep(Sketchup::Face)
+        raise "#{name}: #{rings.length} faces after the holes, expected one ring" unless rings.length == 1
+
+        ring = rings.first
+        ring.reverse! if ring.normal.z < 0
+        ring.pushpull(h_mm.mm)
+        group.material = material
+        edge_mat = Geometry.material(group.model, 'UCON_Edge_Black', [0, 0, 0])
+        ge.grep(Sketchup::Edge).each { |e| e.material = edge_mat }
+        group
+      end
+
       def prism(entities, name, plan_pts_mm, z_mm, h_mm, material)
         group = entities.add_group
         group.name = name

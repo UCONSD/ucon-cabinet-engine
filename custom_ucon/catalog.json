@@ -9,7 +9,8 @@
       "template": "hood_box",
       "status": "PLANNING - proposal to Cesar for USA Elements (claude/proposal-2026-11-27-cesar-usa-elements-hood-box.md), not sent",
       "range_mm": { "w": [600, 1219], "h": [600, 1300], "d": [390, 650] },
-      "range_status": "ASSUMED - our proposal to the factory, to be confirmed (spec S6 row 4)",
+      "range_status": "WORKING LIMITS, approved by Andriy 2026-11-28 - not confirmed by the factory",
+      "range_status_history": "SUPERSEDED 2026-11-28 (spec S7b), kept: \"ASSUMED - our proposal to the factory, to be confirmed (spec S6 row 4)\". The numbers did not change; Andriy approved them as our working limits, Cesar has not.",
       "mounting": "wall_hung",
       "panels": {
         "finish":  { "code": "DZAK22", "why": "2,2 lacquered 2 sides, group B - the article Elda used for the Alta Vista sides and top strip (estimate 2026/30830 rows 47, 57, 61)" },

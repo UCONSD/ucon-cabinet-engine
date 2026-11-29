@@ -172,18 +172,26 @@ echo "===== 2. stage, BY NAME ====="
 # and while test_appliances is red on A3's work in progress - commit S7 after A3 has indexed its spec, or index it.
 # build/commit-msg.txt is git-ignored (build/*) and read by git commit -F, never staged.
 # 14 files predicted; the list must print 14.
-git add registry/cesar/usa_tall_h210_base84.json \
-        registry/cesar/usa_tall_h222_base84.json \
-        custom_ucon/catalog.json \
+# S7 is pushed (34db4f3), A3 after it (015a054).
+# 2026-11-28, laptop (LA Demo Kitchen): core 1.9.39 - S7b of claude/spec-2026-11-28-appliances-a4-core-s7b-fixes.md:
+# the hood box with duct_exit top no longer dies on "reference to deleted Entities" (probe 1028) - holes are one ring
+# extrusion (Geometry.slab_with_holes, polygons, no add_circle, no second pushpull), the instance is placed before the
+# parts, a guard names the part; the box range is the working limits Andriy approved. UCON Appliances untouched -
+# A4 runs AFTER this commit and rewrites this list.
+# NOT in this commit, other sessions' work: tools/wallpanels/room_extras.rb, tools/glb_export.rb,
+# tools/wallpanels/walls/AP_ML_Foyer_v2*.json, docs/Cesar_Estimate_Teardown_v0.1.md,
+# claude/proposal-2026-11-27-cesar-usa-elements-hood-box.md.
+# The A4 + S7b spec rides here (S7b goes first); A4's findings will ride with A4.
+# build/commit-msg.txt is git-ignored (build/*) and read by git commit -F, never staged.
+# 10 files predicted; the list must print 10.
+git add custom_ucon/catalog.json \
         src/ucon_cabinet_engine/core/00_version.rb \
+        src/ucon_cabinet_engine/core/30_geometry.rb \
         src/ucon_cabinet_engine/core/59_custom_ucon.rb \
         src/ucon_cabinet_engine/core/60_generator.rb \
-        src/ucon_cabinet_engine/core/80_panel.rb \
-        src/ucon_cabinet_engine/core/88_appliance_check.rb \
         tools/test_contract.rb \
-        tools/test_appliance_seam.rb \
-        claude/spec-2026-11-28-engine-s7-column-door-hood-duct.md \
-        claude/findings-2026-11-28-s7-column-door-hood-duct.md \
+        claude/spec-2026-11-28-appliances-a4-core-s7b-fixes.md \
+        claude/findings-2026-11-28-s7b-hood-top-hole.md \
         claude/README.md \
         build/go.sh
 
@@ -227,47 +235,5 @@ echo "  refs agree - it is pushed."
 echo
 git log --oneline -1
 
-echo
-echo "===== 5. SECOND COMMIT: A3 (appliances 0.9.0) ====="
-# 2026-11-28, laptop (LA Demo Kitchen): appliances 0.9.0 - A3 of claude/spec-2026-11-28-appliances-a3-light-vendor-bodies.md:
-# light copies of the manufacturer 3D (vendor_light.rb, prepare_vendor), detail light / original, converted RFA files
-# as vendor bodies (two already on disk), the TCMTK30RS frame on the cutout floor, purge of what the module brought.
-# Core untouched.
-# TWO SESSIONS, ONE FOLDER, ONE COMMAND. S7 (core 1.9.38) and A3 (appliances 0.9.0) finished the same evening. S7
-# wrote steps 2-4 above; A3 APPENDED this step instead of rewriting the script, so `sh build/go.sh` makes two commits
-# in order and Andriy still types one line. The suites in step 1 ran on the working tree with BOTH changes in it.
-# claude/README.md: step 2 stages it whole, and by then it already holds A3's two lines (spec + findings) - they ride
-# in the S7 commit, two index lines ahead of their files by one commit. If step 2 ever runs without README, the three
-# lines below put exactly A3's two lines into the INDEX copy (never S7's), so nobody else's work is swept up.
-# NOT in this commit: everything of S7 (committed above), tools/wallpanels/room_extras.rb, tools/glb_export.rb,
-# tools/wallpanels/walls/AP_ML_Foyer_v2*.json, docs/Cesar_Estimate_Teardown_v0.1.md,
-# claude/proposal-2026-11-27-cesar-usa-elements-hood-box.md.
-# build/commit-msg-a3.txt and build/a3-readme-*.{txt,rb} are git-ignored (build/*), never staged.
-# 9 files predicted (10 if README was not in the S7 commit); the list must print that.
-git add src/ucon_appliances/data/brands/thermador.json \
-        src/ucon_appliances/data/rules.json \
-        src/ucon_appliances/lib/appliances.rb \
-        src/ucon_appliances/bodies.rb \
-        src/ucon_appliances/vendor_light.rb \
-        tools/test_appliances.rb \
-        claude/spec-2026-11-28-appliances-a3-light-vendor-bodies.md \
-        claude/findings-2026-11-28-a3-light-vendor-bodies.md \
-        claude/appliance-rules-decided.md
-git show :claude/README.md | LANG=en_US.UTF-8 /usr/bin/ruby build/a3-readme-insert.rb build/a3-readme-lines.txt > build/README.a3
-git update-index --cacheinfo "100644,$(git hash-object -w build/README.a3),claude/README.md"
-rm -f build/README.a3
-echo "  staged, BY NAME - a stowaway lands in this list:"
-git diff --cached --name-only | sed 's/^/    /'
-git commit -F build/commit-msg-a3.txt
-git push
-LOCAL=$(cat .git/refs/heads/main)
-REMOTE=$(cat .git/refs/remotes/origin/main)
-echo "  local  main : $LOCAL"
-echo "  origin main : $REMOTE"
-if [ "$LOCAL" != "$REMOTE" ]; then
-  echo "  THE PUSH DID NOT LAND. The refs still differ."
-  exit 1
-fi
-echo "  refs agree - it is pushed."
-echo
-git log --oneline -2
+# 2026-11-28 (planning session): step 5 "SECOND COMMIT: A3" removed - A3 is committed (015a054); left in place it would
+# run `git commit` with nothing staged and stop the script with an error after the S7b push.

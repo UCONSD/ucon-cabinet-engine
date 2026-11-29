@@ -1427,39 +1427,37 @@ module UCON
           definition = model.definitions.add(
             "#{unit['code']}_#{CustomUcon.fmt(unit['width_mm'])}_#{Time.now.strftime('%Y%m%d_%H%M%S')}"
           )
-          e = definition.entities
+          # THE INSTANCE FIRST (core 1.9.39, S7b). 1.9.38 drew every part into a
+          # definition nothing used yet and placed it at the end; with the round
+          # duct hole SketchUp 2025 deleted that definition mid-build (probe
+          # 1028: "reference to deleted Entities" at the next add_group). A
+          # definition with an instance is in use. The operation still aborts
+          # as one on any raise, instance included.
+          instance = model.active_entities.add_instance(definition, placement)
           unit['parts'].each do |p|
-            g = Geometry.box(e, "#{p['name']} [#{p['code'] || 'FRN'}]", p['x'], p['y'], z0 + p['z'],
-                             p['sx'], p['sy'], p['sz'], mats[p['role']])
-            # THE DUCT HOLES (core 1.9.38, S7) - the same move as the bottom's
-            # cut-out below, a face on the top pushed through; round for the
-            # duct in the top. Probe 1021 is the check: an inner loop on the face.
-            if (hh = p['duct_hole']) && !hh['none']
-              zt = (z0 + p['z'] + p['sz']).mm
-              face = if hh['shape'] == 'round'
-                       edges = g.entities.add_circle(Geom::Point3d.new(hh['x'].mm, hh['y'].mm, zt),
-                                                     Z_AXIS, (hh['dia'] / 2.0).mm, 48)
-                       g.entities.add_face(edges)
-                     else
-                       g.entities.add_face([hh['x'].mm, hh['y'].mm, zt], [(hh['x'] + hh['w']).mm, hh['y'].mm, zt],
-                                           [(hh['x'] + hh['w']).mm, (hh['y'] + hh['d']).mm, zt],
-                                           [hh['x'].mm, (hh['y'] + hh['d']).mm, zt])
-                     end
-              face.pushpull(-p['sz'].mm) if face && face.valid?
+            name  = "#{p['name']} [#{p['code'] || 'FRN'}]"
+            holes = CustomUcon.part_holes(p)
+            # A PANEL WITH A HOLE IS ONE EXTRUSION OF A RING (S7b): the insert's
+            # cut-out in the bottom, the transition hole in the horizontal, the
+            # duct hole in the top. No second pushpull cuts into a solid any more
+            # - see Geometry.slab_with_holes. Probe 1029: an inner loop on the
+            # face, 4 vertices for a rectangle, 48 for the duct.
+            if holes.empty?
+              Geometry.box(definition.entities, name, p['x'], p['y'], z0 + p['z'],
+                           p['sx'], p['sy'], p['sz'], mats[p['role']])
+            else
+              Geometry.slab_with_holes(definition.entities, name, p['x'], p['y'], z0 + p['z'],
+                                       p['sx'], p['sy'], p['sz'], holes, mats[p['role']])
             end
-            next unless (c = p['cutout'])
-
-            # THROUGH THE FINISHED BOTTOM: a face drawn on its top, pushed down
-            # by the panel thickness - the same move probe 1016 made by hand.
-            zt = (z0 + p['z'] + p['sz']).mm
-            hole = g.entities.add_face([c['x'].mm, c['y'].mm, zt], [(c['x'] + c['w']).mm, c['y'].mm, zt],
-                                       [(c['x'] + c['w']).mm, (c['y'] + c['d']).mm, zt],
-                                       [c['x'].mm, (c['y'] + c['d']).mm, zt])
-            hole.pushpull(-p['sz'].mm) if hole && hole.valid?
+            # IF IT HAPPENS AGAIN, IT NAMES THE PART that did it, instead of
+            # failing one part later inside Geometry.
+            unless definition.valid? && instance.valid?
+              raise "UCON-CUSTOM-HOOD: SketchUp deleted the definition while drawing #{p['key']} - " \
+                    'nothing was built (probe it: build_custom with duct_exit top and wall).'
+            end
           end
           Contract.write!(definition, attrs)
 
-          instance = model.active_entities.add_instance(definition, placement)
           instance.name = "#{unit['code']}-#{CustomUcon.fmt(unit['width_mm'])} — #{unit['label']}" \
                           "#{unit['estimate'] == CustomUcon::PENDING ? ' (awaiting factory estimate)' : ''}"
           model.selection.clear
