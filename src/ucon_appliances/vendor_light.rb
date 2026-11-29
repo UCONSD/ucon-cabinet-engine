@@ -75,7 +75,7 @@ module UCON
         # is dropped and a fresh one made with NO edge erased (smooth_only).
         work = unique_copy(su, vdef)
         tree = defs_in(work)
-        merge = { 'erased' => 0, 'unsafe' => 0, 'restored' => 0, 'broken' => 0, 'hidden' => 0 }
+        merge = new_merge_stat
         tree.each { |d| merge_coplanar_safe!(d, coplanar_deg, merge) }
         tried = merge['broken'].zero? ? light_copy_problems(model_no, before, mesh_stats(work)) : []
         mode = light_mode(merge['broken'], tried)
@@ -185,9 +185,23 @@ module UCON
     # never tried again. An edge that cannot be put back (the faces are gone
     # or the split areas differ) counts as broken, and one broken edge sends
     # the whole model to smooth_only - the caller discards this copy.
-    def merge_coplanar_safe!(defn, tol_deg, stat)
+    #
+    # A5.3 (probe 1030r: unsafe 0 on all five, broken 1714 / 157 / 60 / 14 / 11,
+    # TCM24PS erased 0): THE ALGORITHM IS UNCHANGED - this session could not
+    # run SketchUp, and a rewrite on a guess is what A4 was. What is new is the
+    # account: each failed merge is counted under its reason (merge_fail_reason),
+    # each failed restore under its own (restore_fail_reason), with the angle
+    # and the plane gap of the two faces (note_merge!), and `trace` - an Array,
+    # passed only by the diagnostic probe tools/probes/a5_merge_diagnose.rb -
+    # receives one row per failed merge with the faces before and after.
+    # NOTE on the counts: the loop RETURNS after the first round with a broken
+    # edge, so every number in a smooth_only report is that ONE round (stat
+    # 'rounds' says which). "erased 0, broken 157" (TCM24PS) means: in round 1
+    # not one merge of the batch healed - not that no edge in the model could.
+    def merge_coplanar_safe!(defn, tol_deg, stat, trace = nil)
       ents = defn.entities
       tol = light_rules['merge_area_tol_ratio']
+      %w[why_not_healed why_not_put_back].each { |k| stat[k] ||= {} }
       never = {}
       key = ->(a, b) { [a, b].map { |p| p.to_a.map { |c| c.to_f.round(4) } }.sort }
       loop do
@@ -217,37 +231,66 @@ module UCON
           next unless p1 && p2
 
           used[f1] = used[f2] = true
-          batch << { e: e, a1: f1.area, a2: f2.area, p1: p1, p2: p2, s: s, t: t }
+          far = (f2.vertices - [e.start, e.end]).map { |v| v.position.to_a }
+          row = { e: e, a1: f1.area, a2: f2.area, p1: p1, p2: p2, s: s, t: t,
+                  deg: normal_angle_deg(normal_a(f1), normal_a(f2)), gap: plane_gap_mm(f1.plane, far) }
+          row[:before] = [face_facts(f1), face_facts(f2)] if trace
+          batch << row
         end
         break if batch.empty?
 
+        stat['rounds'] = stat['rounds'].to_i + 1
         ents.erase_entities(batch.map { |b| b[:e] })
         batch.each do |b|
-          got = b[:p1].valid? && b[:p2].valid? ? b[:p1].faces & b[:p2].faces : []
-          if merge_healed?(b[:a1], b[:a2], got.map(&:area), tol_ratio: tol)
+          alive = b[:p1].valid? && b[:p2].valid?
+          got = alive ? b[:p1].faces & b[:p2].faces : []
+          why = merge_fail_reason(b[:a1], b[:a2], got.map(&:area), probes_valid: alive, tol_ratio: tol)
+          note_merge!(stat, why, b[:deg], b[:gap])
+          if why.nil?
             stat['erased'] += 1
             next
           end
           never[key.call(b[:s], b[:t])] = true
-          stat[restore_edge!(ents, b, tol) ? 'restored' : 'broken'] += 1
+          after = got.map { |f| face_facts(f) } if trace
+          back = restore_edge!(ents, b, tol)
+          if back[:why].nil?
+            stat['restored'] += 1
+          else
+            stat['broken'] += 1
+            stat['why_not_put_back'][back[:why]] = stat['why_not_put_back'][back[:why]].to_i + 1
+          end
+          next unless trace
+
+          trace << { 'round' => stat['rounds'], 'from_mm' => b[:s].to_a.map { |c| (c * 25.4).round(3) },
+                     'to_mm' => b[:t].to_a.map { |c| (c * 25.4).round(3) }, 'deg' => b[:deg].round(6),
+                     'plane_gap_mm' => b[:gap].round(6), 'why_not_healed' => why, 'before' => b[:before],
+                     'after' => after, 'probe_edges_valid' => alive, 'add_line' => back }
         end
         return stat unless stat['broken'].zero?
       end
       stat
     end
 
+    # The facts of one face for the diagnostic trace: area mm2, normal, vertex
+    # and loop counts (a loop count > 1 is a face with a hole).
+    def face_facts(f)
+      { 'area_mm2' => (f.area * 645.16).round(3), 'normal' => normal_a(f).map { |c| c.round(6) },
+        'vertices' => f.vertices.size, 'loops' => f.loops.size }
+    end
+
     # Put an erased edge back: a line between its old ends splits the healed
-    # face again. True only when the two faces it now separates have the two
-    # areas they had before (either order, same tolerance).
+    # face again. Restored only when the two faces it now separates have the
+    # two areas they had before (either order, same tolerance).
+    # A5.3: returns { why: nil | RESTORE_FAIL_REASONS, faces:, areas_mm2: } -
+    # the same test as A4's true / false, with the failure named.
     def restore_edge!(ents, b, tol)
       e = ents.add_line(b[:s], b[:t])
-      return false unless e && e.faces.size == 2
-
-      a = e.faces.map(&:area)
-      ok = lambda { |x, y| merge_healed?(x, 0, [y], tol_ratio: tol) }
-      (ok.call(b[:a1], a[0]) && ok.call(b[:a2], a[1])) || (ok.call(b[:a1], a[1]) && ok.call(b[:a2], a[0]))
-    rescue StandardError
-      false
+      n = e ? e.faces.size : nil
+      areas = e ? e.faces.map(&:area) : []
+      { why: restore_fail_reason(n, areas, b[:a1], b[:a2], tol_ratio: tol), faces: n,
+        areas_mm2: areas.map { |a| (a * 645.16).round(3) } }
+    rescue StandardError => ex
+      { why: 'raised', faces: nil, areas_mm2: [], error: "#{ex.class}: #{ex.message}" }
     end
 
     # Every coplanar edge still standing (skipped as unsafe, put back, or all

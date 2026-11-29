@@ -271,6 +271,24 @@ module UCON
 
     # ------------------------------------------------------------- helpers
 
+    # A5.2: a body erased BY HAND leaves its tree behind exactly as a replaced
+    # one did, and nothing in this module runs after a person's Delete. This is
+    # the same purge on its own: one operation, one undo, probe-safe. It
+    # removes only what purge_brought! would - never a foreign definition.
+    def purge_bodies
+      su = Sketchup.active_model
+      findings = []
+      su.start_operation('Appliance bodies: remove unused', true)
+      begin
+        got = purge_brought!(su, findings)
+        su.commit_operation
+      rescue StandardError => e
+        su.abort_operation
+        return refuse(findings, "failed: #{e.class}: #{e.message}")
+      end
+      { 'ok' => !got.nil?, 'removed' => got, 'findings' => findings }
+    end
+
     def refuse(findings, *lines)
       { 'ok' => false, 'body' => nil, 'findings' => findings + lines.compact, 'source' => nil }
     end
@@ -764,8 +782,9 @@ module UCON
         next unless env[k]
 
         if (val - env[k].to_f).abs > 15
-          findings << format('%s: the vendor file is %g along %s, the page prints %g (%s) - check its orientation in the probe',
-                             rec['model'], val, k, env[k], env['source'])
+          # A5.4: the cause where the catalogue names one (vendor.file_vs_print), the
+          # A2 warning where it does not - the line is printed either way.
+          findings << vendor_dims_words(rec['model'], k, val, env[k], env['source'])
         end
       end
       # where the vendor origin sits in the body frame: the worktop plane of a
@@ -787,6 +806,7 @@ module UCON
       twin.erase!
       uniq_nested!(inner.definition, {})
       remember_brought!(su, 'BROUGHT_DEFINITIONS', defs_in(inner.definition).map(&:name))
+      mark_brought!(su, defs_in(inner.definition).map(&:name))
       inner
     end
 
@@ -817,10 +837,22 @@ module UCON
                     "#{vdef ? vdef.name : 'none'} taken as the body - CHECK in the probe (import was not run by the session that wrote this)"
       end
       if vdef
-        remember_brought!(su, 'BROUGHT_DEFINITIONS', su.definitions.map(&:name) - defs0)
-        remember_brought!(su, 'BROUGHT_MATERIALS', su.materials.map(&:name) - mats0)
+        new_defs = su.definitions.map(&:name) - defs0
+        new_mats = su.materials.map(&:name) - mats0
+        remember_brought!(su, 'BROUGHT_DEFINITIONS', new_defs)
+        remember_brought!(su, 'BROUGHT_MATERIALS', new_mats)
+        mark_brought!(su, new_defs, new_mats)
       end
       vdef
+    end
+
+    # A5.2: the mark on the thing itself, beside the model's list. Only names
+    # that were NOT in the model before the load reach here.
+    BROUGHT_MARK = 'ucon_appliances'
+
+    def mark_brought!(su, def_names, mat_names = [])
+      def_names.each { |n| (d = su.definitions[n]) && d.set_attribute(BODY_DICT, 'BROUGHT_BY', BROUGHT_MARK) }
+      mat_names.each { |n| (m = su.materials[n]) && m.set_attribute(BODY_DICT, 'BROUGHT_BY', BROUGHT_MARK) }
     end
 
     def remember_brought!(su, key, names)
@@ -833,30 +865,59 @@ module UCON
     end
 
     # Spec §2: after a redraw, nothing of the old bodies stays behind - but only
-    # what this module brought: UCON_BODY_* definitions with no instance, and
-    # the definitions and materials listed under BROUGHT_*. Repeated, because a
-    # removed outer definition leaves its nested ones without instances.
+    # what this module brought. A5.2: the WHOLE tree of a replaced body, not its
+    # top definition (probe 1030: 219 definitions, 100 522 faces left behind).
+    # The decision is purge_plan in lib/appliances.rb; this reads the model into
+    # it and removes what it returns. What the module brought is known three
+    # ways: the UCON_BODY_ name, the model's BROUGHT_DEFINITIONS list, and (A5)
+    # the BROUGHT_BY mark written on each definition and material at load - the
+    # mark travels with the definition when the list does not (a copied
+    # component, an old list). A definition that was in the model before the
+    # load is never in the diff, so never marked: a manufacturer file that
+    # reuses a definition the user already has does not make it ours.
+    # Definitions the module brought before 0.9.0 carry neither list nor mark
+    # and are NOT removed - never guessed (probe 1031 cleaned LA v0.39 by hand).
     def purge_brought!(su, findings)
       brought = JSON.parse(su.get_attribute(MODEL_DICT, 'BROUGHT_DEFINITIONS') || '[]')
-      gone_defs = 0
-      loop do
-        dead = su.definitions.select do |d|
-          (d.name.start_with?('UCON_BODY_') || brought.include?(d.name)) && d.instances.empty? && !d.image?
-        end
-        break if dead.empty?
+      by_name = {}
+      tree = {}
+      owned = []
+      su.definitions.each do |d|
+        next if d.image?
 
-        dead.each { |d| su.definitions.remove(d) }
-        gone_defs += dead.size
+        by_name[d.name] = d
+        tree[d.name] = d.entities.select { |e| e.is_a?(Sketchup::ComponentInstance) || e.is_a?(Sketchup::Group) }
+                        .map { |e| e.definition.name }
+        mine = d.name.start_with?('UCON_BODY_') || brought.include?(d.name) || d.get_attribute(BODY_DICT, 'BROUGHT_BY') == BROUGHT_MARK
+        owned << d.name if mine
+      end
+      roots = su.entities.select { |e| e.is_a?(Sketchup::ComponentInstance) || e.is_a?(Sketchup::Group) }
+                .map { |e| e.definition.name }
+      plan = purge_plan(tree, roots, owned)
+      unused_foreign = purge_plan(tree, roots, tree.keys - owned).size
+      gone_defs = 0
+      faces = 0
+      plan.each do |n|
+        d = by_name[n]
+        next unless d && d.valid?
+
+        f = d.entities.grep(Sketchup::Face).size
+        next unless su.definitions.remove(d)
+
+        gone_defs += 1
+        faces += f
       end
       left = su.definitions.map(&:name)
       su.set_attribute(MODEL_DICT, 'BROUGHT_DEFINITIONS', JSON.generate(brought & left))
 
-      mats = JSON.parse(su.get_attribute(MODEL_DICT, 'BROUGHT_MATERIALS') || '[]')
+      listed = JSON.parse(su.get_attribute(MODEL_DICT, 'BROUGHT_MATERIALS') || '[]')
+      marked = su.materials.select { |m| m.get_attribute(BODY_DICT, 'BROUGHT_BY') == BROUGHT_MARK }.map(&:name)
       used = {}
       mark = ->(m) { used[m.name] = true if m }
-      su.entities.each { |e| mark.call(e.material) if e.respond_to?(:material) }
-      su.definitions.each do |d|
-        d.entities.each do |e|
+      # every definition that is left - an unused foreign one too: a material
+      # it holds is not ours to take from it
+      ([su.entities] + su.definitions.map(&:entities)).each do |ents|
+        ents.each do |e|
           next unless e.respond_to?(:material)
 
           mark.call(e.material)
@@ -864,18 +925,19 @@ module UCON
         end
       end
       gone_mats = 0
-      mats.each do |n|
+      purge_materials_plan((listed + marked) & su.materials.map(&:name), used.keys).each do |n|
         m = su.materials[n]
-        next if m.nil? || used[n]
+        next unless m
 
         su.materials.remove(m)
         gone_mats += 1
       end
-      su.set_attribute(MODEL_DICT, 'BROUGHT_MATERIALS', JSON.generate(mats & su.materials.map(&:name)))
-      findings << "appliance bodies: #{gone_defs} unused body / manufacturer definitions and #{gone_mats} manufacturer " \
-                  'materials removed (only what the appliance module brought)'
+      su.set_attribute(MODEL_DICT, 'BROUGHT_MATERIALS', JSON.generate(listed & su.materials.map(&:name)))
+      findings << purge_words(gone_defs, faces, gone_mats, kept_foreign: unused_foreign)
+      { 'definitions' => gone_defs, 'faces' => faces, 'materials' => gone_mats }
     rescue JSON::ParserError => e
       findings << "appliance bodies: purge skipped - the model's #{MODEL_DICT} list is not JSON (#{e.message})"
+      nil
     end
 
     def draw_body(su, h, rec, inst, fit, force, findings, mode: 'planning', keep: true, params: {}, detail: nil)
@@ -922,6 +984,10 @@ module UCON
         c = view['community'] || {}
         notes << "COMMUNITY MODEL, NOT THE MANUFACTURER'S FILE - #{c['from']}: \"#{c['component']}\" " \
                  "(chosen by #{c['chosen_by']}, #{c['chosen_on']}; author #{c['author'] || 'not recorded'})"
+        # A5.4 (probe 1030): the words were only in the instance's NOTES, which
+        # Entity Info does not show; the definition's description is what it shows.
+        desc = community_description(rec['model'])
+        defn.description = desc if desc && defn.description.to_s != desc
         if view['for_installation'] && view['for_installation'] != inst
           findings << "#{rec['model']}: the community model carries the #{view['for_installation']} frame, the installation is #{inst} - drawn as it is"
         end

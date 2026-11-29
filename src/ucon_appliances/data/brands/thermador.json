@@ -481,7 +481,18 @@
      },
      "light_file": "sources/appliances/thermador/cad/_ucon_light/MEDMC301WS.skp",
      "light_facts": null,
-     "light_note": "made once by UCON::Appliances.prepare_vendor (spec A3); light_facts are read from the report beside the light file (_ucon_light/<MODEL>.json) - null here until a person copies them in after probe 1023"
+     "light_note": "made once by UCON::Appliances.prepare_vendor (spec A3); light_facts are read from the report beside the light file (_ucon_light/<MODEL>.json) - null here until a person copies them in after probe 1023",
+     "file_vs_print": [
+      {
+       "axis": "d",
+       "file_mm": 674.5,
+       "printed_mm": 622,
+       "cause": "the Masterpiece handle, printed 2 3/8 in (61) beyond the 24 1/2 in (622) overall depth",
+       "cause_source": "thermador-design-guide-vol10.1.pdf p.73 (the envelope source)",
+       "unexplained": "52.5 in the file against 61 printed: 8.5 mm"
+      }
+     ],
+     "file_vs_print_note": "A5.4 (2026-11-28): the differences the engine prints at every insertion (probe 1030). A cause is named only with its source; where none is, the A2 warning stays. The line is printed either way (vendor_dims_words)."
     },
     "notes": [
      "aligned by the BACK of the vendor bounding box, not the front: the OBJ beside the SKP is 674.5 deep, 597 + 25 + 61 = 683 by the page - the handle is not where the page puts it to within 9 mm"
@@ -834,7 +845,18 @@
      },
      "light_file": "sources/appliances/thermador/cad/_ucon_light/DWHD660EPR.skp",
      "light_facts": null,
-     "light_note": "made once by UCON::Appliances.prepare_vendor (spec A3); light_facts are read from the report beside the light file (_ucon_light/<MODEL>.json) - null here until a person copies them in after probe 1023"
+     "light_note": "made once by UCON::Appliances.prepare_vendor (spec A3); light_facts are read from the report beside the light file (_ucon_light/<MODEL>.json) - null here until a person copies them in after probe 1023",
+     "file_vs_print": [
+      {
+       "axis": "d",
+       "file_mm": 586.4,
+       "printed_mm": 603,
+       "cause": null,
+       "cause_source": null,
+       "unexplained": "16.6 short of the printed 603 (p.220); not explained - door, panel or handle not checked against the page - the warning stays"
+      }
+     ],
+     "file_vs_print_note": "A5.4 (2026-11-28): the differences the engine prints at every insertion (probe 1030). A cause is named only with its source; where none is, the A2 warning stays. The line is printed either way (vendor_dims_words)."
     },
     "notes": [
      "no panel part: the panel is the Cesar front the engine draws; no other panel is drawn here"
@@ -922,10 +944,11 @@
    "body": {
     "host": "niche",
     "envelope": {
-     "w": 558,
+     "w": 594,
      "h": 455,
-     "d": 613,
-     "source": "thermador-design-guide-vol10.1.pdf p.227 (front 22 in (558) x 17 7/8 in (455) x 3/4 in (19); body 17 5/8 in (449) high, 23 3/8 in (594) behind the front)"
+     "d": 356,
+     "source": "thermador-design-guide-vol10.1.pdf p.227 (front 23 3/8 in (594) wide, along the bottom edge of the front, x 17 7/8 in (455) x 3/4 in (19); overall depth 14 in (356) front plane to back); spec sheet 28311963 p.1 'Overall (HxWxD) 17 7/8 x 23 3/8 x 14*', footnote: without the transformer. Corrected in A5 (2026-11-28, Andriy decision 13): until 0.10.0 this said front 558 / 594 behind the front - a width read as a depth",
+     "source_note": "UNRESOLVED, not chosen silently: the overall depth is 14 in (356) on p.227 and sheet p.1, but 13 3/4 in (349) on the trim-kit drawing p.229 (14 3/4 in (374) with the 1 in kit). 7 mm the documents do not explain. 356 is kept because two documents print it as THE dimension of the machine; p.229 is an installation drawing. Body height likewise: 17 5/8 in (449) on p.227 / p.228 / sheet p.2, 17 11/16 in on p.229 / sheet p.3 (449 = 17.68 in, both round to it)."
     },
     "anchor": {
      "x": "center",
@@ -945,37 +968,37 @@
        "x": 0,
        "y": 0,
        "z": 0,
-       "w": 558,
+       "w": 594,
        "d": 19,
        "h": 455,
-       "source": "thermador-design-guide-vol10.1.pdf p.227 - front 22 in (558) x 17 7/8 in (455) x 3/4 in (19)"
+       "source": "thermador-design-guide-vol10.1.pdf p.227 - front 23 3/8 in (594) x 17 7/8 in (455) x 3/4 in (19); spec sheet 28311963 p.2 the same 23 3/8"
       },
       {
        "name": "body",
        "material": "APPLIANCE_DARK",
-       "x": 0,
+       "x": 18,
        "y": 19,
        "z": 0,
        "w": 558,
-       "d": 594,
+       "d": 337,
        "h": 449,
-       "source": "thermador-design-guide-vol10.1.pdf p.227 - body 17 5/8 in (449) high, 23 3/8 in (594) deep; its width is drawn as the front's 558 and its bottom on the front's bottom - neither is printed apart"
+       "source": "thermador-design-guide-vol10.1.pdf p.227 - body 22 in (558) wide, along the top edge of the box, x 17 5/8 in (449) high (sheet 28311963 p.2). DEPTH 337 DERIVED, not printed: overall 14 in (356, p.227, sheet p.1) - front 3/4 in (19) = 337; see envelope.source_note for the 13 3/4 in of p.229. x 18 = (594 - 558) / 2, centred under the front - a REPRESENTATION, the offset is not printed; bottom on the front's bottom - not printed apart either"
       },
       {
        "name": "trim frame TCMTK30RS",
        "material": "APPLIANCE_STEEL",
-       "x": -98.5,
+       "x": -80.5,
        "y": 19,
        "z": 0,
        "w": 755,
        "d": 0,
        "h": 498,
-       "source": "thermador-design-guide-vol10.1.pdf p.229 (spec sheet 28311963 p.3 the same drawing) - trim kit face 29 3/4 in (755) x 19 5/8 in (498), drawn as a FACE (its thickness is not printed). HEIGHT DERIVED, not printed (A3, 2026-11-28): neither document dimensions the frame against the machine or the cutout. Printed: the machine stands on the cutout floor (p.227; sheet p.2), the trim-kit cutout is 19 1/4 in (488) high and the frame 498. A frame covers its cutout only if its bottom lies 0..10 below the cutout floor (498 - 488 = 10); the A1 representation (centred on the 455 face, 21.5 below) left the top 11.5 of a 488 cutout uncovered and ran 21.5 below a column opening (probe 1021). So the frame bottom is drawn ON the cutout floor - the only position that covers a 488 cutout and stays inside a larger column opening. Width centred on the machine (representation). The hole is the 558 x 455 face drawn whole from the frame bottom; the rail widths are not printed.",
+       "source": "thermador-design-guide-vol10.1.pdf p.229 (spec sheet 28311963 p.3 the same drawing) - trim kit face 29 3/4 in (755) x 19 5/8 in (498), drawn as a FACE (its thickness is not printed). HEIGHT DERIVED, not printed (A3, 2026-11-28): neither document dimensions the frame against the machine or the cutout. Printed: the machine stands on the cutout floor (p.227; sheet p.2), the trim-kit cutout is 19 1/4 in (488) high and the frame 498. A frame covers its cutout only if its bottom lies 0..10 below the cutout floor (498 - 488 = 10); the A1 representation (centred on the 455 face, 21.5 below) left the top 11.5 of a 488 cutout uncovered and ran 21.5 below a column opening (probe 1021). So the frame bottom is drawn ON the cutout floor - the only position that covers a 488 cutout and stays inside a larger column opening. Width centred on the machine (representation). The hole is the 594 x 455 face drawn whole from the frame bottom; the rail widths are not printed. A5 (2026-11-28): x was -98.5 and the hole 558 wide, both computed on the wrong 558 front width; now x = -(755 - 594) / 2 = -80.5 (DERIVED, centred on the 594 front), hole x 80.5, w 594. The frame's position in the column is unchanged: its edges are at -377.5 / +377.5 from the body centre either way.",
        "when_installation": "trim_kit_30",
        "hole": {
-        "x": 98.5,
+        "x": 80.5,
         "z": 0,
-        "w": 558,
+        "w": 594,
         "h": 455
        }
       }
@@ -1452,7 +1475,18 @@
      },
      "light_file": "sources/appliances/thermador/cad/_ucon_light/VCIN36GWS.skp",
      "light_facts": null,
-     "light_note": "made once by UCON::Appliances.prepare_vendor (spec A3); light_facts are read from the report beside the light file (_ucon_light/<MODEL>.json) - null here until a person copies them in after probe 1023"
+     "light_note": "made once by UCON::Appliances.prepare_vendor (spec A3); light_facts are read from the report beside the light file (_ucon_light/<MODEL>.json) - null here until a person copies them in after probe 1023",
+     "file_vs_print": [
+      {
+       "axis": "h",
+       "file_mm": 314.4,
+       "printed_mm": 538,
+       "cause": "the file has no duct transition: 538 = body 325 + transition 213",
+       "cause_source": "thermador-design-guide-vol10.1.pdf p.136 (the envelope source; file_facts note)",
+       "unexplained": "314.4 in the file against the printed body 325: 10.6 mm"
+      }
+     ],
+     "file_vs_print_note": "A5.4 (2026-11-28): the differences the engine prints at every insertion (probe 1030). A cause is named only with its source; where none is, the A2 warning stays. The line is printed either way (vendor_dims_words)."
     }
    },
    "documents": {
@@ -1591,7 +1625,32 @@
      },
      "light_file": "sources/appliances/thermador/cad/_ucon_light/PCG366W.skp",
      "light_facts": null,
-     "light_note": "made once by UCON::Appliances.prepare_vendor (spec A3); light_facts are read from the report beside the light file (_ucon_light/<MODEL>.json) - null here until a person copies them in after probe 1023"
+     "light_note": "made once by UCON::Appliances.prepare_vendor (spec A3); light_facts are read from the report beside the light file (_ucon_light/<MODEL>.json) - null here until a person copies them in after probe 1023",
+     "file_vs_print": [
+      {
+       "axis": "d",
+       "file_mm": 685.3,
+       "printed_mm": 656,
+       "cause": "the knobs stand about 29 in front of the 656 top",
+       "cause_source": "the OBJ beside the SKP: vertices 23-185 high beyond the top (file_facts, the A1 reading of the file - a measurement of the file, not a printed number)",
+       "unexplained": null
+      },
+      {
+       "axis": "h",
+       "file_mm": 221.8,
+       "printed_mm": 206,
+       "cause": null,
+       "cause_source": null,
+       "unexplained": "15.8 over the printed 8 1/8 in (206, p.42); no part of the file was identified as the cause (the body is one mesh, probe 1030) - the warning stays"
+      }
+     ],
+     "file_vs_print_note": "A5.4 (2026-11-28): the differences the engine prints at every insertion (probe 1030). A cause is named only with its source; where none is, the A2 warning stays. The line is printed either way (vendor_dims_words).",
+     "mesh_parts": {
+      "parts": 0,
+      "faces_in_one_mesh": 41518,
+      "source": "probe 1030 (claude/report-2026-11-28-la-kitchen-v039-light-bodies-a4.md, 'what to improve' item 3): the body is ONE mesh with no groups or components inside - faces per part (grates, burners, knobs) cannot be counted; the A4 findings item 'faces by part' is closed as not possible",
+      "decimation": "not done - Andriy decision 14 (spec A5, A5.3 item 4); possible only on the whole mesh, with a tolerance"
+     }
     },
     "notes": [
      "SUPERSEDED 2026-11-28 (decision 4, spec A2): A1 seated the front flush with the worktop edge (p.43, one of two printed options); the back now stands on the backsplash plane"

@@ -1234,8 +1234,9 @@ end
 check('A2: a body in a column opening sits on the opening floor, its face on the fronts plane') do
   h = { 'kind' => 'column_opening', 'x_center' => 381, 'fronts_y' => -20, 'carcass_front_y' => 0,
         'niche_bottom_z' => 580, 'floor_z' => 0 }
-  ox, oy, oz = A.body_origin(h, 'TCM24PS', 'standard', { 'w' => 558, 'd' => 613, 'z0' => 0 })
-  ox == 102 && oy == -39 && oz == 580
+  # A5: the frame is the corrected envelope 594 x 356 (was 558 x 613, a width read as a depth) - ox 381 - 297 = 84.
+  ox, oy, oz = A.body_origin(h, 'TCM24PS', 'standard', { 'w' => 594, 'd' => 356, 'z0' => 0 })
+  ox == 84 && oy == -39 && oz == 580
 end
 
 check('A2: the body layer measures a column BEFORE it falls back to a base unit') do
@@ -1519,8 +1520,9 @@ check('A3: a converted .dwg / .dae / .ifc is imported into its own definition, t
     A::CONVERTED_EXTS == %w[.skp .dwg .dae .ifc]
 end
 
-check('A4: the version moved to 0.10.0 (A3 was 0.9.0)') do
-  A::VERSION == '0.10.0'
+# A5: was "A4: the version moved to 0.10.0" - A::VERSION == '0.10.0'.
+check('A5: the version moved to 0.11.0 (A4 was 0.10.0)') do
+  A::VERSION == '0.11.0'
 end
 
 # ---------------------------------------------------------------- A4
@@ -1600,6 +1602,152 @@ check('A4: the conversions are recorded - convert3d.org, 2026-11-28, from which 
     c = A.body(m)['convertible_from']['conversion']
     c['tool'].include?('convert3d.org') && c['date'] == '2026-11-28' && c['from_rfa'].end_with?('.rfa') && c['axis_note'].include?('Y')
   end
+end
+
+# ---------------------------------------------------------------- A5
+# Spec claude/spec-2026-11-28-appliances-a5-merge-orphans-tcm-dims.md. Pure rules only; the SketchUp side is probe 1033.
+
+check('A5.1: TCM24PS envelope is front 594 x 455, overall depth 356 - a width no longer read as a depth (p.227, sheet p.1)') do
+  e = A.body('TCM24PS')['envelope']
+  e['w'] == 594 && e['h'] == 455 && e['d'] == 356 && e['source'].include?('p.227') && e['source'].include?('28311963 p.1') &&
+    e['source_note'].include?('UNRESOLVED') && e['source_note'].include?('13 3/4') && e['source_note'].include?('p.229')
+end
+
+check('A5.1: TCM24PS parts - front 594 x 19 x 455, body 558 x 449 centred under it, its depth 337 DERIVED') do
+  parts = A.body_parts('TCM24PS', 'standard')
+  f = parts.find { |p| p['name'] == 'front' }
+  b = parts.find { |p| p['name'] == 'body' }
+  f['w'] == 594 && f['d'] == 19 && f['h'] == 455 && b['x'] == 18 && b['y'] == 19 && b['w'] == 558 && b['h'] == 449 &&
+    b['d'] == 337 && b['source'].include?('DEPTH 337 DERIVED') && b['source'].include?('356') &&
+    A.body_depth_inside('TCM24PS', 'standard') == 337.0
+end
+
+check('A5.1: the TCMTK30RS frame is x -80.5 with a 594 hole; its edges stay at -377.5 / +377.5 of the body centre') do
+  fr = A.body_parts('TCM24PS', 'trim_kit_30').find { |p| p['name'].include?('TCMTK30RS') }
+  w = A.body('TCM24PS')['envelope']['w']
+  fr['x'] == -80.5 && fr['hole'] == { 'x' => 80.5, 'z' => 0, 'w' => 594, 'h' => 455 } &&
+    fr['x'] - w / 2.0 == -377.5 && fr['x'] + fr['w'] - w / 2.0 == 377.5 && fr['source'].include?('-80.5')
+end
+
+check('A5.1: the community body is untouched - envelope 756.4 x 501.0 x 396.8, face on the fronts, frame bottom on the floor') do
+  v = A.body('TCM24PS')['vendor']
+  v['envelope'].values_at('w', 'h', 'd') == [756.4, 501.0, 396.8] && v['anchor']['y_at_body_mm'] == 0 &&
+    v['anchor']['z'] == 'niche_bottom' && v['front'] == '+x' && A.body_problems('TCM24PS').empty?
+end
+
+check('A5.2: purge_plan removes a whole unused tree the module brought, parents first') do
+  tree = { 'UCON_BODY_X_vendor' => %w[PCG366W], 'PCG366W' => %w[Grate Grate Knob], 'Grate' => [], 'Knob' => %w[Cap], 'Cap' => [] }
+  plan = A.purge_plan(tree, [], %w[UCON_BODY_X_vendor PCG366W Grate Knob Cap])
+  plan.sort == tree.keys.sort && plan.index('UCON_BODY_X_vendor') < plan.index('PCG366W') &&
+    plan.index('PCG366W') < plan.index('Knob') && plan.index('Knob') < plan.index('Cap')
+end
+
+check('A5.2: purge_plan never touches a foreign unused definition, nor anything nested in one') do
+  tree = { 'UCON_BODY_X_vendor' => %w[V], 'V' => %w[N], 'N' => [], 'Old_cabinet_20261127' => %w[N2], 'N2' => [],
+           'Person' => [] }
+  # N2 is ours but sits in a foreign unused definition: it stays, the foreign one is not emptied
+  plan = A.purge_plan(tree, [], %w[UCON_BODY_X_vendor V N N2])
+  plan.sort == %w[N UCON_BODY_X_vendor V] && !plan.include?('Old_cabinet_20261127') && !plan.include?('Person') && !plan.include?('N2')
+end
+
+check('A5.2: purge_plan keeps what is used - a drawn body, and a definition a used foreign component shares') do
+  tree = { 'Kitchen' => %w[UCON_BODY_A_vendor UserMachine], 'UCON_BODY_A_vendor' => %w[VA], 'VA' => %w[Shared],
+           'UserMachine' => %w[Shared], 'Shared' => [], 'UCON_BODY_B_vendor' => %w[VB], 'VB' => %w[Shared] }
+  plan = A.purge_plan(tree, %w[Kitchen], %w[UCON_BODY_A_vendor VA Shared UCON_BODY_B_vendor VB])
+  plan.sort == %w[UCON_BODY_B_vendor VB] && A.purge_plan(tree, %w[Kitchen], []).empty?
+end
+
+check('A5.2: probe 1030 in small - three unused copies of one mesh under replaced bodies all go, the drawn one stays') do
+  tree = { 'Col' => %w[UCON_BODY_P_vendor_light], 'UCON_BODY_P_vendor_light' => %w[PCG366W#2],
+           'UCON_BODY_P_vendor' => %w[PCG366W], 'UCON_BODY_P_vendor_remapped' => %w[PCG366W#1],
+           'PCG366W' => [], 'PCG366W#1' => [], 'PCG366W#2' => [] }
+  owned = tree.keys - %w[Col]
+  A.purge_plan(tree, %w[Col], owned).sort == %w[PCG366W PCG366W#1 UCON_BODY_P_vendor UCON_BODY_P_vendor_remapped]
+end
+
+check('A5.2: a material goes only when the module brought it and nothing left uses it; the words count faces') do
+  A.purge_materials_plan(%w[Steel Glass Steel], %w[Glass Oak]) == %w[Steel] &&
+    A.purge_words(12, 41_518, 3).include?('12 unused definitions (41518 faces) and 3 materials') &&
+    A.purge_words(1, 2, 0, kept_foreign: 46).include?('46 unused definitions NOT brought by the module left as they are')
+end
+
+check('A5.2: purge_brought! reads the model into purge_plan, knows its own by name, list and BROUGHT_BY mark') do
+  src = File.read(BODIES_RB)
+  pb = src[/def purge_brought!.*?\n    end\n/m].to_s
+  lv = src[/def load_vendor_file.*?\n    end\n/m].to_s
+  pb.include?('purge_plan(tree, roots, owned)') && pb.include?("start_with?('UCON_BODY_')") &&
+    pb.include?("get_attribute(BODY_DICT, 'BROUGHT_BY') == BROUGHT_MARK") && !pb.include?('instances.empty?') &&
+    lv.include?('mark_brought!(su, new_defs, new_mats)') && src.include?('def purge_bodies') &&
+    src[/def remap_copy.*?\n    end\n/m].to_s.include?('mark_brought!')
+end
+
+check('A5.3: a merge that did not heal is named - probe edge gone, no face, two faces (one matching), area lost / gained') do
+  A.merge_fail_reason(100, 50, [150.0]).nil? &&
+    A.merge_fail_reason(100, 50, [], probes_valid: false) == 'probe_gone' &&
+    A.merge_fail_reason(100, 50, []) == 'no_face' &&
+    A.merge_fail_reason(100, 50, [150.0, 80]) == 'two_faces_one_matches' &&
+    A.merge_fail_reason(100, 50, [100, 50]) == 'two_faces' &&
+    A.merge_fail_reason(100, 50, [140]) == 'area_lost' && A.merge_fail_reason(100, 50, [160]) == 'area_gained' &&
+    (A::MERGE_FAIL_REASONS & %w[probe_gone no_face two_faces area_lost]).size == 4
+end
+
+check('A5.3: a restore that failed is named - no line, no face at the line, one, more, areas differ; the A4 test otherwise') do
+  A.restore_fail_reason(nil, [], 1, 2) == 'no_line' && A.restore_fail_reason(0, [], 1, 2) == 'no_face_at_line' &&
+    A.restore_fail_reason(1, [3], 1, 2) == 'one_face_at_line' && A.restore_fail_reason(3, [1, 2, 3], 1, 2) == 'more_faces_at_line' &&
+    A.restore_fail_reason(2, [2.0, 1.0], 1, 2).nil? && A.restore_fail_reason(2, [1.0, 2.0], 1, 2).nil? &&
+    A.restore_fail_reason(2, [1.5, 1.5], 1, 2) == 'areas_differ'
+end
+
+check('A5.3: plane gap in mm and the ranges of angle / gap on healed and failed merges') do
+  g = A.plane_gap_mm([0, 0, 2, -2], [[5, 5, 1], [0, 0, 1.01]]) # plane z = 1, not normalised
+  st = A.new_merge_stat
+  A.note_merge!(st, nil, 0.0, 0.0)
+  A.note_merge!(st, 'no_face', 0.2, 0.05)
+  A.note_merge!(st, 'no_face', 0.4, 0.01)
+  (g - 0.254).abs < 1e-9 && st['why_not_healed'] == { 'no_face' => 2 } && st['failed_deg_min'] == 0.2 &&
+    st['failed_deg_max'] == 0.4 && st['healed_deg_max'] == 0.0 && st['failed_gap_mm_min'] == 0.01
+end
+
+check('A5.3: the MODE line carries the reasons and the round; an A4-shaped stat prints as before') do
+  st = A.new_merge_stat.merge('broken' => 157, 'restored' => 3, 'rounds' => 1)
+  A.note_merge!(st, 'no_face', 0.3, 0.02)
+  st['why_not_put_back'] = { 'no_face_at_line' => 157 }
+  w = A.light_mode_words('TCM24PS', 'smooth_only', st)
+  w.include?('in round 1: not healed - no_face 1') && w.include?('not put back - no_face_at_line 157') &&
+    w.include?('angle deg healed max none, failed 0.3') &&
+    !A.light_mode_words('X', 'merged', { 'erased' => 3 }).include?('not healed')
+end
+
+check('A5.3: the algorithm is the A4 one with the account added; SMOOTH_ONLY untouched; the probe traces and aborts') do
+  src = File.read(VENDOR_LIGHT_RB)
+  ms = src[/def merge_coplanar_safe!.*?\n    end\n/m].to_s
+  probe = File.expand_path('probes/a5_merge_diagnose.rb', __dir__)
+  ms.include?('merge_fail_reason(') && ms.include?('note_merge!(') && ms.include?('return stat unless stat') &&
+    ms.include?('safe_merge_edge?(') && src.include?('def merge_coplanar_safe!(defn, tol_deg, stat, trace = nil)') &&
+    src.include?('merge = new_merge_stat') && src.include?('e.hidden = true') && File.file?(probe) &&
+    File.read(probe).include?('m.abort_operation') && File.read(probe).include?("MODEL = 'DWHD660EPR'") &&
+    !src.match?(/decimat\w*!|simplif\w*!/)
+end
+
+check('A5.4: a known cause rides on the size warning, an unknown keeps the A2 words - never silenced') do
+  k = A.vendor_dims_words('VCIN36GWS', 'h', 314.4, 538, 'p.136')
+  u = A.vendor_dims_words('DWHD660EPR', 'd', 586.4, 603, 'p.220')
+  n = A.vendor_dims_words('PCG366W', 'h', 221.8, 206, 'p.42')
+  k.include?('known: the file has no duct transition') && k.include?('NOT explained: 314.4') &&
+    u.include?('check its orientation in the probe') && n.include?('check its orientation in the probe') &&
+    A.vendor_dims_words('PCG366W', 'd', 685.3, 656, 'p.46').include?('knobs') &&
+    File.read(BODIES_RB).include?("vendor_dims_words(rec['model'], k, val, env[k], env['source'])")
+end
+
+check('A5.4: the community words go on the definition description (Entity Info), not only the NOTES') do
+  d = A.community_description('TCM24PS')
+  d.start_with?("COMMUNITY MODEL, NOT THE MANUFACTURER'S FILE - 3D Warehouse") && A.community_description('PCG366W').nil? &&
+    File.read(BODIES_RB).include?('defn.description = desc if desc')
+end
+
+check('A5.4: PCG366W is one mesh with no parts - a catalogue fact, decimation not done (decision 14)') do
+  mp = A.body('PCG366W')['vendor']['mesh_parts']
+  mp['parts'].zero? && mp['faces_in_one_mesh'] == 41_518 && mp['source'].include?('probe 1030') && mp['decimation'].include?('14')
 end
 
 puts "#{$checks} checks, #{$fails.size} failures"

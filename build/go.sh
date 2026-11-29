@@ -197,17 +197,7 @@ echo "===== 2. stage, BY NAME ====="
 # claude/proposal-2026-11-27-cesar-usa-elements-hood-box.md.
 # build/commit-msg.txt is git-ignored (build/*) and read by git commit -F, never staged.
 # 10 files predicted; the list must print 10.
-git add src/ucon_appliances/lib/appliances.rb \
-        src/ucon_appliances/vendor_light.rb \
-        src/ucon_appliances/bodies.rb \
-        src/ucon_appliances/ui_panel.rb \
-        src/ucon_appliances/data/rules.json \
-        src/ucon_appliances/data/brands/thermador.json \
-        tools/test_appliances.rb \
-        claude/findings-2026-11-28-a4-light-copies-community.md \
-        claude/README.md \
-        build/go.sh
-
+# A4 is pushed (49f4836).
 echo
 # tools/probe_bridge.rb JOINED THE LIST, 2026-08-30, and it had been TRACKED and
 # unstageable since the list was written: a dated correction to its header - what
@@ -226,11 +216,45 @@ echo
 # 2026-08-30 commit 18ee014 carried docs/spec-template.md, placed by a different
 # session, and its message says nothing about it. The file belonged here; the
 # silence did not.
+# 2026-11-28, laptop (LA Demo Kitchen): TWO COMMITS - S7c (core 1.9.40) first, then A5 (appliances 0.11.0), spec
+# claude/spec-2026-11-28-appliances-a5-merge-orphans-tcm-dims.md. The A4 list (49f4836, pushed) is removed.
+# The spec, the v0.39 report and the three README index lines (spec, report, A5 findings) ride with S7c, so the
+# contract suite's "every working note is named" is true at that commit; the findings file itself rides with A5.
+# NOT in either commit, other sessions' work: tools/wallpanels/room_extras.rb, tools/glb_export.rb,
+# tools/wallpanels/walls/AP_ML_Foyer_v2*.json, docs/Cesar_Estimate_Teardown_v0.1.md,
+# claude/proposal-2026-11-27-cesar-usa-elements-hood-box.md.
+# build/commit-msg-s7c.txt and build/commit-msg.txt are git-ignored (build/*), read by git commit -F, never staged.
+# Commit 1: 7 files predicted; the list must print 7. Commit 2: 8 files predicted; the list must print 8.
+echo "  --- commit 1 of 2: S7c, core 1.9.40 ---"
+git add src/ucon_cabinet_engine/core/00_version.rb \
+        src/ucon_cabinet_engine/core/30_geometry.rb \
+        src/ucon_cabinet_engine/core/59_custom_ucon.rb \
+        tools/test_contract.rb \
+        claude/spec-2026-11-28-appliances-a5-merge-orphans-tcm-dims.md \
+        claude/report-2026-11-28-la-kitchen-v039-light-bodies-a4.md \
+        claude/README.md
 echo "  staged, BY NAME - a stowaway lands in this list:"
 git diff --cached --name-only | sed 's/^/    /'
 
 echo
-echo "===== 3. commit ====="
+echo "===== 3a. commit S7c ====="
+git commit -F build/commit-msg-s7c.txt
+
+echo
+echo "  --- commit 2 of 2: A5, appliances 0.11.0 ---"
+git add src/ucon_appliances/lib/appliances.rb \
+        src/ucon_appliances/bodies.rb \
+        src/ucon_appliances/vendor_light.rb \
+        src/ucon_appliances/data/brands/thermador.json \
+        tools/test_appliances.rb \
+        tools/probes/a5_merge_diagnose.rb \
+        claude/findings-2026-11-28-a5-merge-orphans-tcm-dims.md \
+        build/go.sh
+echo "  staged, BY NAME - a stowaway lands in this list:"
+git diff --cached --name-only | sed 's/^/    /'
+
+echo
+echo "===== 3b. commit A5 ====="
 git commit -F build/commit-msg.txt
 
 echo
@@ -246,7 +270,7 @@ if [ "$LOCAL" != "$REMOTE" ]; then
 fi
 echo "  refs agree - it is pushed."
 echo
-git log --oneline -1
+git log --oneline -2
 
 # 2026-11-28 (planning session): step 5 "SECOND COMMIT: A3" removed - A3 is committed (015a054); left in place it would
 # run `git commit` with nothing staged and stop the script with an error after the S7b push.

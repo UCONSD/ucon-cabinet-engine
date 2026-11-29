@@ -37,7 +37,7 @@ module UCON
     # extension loader reads it from here; the panel shows it beside the
     # engine's core version. Two extensions, two clocks, on purpose - a shared
     # number would make "the engine runs without appliances" untestable.
-    VERSION = '0.10.0'
+    VERSION = '0.11.0'
 
     module_function
 
@@ -783,6 +783,158 @@ module UCON
       ((areas[0].to_f - want) / want).abs <= rt
     end
 
+    # A5.3 (probe 1030r): ALL FIVE COPIES WENT smooth_only AND THE REPORT COULD
+    # NOT SAY WHY - "could not be put back" was one number. These name the
+    # failure. merge_healed? stays THE decision; merge_fail_reason only says,
+    # for a merge that did not heal, which of the spec's four cases it was:
+    #   probe_gone  - a probe edge (another edge of an old face) was erased by a
+    #                 neighbouring erase; the check had nothing to look through
+    #   no_face     - no face is bounded by both probe edges: SketchUp DELETED the
+    #                 two faces instead of merging them
+    #   two_faces   - two faces there; `two_faces_one_matches` when one of them
+    #                 has exactly the summed area - the merge DID heal, and both
+    #                 probe edges also border a face merged in the same batch (two
+    #                 pairs side by side in a quad grid): a false refusal of the
+    #                 CHECK, not of the geometry. Then the edge is put back.
+    #   area_lost / area_gained - one face, the area is off
+    # Not run in SketchUp by the session that wrote it - probe 1033.
+    MERGE_FAIL_REASONS = %w[probe_gone no_face two_faces two_faces_one_matches area_lost area_gained].freeze
+    RESTORE_FAIL_REASONS = %w[no_line no_face_at_line one_face_at_line more_faces_at_line areas_differ raised].freeze
+
+    def merge_fail_reason(area1, area2, areas, probes_valid: true, tol_ratio: nil)
+      return 'probe_gone' unless probes_valid
+      return nil if merge_healed?(area1, area2, areas, tol_ratio: tol_ratio)
+      return 'no_face' if areas.empty?
+      if areas.size >= 2
+        hit = areas.any? { |a| merge_healed?(area1, area2, [a], tol_ratio: tol_ratio) }
+        return hit ? 'two_faces_one_matches' : 'two_faces'
+      end
+      areas[0].to_f > area1.to_f + area2.to_f ? 'area_gained' : 'area_lost'
+    end
+
+    # Why an erased edge could not be put back; nil = it was. faces_at_line: the
+    # face count of the edge add_line returned (nil - add_line returned none).
+    # The same test restore_edge! made in A4 - two faces with the two old areas,
+    # either order - only with the failure named. add_line does not FIND faces:
+    # where SketchUp deleted the two faces, the line comes back with none.
+    def restore_fail_reason(faces_at_line, areas, area1, area2, tol_ratio: nil)
+      return 'no_line' if faces_at_line.nil?
+      return 'no_face_at_line' if faces_at_line.zero?
+      return 'one_face_at_line' if faces_at_line == 1
+      return 'more_faces_at_line' if faces_at_line > 2
+
+      ok = ->(x, y) { merge_healed?(x, 0, [y], tol_ratio: tol_ratio) }
+      return nil if (ok.call(area1, areas[0]) && ok.call(area2, areas[1])) || (ok.call(area1, areas[1]) && ok.call(area2, areas[0]))
+
+      'areas_differ'
+    end
+
+    # How far the far vertices of one face lie from the other face's plane, in
+    # mm. plane [a, b, c, d] (Face#plane, inches; normalised here in case it is
+    # not), points [[x, y, z]] in inches. Whether SketchUp merges two faces
+    # depends on ITS coplanarity test, not on coplanar_deg - this number and
+    # the angle are what probe 1033 compares between healed and failed merges.
+    def plane_gap_mm(plane, points)
+      a, b, c, d = plane.map(&:to_f)
+      l = Math.sqrt(a * a + b * b + c * c)
+      return 0.0 if l.zero? || points.empty?
+
+      points.map { |x, y, z| ((a * x + b * y + c * z + d) / l).abs * 25.4 }.max
+    end
+
+    # The merge counters, fresh: the A4 five plus the A5 reasons and the range
+    # of angle and plane gap seen on merges that healed and on those that did not.
+    def new_merge_stat
+      { 'erased' => 0, 'unsafe' => 0, 'restored' => 0, 'broken' => 0, 'hidden' => 0,
+        'why_not_healed' => {}, 'why_not_put_back' => {}, 'rounds' => 0,
+        'healed_deg_max' => nil, 'failed_deg_min' => nil, 'failed_deg_max' => nil,
+        'healed_gap_mm_max' => nil, 'failed_gap_mm_min' => nil, 'failed_gap_mm_max' => nil }
+    end
+
+    # One merge counted: healed (reason nil) or the reason, its angle and gap.
+    def note_merge!(stat, reason, deg, gap_mm)
+      ext = lambda do |key, val, fn|
+        next if val.nil?
+
+        stat[key] = stat[key].nil? ? val.to_f.round(6) : [stat[key], val.to_f.round(6)].send(fn)
+      end
+      if reason.nil?
+        ext.call('healed_deg_max', deg, :max)
+        ext.call('healed_gap_mm_max', gap_mm, :max)
+      else
+        (stat['why_not_healed'] ||= {})[reason] = stat['why_not_healed'][reason].to_i + 1
+        ext.call('failed_deg_min', deg, :min)
+        ext.call('failed_deg_max', deg, :max)
+        ext.call('failed_gap_mm_min', gap_mm, :min)
+        ext.call('failed_gap_mm_max', gap_mm, :max)
+      end
+      stat
+    end
+
+    # A5.2 (probe 1030 / 1031r): A REPLACED BODY LEFT ITS TREE BEHIND. After
+    # set_body_mode / put_body the file grew 9 551 113 -> 13 563 817 bytes: 219
+    # definitions, 100 522 faces, three copies of the PCG366W mesh at 41 518
+    # faces each. purge_brought! (A3) asked `instances.empty?` of each candidate
+    # and removed only what said yes; a nested definition still counted the
+    # instance inside a parent that was itself unused, and a definition the
+    # module never recorded was not a candidate at all.
+    #
+    # THE RULE, PURE, so the suite sees it (bodies.rb only reads the model into
+    # these three arguments and removes what comes back):
+    #   tree  {name => [names of the definitions instanced in it]} - every
+    #         definition in the model, foreign ones included
+    #   roots [names instanced in the model's own entities]
+    #   owned [names this module brought] - UCON_BODY_*, the BROUGHT_DEFINITIONS
+    #         list, or the BROUGHT_BY mark on the definition (A5)
+    # A definition is USED when it is reachable from the roots (what
+    # count_used_instances counts - a walk, not SketchUp's counter, so the rule
+    # is the same headless and in the model). Removed: owned AND unused, and
+    # NOT nested in any definition that stays - a foreign definition, used or
+    # not, never loses an instance to this purge. Returned parents first, so
+    # each definition is removed after everything that held it.
+    def purge_plan(tree, roots, owned)
+      used = {}
+      todo = roots.to_a.dup
+      until todo.empty?
+        n = todo.shift
+        next if used[n]
+
+        used[n] = true
+        todo.concat(tree[n].to_a)
+      end
+      dead = {}
+      owned.to_a.each { |n| dead[n] = true if tree.key?(n) && !used[n] }
+      parents = Hash.new { |h, k| h[k] = [] }
+      tree.each { |par, kids| kids.to_a.uniq.each { |k| parents[k] << par unless k == par } }
+      loop do
+        keep = dead.keys.select { |n| parents[n].any? { |par| !dead[par] } }
+        break if keep.empty?
+
+        keep.each { |n| dead.delete(n) }
+      end
+      order = []
+      left = dead.keys.sort
+      until left.empty?
+        ready = left.select { |n| parents[n].none? { |par| dead[par] && !order.include?(par) } }
+        ready = [left.first] if ready.empty? # a cycle cannot occur in SketchUp; never loop forever
+        order.concat(ready)
+        left -= ready
+      end
+      order
+    end
+
+    # Materials the module brought that nothing left in the model uses.
+    def purge_materials_plan(owned, used_names)
+      u = used_names.to_a
+      owned.to_a.uniq.reject { |n| u.include?(n) }.sort
+    end
+
+    def purge_words(defs, faces, mats, kept_foreign: 0)
+      w = format('appliance bodies: %d unused definitions (%d faces) and %d materials removed - only what the appliance ' \
+                 'module brought, unused, and held by nothing that stays', defs, faces, mats)
+      kept_foreign.positive? ? "#{w}; #{kept_foreign} unused definitions NOT brought by the module left as they are" : w
+    end
+
     # The mode a light copy is saved in. 'merged': the safe merge went through
     # and the copy passed its checks. 'smooth_only': it did not (an edge that
     # could not be put back, or the whole copy failed bounds / area), so the
@@ -796,10 +948,56 @@ module UCON
       m = merge || {}
       base = format('%s: light copy mode %s - %d coplanar edges erased, %d skipped as unsafe, %d put back, %d could not be put back',
                     model, mode.to_s.upcase, m['erased'].to_i, m['unsafe'].to_i, m['restored'].to_i, m['broken'].to_i)
+      why = merge_why_words(m)
+      base = "#{base}#{why}" unless why.empty?
       return base if mode == 'merged'
 
       "#{base}; the merged attempt was discarded and the copy made again from the original with no edge erased " \
         "(#{m['hidden'].to_i} coplanar edges soft + smooth + hidden)"
+    end
+
+    # A5.3: the reasons and the ranges, as one tail for the MODE line. Empty
+    # when nothing failed (or the stat predates A5).
+    def merge_why_words(m)
+      h = m['why_not_healed'] || {}
+      r = m['why_not_put_back'] || {}
+      return '' if h.empty? && r.empty?
+
+      list = ->(x) { x.sort_by { |k, v| [-v, k] }.map { |k, v| "#{k} #{v}" }.join(', ') }
+      out = "; in round #{m['rounds'].to_i}: not healed - #{list.call(h)}"
+      out += "; not put back - #{list.call(r)}" unless r.empty?
+      rng = ->(a, b) { a.nil? ? 'none' : (b.nil? || a == b ? format('%g', a) : format('%g..%g', a, b)) }
+      out + format('; angle deg healed max %s, failed %s; plane gap mm healed max %s, failed %s',
+                   rng.call(m['healed_deg_max'], nil), rng.call(m['failed_deg_min'], m['failed_deg_max']),
+                   rng.call(m['healed_gap_mm_max'], nil), rng.call(m['failed_gap_mm_min'], m['failed_gap_mm_max']))
+    end
+
+    # A5.4 (probe 1030): the manufacturer's file and the printed envelope differ
+    # on five axes, and the engine says so at every insertion. Each one is
+    # either explained in the catalogue - vendor.file_vs_print: axis, cause,
+    # cause_source, and what part stays unexplained - or it stays the A2
+    # warning. The line is printed EITHER WAY: a known cause is not a reason to
+    # stop saying the file is not the page.
+    def vendor_dims_words(model, axis, file_mm, printed_mm, env_source)
+      v = (body(model) || {})['vendor'] || {}
+      known = (v['file_vs_print'] || []).find { |r| r['axis'] == axis.to_s }
+      base = format('%s: the vendor file is %g along %s, the page prints %g (%s)', model, file_mm, axis, printed_mm, env_source)
+      return "#{base} - check its orientation in the probe" unless known && known['cause']
+
+      tail = known['unexplained'] ? "; NOT explained: #{known['unexplained']}" : ''
+      "#{base} - known: #{known['cause']} (#{known['cause_source']})#{tail}"
+    end
+
+    # A5.4: the words a community body's DEFINITION carries, so Entity Info
+    # shows them (the instance NOTES alone are not shown there). nil for any
+    # other source.
+    def community_description(model)
+      v = (body(model) || {})['vendor'] || {}
+      return nil unless v['source'] == 'community'
+
+      c = v['community'] || {}
+      "COMMUNITY MODEL, NOT THE MANUFACTURER'S FILE - #{c['from']}: \"#{c['component']}\" " \
+        "(chosen by #{c['chosen_by']}, #{c['chosen_on']}; author #{c['author'] || 'not recorded'})"
     end
 
     # A4: a vendor body drawn before 0.9.0 has no BODY_DETAIL (probe 1028);
