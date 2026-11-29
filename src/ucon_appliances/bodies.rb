@@ -41,6 +41,8 @@ module UCON
     # The repository root, through the Plugins symlink: a body's vendor file
     # lives in sources/, beside src/, and only the real path reaches it.
     REPO_ROOT = File.expand_path('../..', File.realpath(__dir__))
+    # A3: the catalogue looks for converted files and light copies here.
+    self.vendor_root = REPO_ROOT
 
     module_function
 
@@ -64,8 +66,11 @@ module UCON
     # In the unit's frame (mm, y = 0 the carcass front, + toward the wall):
     #   worktop_front_mm, wall_y_mm. countertop_mm is a height from the floor.
     # opening: n - the n-th APPLIANCE_OPENING of a column, from the bottom.
+    # detail: :light (default) | :original - A3: the vendor body loads the
+    #   light copy (_ucon_light/) when it exists and is not older than the
+    #   manufacturer's file; otherwise the original, with a line saying so.
     # quiet: kept for the signature the spec names; never a dialog either way.
-    def put_body(host, model_no, body: nil, installation: nil, quiet: true, force: false,
+    def put_body(host, model_no, body: nil, installation: nil, quiet: true, force: false, detail: nil,
                  keep_vendor_materials: nil, countertop_mm: nil, worktop_front_mm: nil, wall_y_mm: nil,
                  wall_gap_mm: nil, backsplash_mm: nil, adhesive_mm: nil, opening: nil)
       _ = quiet
@@ -82,6 +87,7 @@ module UCON
 
       mode, why = body_mode_for(model_no, body)
       return refuse(findings, why) unless mode
+      return refuse(findings, "detail #{detail.inspect} is not one of #{DETAILS.join(', ')}") if detail && !DETAILS.include?(detail.to_s)
 
       findings << why if why
       return refuse(findings, fit_words(body_fit({ 'kind' => 'none' }, model_no)).first) if rec['body']['host'] == 'none'
@@ -105,7 +111,7 @@ module UCON
       out = nil
       su.start_operation("Appliance body #{model_no}", true)
       begin
-        out = draw_body(su, h, rec, inst, fit, force, findings, mode: mode, keep: keep, params: params)
+        out = draw_body(su, h, rec, inst, fit, force, findings, mode: mode, keep: keep, params: params, detail: detail)
         out ? su.commit_operation : su.abort_operation
       rescue StandardError => e
         su.abort_operation
@@ -122,7 +128,7 @@ module UCON
     # and writes the mismatches on the new body. The old body's mode, material
     # choice and stated host numbers carry over unless given again.
     def swap_body(body_or_host, new_model, force: false, installation: nil, body: nil, keep_vendor_materials: nil,
-                  countertop_mm: nil, opening: nil)
+                  countertop_mm: nil, opening: nil, detail: nil)
       su = Sketchup.active_model
       findings = []
       old = nil
@@ -159,15 +165,17 @@ module UCON
       keep = keep_vendor_materials
       keep = old.get_attribute(BODY_DICT, 'VENDOR_MATERIALS') != 'remapped' if keep.nil? && old
       keep = true if keep.nil?
+      detail ||= old && old.get_attribute(BODY_DICT, 'BODY_DETAIL')
       from = old && old.get_attribute(BODY_DICT, 'MODEL')
       out = nil
       su.start_operation("Swap appliance body to #{new_model}", true)
       begin
         findings << why if why
         findings.concat(h['findings'])
-        out = draw_body(su, h, rec, inst, fit, force, findings, mode: mode, keep: keep, params: params)
+        out = draw_body(su, h, rec, inst, fit, force, findings, mode: mode, keep: keep, params: params, detail: detail)
         if out
           old.erase! if old && old.valid?
+          purge_brought!(su, findings)
           su.commit_operation
         else
           su.abort_operation
@@ -186,10 +194,17 @@ module UCON
     # 3D). Each body is redrawn on its own host with its own stated numbers,
     # in ONE operation - one undo. A model with no vendor file stays a box and
     # the findings say so; nothing is refused for it.
-    def set_body_mode(mode, model_no = nil, keep_vendor_materials: nil)
+    # A3: detail :light (default) | :original. A vendor body already drawn
+    # from the original file is REDRAWN from its light copy when one exists, and
+    # afterwards what only the old bodies used - UCON_BODY_* definitions with no
+    # instance, and the definitions and materials the manufacturer files brought
+    # (listed in the model's own UCON_APPLIANCE_MODEL dictionary) - is removed.
+    # Nothing the module did not bring is touched.
+    def set_body_mode(mode, model_no = nil, keep_vendor_materials: nil, detail: nil)
       su = Sketchup.active_model
       m = mode.to_s
       return refuse([], "body mode #{mode.inspect} is not one of #{BODY_MODES.join(', ')}") unless BODY_MODES.include?(m)
+      return refuse([], "detail #{detail.inspect} is not one of #{DETAILS.join(', ')}") if detail && !DETAILS.include?(detail.to_s)
 
       targets = all_bodies(su).select { |b| model_no.nil? || b.get_attribute(BODY_DICT, 'MODEL') == model_no.to_s }
       findings = []
@@ -201,7 +216,9 @@ module UCON
           got, why = body_mode_for(model, m)
           findings << why if why
           keep = keep_vendor_materials.nil? ? old.get_attribute(BODY_DICT, 'VENDOR_MATERIALS') != 'remapped' : keep_vendor_materials
-          if got == old.get_attribute(BODY_DICT, 'BODY_MODE') && keep_vendor_materials.nil?
+          same_detail = got != 'vendor' ||
+                        vendor_file_choice(model, detail)['detail'] == (old.get_attribute(BODY_DICT, 'BODY_DETAIL') || 'original')
+          if got == old.get_attribute(BODY_DICT, 'BODY_MODE') && same_detail && keep_vendor_materials.nil?
             next
           end
 
@@ -219,12 +236,13 @@ module UCON
           inst = old.get_attribute(BODY_DICT, 'INSTALLATION')
           fit = body_fit(h['fit_host'], model, inst)
           forced = old.get_attribute(BODY_DICT, 'CHECK') == 'forced'
-          nb = draw_body(su, h, find(model), inst, fit, forced, findings, mode: got, keep: keep, params: params)
+          nb = draw_body(su, h, find(model), inst, fit, forced, findings, mode: got, keep: keep, params: params, detail: detail)
           next unless nb
 
           old.erase!
           changed << nb
         end
+        purge_brought!(su, findings) unless changed.empty?
         su.commit_operation
       rescue StandardError => e
         su.abort_operation
@@ -241,7 +259,8 @@ module UCON
         host = entity_by_pid(su, pid)
         model = i.get_attribute(BODY_DICT, 'MODEL')
         { 'model' => model, 'installation' => i.get_attribute(BODY_DICT, 'INSTALLATION'),
-          'mode' => i.get_attribute(BODY_DICT, 'BODY_MODE'), 'documents' => documents(model),
+          'mode' => i.get_attribute(BODY_DICT, 'BODY_MODE'), 'detail' => i.get_attribute(BODY_DICT, 'BODY_DETAIL'),
+          'documents' => documents(model),
           'host_pid' => pid, 'host' => host ? (host.name.to_s.empty? ? host.definition.name : host.name) : nil,
           'host_slots' => i.get_attribute(BODY_DICT, 'HOST_SLOTS'),
           'host_found' => !host.nil?, 'check' => i.get_attribute(BODY_DICT, 'CHECK'),
@@ -618,18 +637,22 @@ module UCON
     # One definition per model + installation + variant (+ material choice for
     # a vendor file), so two identical machines are two instances of one
     # component and switching back to a mode reuses what was loaded.
-    def def_name(model_no, inst, mode = 'planning', keep = true)
-      tail = mode == 'vendor' ? (keep ? '_vendor' : '_vendor_remapped') : '_planning'
+    def def_name(model_no, inst, mode = 'planning', keep = true, detail = 'original')
+      tail = if mode == 'vendor'
+               (detail == 'light' ? '_vendor_light' : '_vendor') + (keep ? '' : '_remapped')
+             else
+               '_planning'
+             end
       "UCON_BODY_#{model_no.gsub(/[^A-Za-z0-9]/, '_')}_#{inst}#{tail}"
     end
 
-    def body_definition(su, rec, inst, mode, keep, findings)
-      name = def_name(rec['model'], inst, mode, keep)
+    def body_definition(su, rec, inst, mode, keep, findings, choice = nil)
+      name = def_name(rec['model'], inst, mode, keep, choice && choice['detail'])
       existing = su.definitions[name]
       return [existing, existing.get_attribute(BODY_DICT, 'FRAME')] if existing
 
       if mode == 'vendor'
-        vendor_definition(su, rec, name, keep, findings)
+        vendor_definition(su, rec, name, keep, findings, choice)
       else
         parametric_definition(su, rec, inst, name)
       end
@@ -697,18 +720,25 @@ module UCON
     # keep: true leaves the manufacturer's materials (A2, Andriy: the machine
     # as the vendor drew it); false remaps to APPLIANCE_* by brightness and
     # removes the imported materials and textures - the GLB path.
-    def vendor_definition(su, rec, name, keep, findings)
+    # A3: choice (vendor_file_choice) says WHICH file - the light copy or the
+    # original - and the remap is done on a copy of the tree of its own, so a
+    # kept body of the same model is never repainted by a remapped one.
+    def vendor_definition(su, rec, name, keep, findings, choice = nil)
       v = body_view(rec['model'], 'vendor')
-      path = File.join(REPO_ROOT, v['file'])
+      choice ||= vendor_file_choice(rec['model'])
+      findings << choice['why'] if choice['why']
+      rel = choice['file'] || v['file']
+      path = File.join(REPO_ROOT, rel)
       unless File.file?(path)
-        findings << "#{rec['model']}: vendor file missing on this machine - #{v['file']} (sources/ is not in git)"
+        findings << "#{rec['model']}: vendor file missing on this machine - #{rel} (sources/ is not in git)"
         return [nil, nil]
       end
       before = su.materials.map(&:name)
-      vdef = su.definitions.load(path)
-      remap_vendor!(su, vdef, v['materials'] || {}, before) unless keep
+      vdef = load_vendor_file(su, path, findings)
+      return [nil, nil] unless vdef
+
       faces = face_count(vdef)
-      findings << format('%s vendor body: %d faces, %s', rec['model'], faces,
+      findings << format('%s vendor body (%s, %s): %d faces, %s', rec['model'], choice['detail'] || 'original', rel, faces,
                          keep ? 'manufacturer materials kept' : 'remapped to APPLIANCE_* (textures removed)')
       if faces > HEAVY_FACES
         findings << "#{rec['model']}: the vendor file is heavy (#{faces} faces > #{HEAVY_FACES}) - a simplified copy " \
@@ -720,7 +750,11 @@ module UCON
       (0..7).each { |k| rb.add(vb.corner(k).transform(rot)) }
       shift = Geom::Transformation.translation(Geom::Vector3d.new(-rb.min.x, -rb.min.y, -rb.min.z))
       outer = su.definitions.add(name)
-      outer.entities.add_instance(vdef, shift * rot)
+      inner = outer.entities.add_instance(vdef, shift * rot)
+      unless keep
+        inner = remap_copy(su, outer, inner, shift * rot)
+        remap_vendor!(su, inner.definition, v['materials'] || {}, before)
+      end
       w = mmv(rb.width)
       d = mmv(rb.height)
       h = mmv(rb.depth)
@@ -739,11 +773,113 @@ module UCON
       frame = ['w', w, 'd', d, 'z0', z0]
       outer.set_attribute(BODY_DICT, 'FRAME', frame)
       outer.set_attribute(BODY_DICT, 'FACES', faces)
+      outer.set_attribute(BODY_DICT, 'DETAIL', choice['detail'] || 'original')
       [outer, frame]
     end
 
-    def draw_body(su, h, rec, inst, fit, force, findings, mode: 'planning', keep: true, params: {})
-      defn, frame = body_definition(su, rec, inst, mode, keep, findings)
+    # The remapped body's tree, made its own (the same forced copy as
+    # prepare_vendor's unique_copy): a second instance forces make_unique to
+    # copy, then every nested definition shared with the kept file is copied.
+    def remap_copy(su, outer, inner, tr)
+      twin = outer.entities.add_instance(inner.definition, tr)
+      inner.make_unique
+      twin.erase!
+      uniq_nested!(inner.definition, {})
+      remember_brought!(su, 'BROUGHT_DEFINITIONS', defs_in(inner.definition).map(&:name))
+      inner
+    end
+
+    MODEL_DICT = 'UCON_APPLIANCE_MODEL'
+
+    # LOAD A MANUFACTURER'S FILE: a .skp by definitions.load; a converted .dwg /
+    # .dae / .ifc (A3 decision 3) by model.import, whose new top definition is
+    # taken and any instance the importer placed is erased - the body is drawn
+    # by draw_body like any other. What the load brought (definitions,
+    # materials) is written in the model's own dictionary, so a later purge
+    # removes only those (spec §2).
+    def load_vendor_file(su, path, findings)
+      defs0 = su.definitions.map(&:name)
+      mats0 = su.materials.map(&:name)
+      vdef = nil
+      if File.extname(path).downcase == '.skp'
+        vdef = su.definitions.load(path)
+      else
+        top0 = su.entities.to_a
+        ok = su.import(path, false)
+        su.select_tool(nil)
+        fresh = su.definitions.reject { |d| defs0.include?(d.name) || d.image? }
+        nested = fresh.flat_map { |d| d.entities.select { |e| e.respond_to?(:definition) }.map(&:definition) }
+        vdef = (fresh - nested).max_by { |d| d.entities.size }
+        placed = su.entities.to_a - top0
+        su.entities.erase_entities(placed.select { |e| e.respond_to?(:definition) && e.definition == vdef }) unless placed.empty?
+        findings << "#{File.basename(path)}: imported (#{File.extname(path)}), ok=#{ok.inspect}, #{fresh.size} new definitions, " \
+                    "#{vdef ? vdef.name : 'none'} taken as the body - CHECK in the probe (import was not run by the session that wrote this)"
+      end
+      if vdef
+        remember_brought!(su, 'BROUGHT_DEFINITIONS', su.definitions.map(&:name) - defs0)
+        remember_brought!(su, 'BROUGHT_MATERIALS', su.materials.map(&:name) - mats0)
+      end
+      vdef
+    end
+
+    def remember_brought!(su, key, names)
+      return if names.empty?
+
+      have = JSON.parse(su.get_attribute(MODEL_DICT, key) || '[]')
+      su.set_attribute(MODEL_DICT, key, JSON.generate((have + names).uniq))
+    rescue JSON::ParserError
+      su.set_attribute(MODEL_DICT, key, JSON.generate(names.uniq))
+    end
+
+    # Spec §2: after a redraw, nothing of the old bodies stays behind - but only
+    # what this module brought: UCON_BODY_* definitions with no instance, and
+    # the definitions and materials listed under BROUGHT_*. Repeated, because a
+    # removed outer definition leaves its nested ones without instances.
+    def purge_brought!(su, findings)
+      brought = JSON.parse(su.get_attribute(MODEL_DICT, 'BROUGHT_DEFINITIONS') || '[]')
+      gone_defs = 0
+      loop do
+        dead = su.definitions.select do |d|
+          (d.name.start_with?('UCON_BODY_') || brought.include?(d.name)) && d.instances.empty? && !d.image?
+        end
+        break if dead.empty?
+
+        dead.each { |d| su.definitions.remove(d) }
+        gone_defs += dead.size
+      end
+      left = su.definitions.map(&:name)
+      su.set_attribute(MODEL_DICT, 'BROUGHT_DEFINITIONS', JSON.generate(brought & left))
+
+      mats = JSON.parse(su.get_attribute(MODEL_DICT, 'BROUGHT_MATERIALS') || '[]')
+      used = {}
+      mark = ->(m) { used[m.name] = true if m }
+      su.entities.each { |e| mark.call(e.material) if e.respond_to?(:material) }
+      su.definitions.each do |d|
+        d.entities.each do |e|
+          next unless e.respond_to?(:material)
+
+          mark.call(e.material)
+          mark.call(e.back_material) if e.is_a?(Sketchup::Face)
+        end
+      end
+      gone_mats = 0
+      mats.each do |n|
+        m = su.materials[n]
+        next if m.nil? || used[n]
+
+        su.materials.remove(m)
+        gone_mats += 1
+      end
+      su.set_attribute(MODEL_DICT, 'BROUGHT_MATERIALS', JSON.generate(mats & su.materials.map(&:name)))
+      findings << "appliance bodies: #{gone_defs} unused body / manufacturer definitions and #{gone_mats} manufacturer " \
+                  'materials removed (only what the appliance module brought)'
+    rescue JSON::ParserError => e
+      findings << "appliance bodies: purge skipped - the model's #{MODEL_DICT} list is not JSON (#{e.message})"
+    end
+
+    def draw_body(su, h, rec, inst, fit, force, findings, mode: 'planning', keep: true, params: {}, detail: nil)
+      choice = mode == 'vendor' ? vendor_file_choice(rec['model'], detail) : nil
+      defn, frame = body_definition(su, rec, inst, mode, keep, findings, choice)
       if defn.nil? && mode == 'vendor'
         findings << "#{rec['model']}: drawn as the planning box instead"
         mode = 'planning'
@@ -776,12 +912,20 @@ module UCON
       notes << "Cutout vs host (seam, reported, not blocking): #{fit['seam'].join('; ')}" unless fit['seam'].to_a.empty?
       notes << "Body: #{mode} (#{view['source']}), #{rec['body']['envelope']['source']}"
       notes << "Anchor: #{an['source']}"
+      if mode == 'vendor' && view['source'] == 'vendor_rfa_converted'
+        cv = view['conversion'] || {}
+        notes << "geometry by the manufacturer, converted from RFA #{File.basename(view['converted_from'].to_s)} " \
+                 "(by #{cv['by'] || 'not recorded'}, #{cv['date'] || 'date not recorded'}, #{cv['tool'] || 'tool not recorded'}); front #{view['front_status']}"
+      end
+      body_detail = mode == 'vendor' ? defn.get_attribute(BODY_DICT, 'DETAIL') || 'original' : nil
+      notes << "Detail: #{body_detail} (#{body_detail == 'light' ? 'the light copy made by prepare_vendor' : 'the manufacturer file as published'})" if body_detail
       {
         'ROLE' => 'appliance_body', 'MODEL' => rec['model'], 'BRAND' => rec['brand'], 'TYPE' => rec['type'],
         'PRODUCT' => rec['product_name'], 'INSTALLATION' => inst,
         'HOST_PID' => h['pid'], 'HOST_KIND' => h['kind'], 'HOST_NAME' => h['name'],
         'HOST_SLOTS' => h['slots'] ? h['slots'].join(',') : nil,
-        'BODY_MODE' => mode, 'BODY_SOURCE' => view['source'], 'BODY_FILE' => view['file'],
+        'BODY_MODE' => mode, 'BODY_SOURCE' => view['source'], 'BODY_FILE' => view['file'], 'BODY_DETAIL' => body_detail,
+        'BODY_LIGHT_FILE' => body_detail == 'light' && choice ? choice['file'] : nil,
         'VENDOR_MATERIALS' => mode == 'vendor' ? (keep ? 'kept' : 'remapped') : nil,
         'PARAMS' => params.empty? ? nil : JSON.generate(params),
         'CHECK' => check, 'MISMATCH' => fit_words(fit).join(' | '),
@@ -794,3 +938,9 @@ module UCON
     end
   end
 end
+
+# A3: the light copy lives in its own file, and bodies.rb needs two of its
+# helpers (uniq_nested!, defs_in) for a remapped body. `load`, not require: a
+# probe reloads the package by loading lib/appliances.rb and bodies.rb, and a
+# require would keep the old vendor_light.rb in a reloaded session.
+load File.join(File.dirname(__FILE__), 'vendor_light.rb')

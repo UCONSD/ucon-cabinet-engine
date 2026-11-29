@@ -37,7 +37,7 @@ module UCON
     # extension loader reads it from here; the panel shows it beside the
     # engine's core version. Two extensions, two clocks, on purpose - a shared
     # number would make "the engine runs without appliances" untestable.
-    VERSION = '0.8.0'
+    VERSION = '0.9.0'
 
     module_function
 
@@ -597,7 +597,8 @@ module UCON
     # The frame is the engine's own (Geometry, origin convention): x across the
     # face, y from the front (0) toward the back, z up from the body's bottom.
 
-    BODY_SOURCES = %w[vendor_skp parametric].freeze
+    BODY_SOURCES = %w[vendor_skp vendor_rfa_converted parametric].freeze
+    VENDOR_SOURCES = %w[vendor_skp vendor_rfa_converted].freeze
     BODY_MODES = %w[planning vendor].freeze
     BODY_HOSTS = %w[niche worktop hood_insert none].freeze
     BODY_MATERIALS = %w[APPLIANCE_STEEL APPLIANCE_GLASS_BLACK APPLIANCE_PANEL APPLIANCE_DARK].freeze
@@ -615,8 +616,225 @@ module UCON
     end
 
     def vendor_body?(model)
-      b = body(model)
-      !!(b && b['vendor'])
+      !vendor_spec(model).nil?
+    end
+
+    # A3 (decision 3): A FILE CONVERTED FROM THE MANUFACTURER'S RFA. Four
+    # models publish only DWG / RFA; Andriy converts the RFA through Revit and
+    # drops the result in cad/converted/<MODEL>.<ext>. The catalogue already
+    # carries `convertible_from`, so the day the file appears the model has a
+    # vendor body WITHOUT a code change - this is the lookup that makes it so.
+    # vendor_root is the repository root; nil (the default headless) means
+    # nothing on disk is looked at and a convertible model stays a box.
+    CONVERTED_EXTS = %w[.skp .dwg .dae .ifc].freeze
+
+    def vendor_root
+      @vendor_root
+    end
+
+    def vendor_root=(dir)
+      @vendor_root = dir
+    end
+
+    def converted_file(model)
+      b = body(model) or return nil
+      cf = b['convertible_from'] or return nil
+      return nil unless vendor_root && cf['converted_dir']
+
+      CONVERTED_EXTS.each do |ext|
+        rel = File.join(cf['converted_dir'], "#{model}#{ext}")
+        return rel if File.file?(File.join(vendor_root, rel))
+      end
+      nil
+    end
+
+    # The vendor variant as drawn: the catalogue's own, or one made from a
+    # converted file. The made one says where it came from and that its front
+    # is assumed, because nobody has looked at that file yet.
+    def vendor_spec(model)
+      b = body(model) or return nil
+      return b['vendor'] if b['vendor']
+
+      rel = converted_file(model) or return nil
+      cf = b['convertible_from']
+      { 'source' => 'vendor_rfa_converted', 'file' => rel, 'front' => cf['front'] || '-y',
+        'front_status' => cf['front_status'], 'converted_from' => cf['rfa'], 'conversion' => cf['conversion'],
+        'light_file' => light_file_for(rel, model) }
+    end
+
+    # ------------------------------------------- the light copy (A3, pure)
+    #
+    # Decisions 1-2: the manufacturer's mesh is triangulated (every flat face
+    # is a fan of triangles with a visible diagonal) and heavy (PCG366W 41 518
+    # faces, 0 soft edges). prepare_vendor in vendor_light.rb makes a light
+    # copy ONCE per model; these are its rules, so the suite can see them.
+    DETAILS = %w[light original].freeze
+
+    def light_rules
+      rules['vendor_light'] || {}
+    end
+
+    # <brand>/cad/_ucon_light/<MODEL>.skp - beside the brand's other CAD, and
+    # under sources/ like every vendor file (git-ignored, one per machine).
+    def light_file_for(vendor_file, model)
+      head = vendor_file.to_s.split('/cad/').first
+      "#{head}/cad/_ucon_light/#{model.to_s.gsub(/[^A-Za-z0-9]/, '_')}.skp"
+    end
+
+    def light_file(model)
+      v = vendor_spec(model) or return nil
+      v['light_file'] || light_file_for(v['file'], model)
+    end
+
+    # Which file a vendor body loads, and the line when it is not the light
+    # one. mtimes are numbers (Time#to_f) or nil for a missing file.
+    def light_choice(detail, original_mtime, light_mtime)
+      det = (detail || 'light').to_s
+      return [nil, "detail #{detail.inspect} is not one of #{DETAILS.join(', ')}"] unless DETAILS.include?(det)
+      return ['original', nil] if det == 'original'
+      return ['original', 'light copy not prepared - the original manufacturer file is used (run prepare_vendor)'] if light_mtime.nil?
+      if original_mtime && light_mtime < original_mtime
+        return ['original', 'light copy is OLDER than the manufacturer file - the original is used (run prepare_vendor again)']
+      end
+
+      ['light', nil]
+    end
+
+    # The file a vendor body loads for one detail, on this machine: the light
+    # copy when it exists and is not older than the original, else the
+    # original with the line that says why. Needs vendor_root.
+    #   { 'detail' => 'light'|'original', 'file' => rel, 'why' => words|nil }
+    def vendor_file_choice(model, detail = nil)
+      v = vendor_spec(model) or return { 'detail' => nil, 'file' => nil, 'why' => "#{model}: no manufacturer 3D" }
+      mt = lambda do |rel|
+        p = vendor_root && rel && File.join(vendor_root, rel)
+        p && File.file?(p) ? File.mtime(p).to_f : nil
+      end
+      lf = light_file(model)
+      got, why = light_choice(detail, mt.call(v['file']), mt.call(lf))
+      return { 'detail' => nil, 'file' => nil, 'why' => why } unless got
+
+      { 'detail' => got, 'file' => got == 'light' ? lf : v['file'], 'why' => why && "#{model}: #{why}" }
+    end
+
+    # The angle between two normals, in degrees. Vectors as [x, y, z].
+    def normal_angle_deg(n1, n2)
+      dot = n1.zip(n2).map { |a, b| a * b }.sum
+      l = Math.sqrt(n1.map { |a| a * a }.sum) * Math.sqrt(n2.map { |a| a * a }.sum)
+      return 180.0 if l.zero?
+
+      Math.acos([[dot / l, 1.0].min, -1.0].max) * 180.0 / Math::PI
+    end
+
+    # Step 1: the edge between two faces goes when they are one plane of one
+    # material (front and back both). Never an edge with one face or three.
+    def merge_edge?(normals, materials, tol_deg: nil)
+      tol = (tol_deg || light_rules['coplanar_deg'] || 0.5).to_f
+      return false unless normals.size == 2 && materials.size == 2
+      return false unless materials[0] == materials[1]
+
+      normal_angle_deg(normals[0], normals[1]) < tol
+    end
+
+    # Step 2: an edge between faces closer than the threshold is soft and
+    # smooth; at or above it the edge is a real crease and stays drawn.
+    def soft_edge?(normals, threshold_deg: nil)
+      thr = (threshold_deg || light_rules['soft_deg'] || 20).to_f
+      return false unless normals.size == 2
+
+      normal_angle_deg(normals[0], normals[1]) < thr
+    end
+
+    # Step 3: a texture becomes its average colour. Pixels [r, g, b(, a)];
+    # a fully transparent pixel says nothing about the colour and is skipped.
+    def average_rgb(pixels)
+      seen = pixels.reject { |p| p.size > 3 && p[3].to_i.zero? }
+      return nil if seen.empty?
+
+      (0..2).map { |k| (seen.map { |p| p[k].to_f }.sum / seen.size).round }
+    end
+
+    # Colours within tol on every channel are one material. Returns, for each
+    # input, the index of the colour it is merged into (the first of its kind).
+    def color_groups(colors, tol: nil)
+      t = (tol || light_rules['color_tol'] || 8).to_f
+      reps = []
+      colors.map do |c|
+        hit = reps.find { |i| (0..2).all? { |k| (colors[i][k].to_f - c[k].to_f).abs <= t } }
+        hit || (reps << colors.index(c)).last
+      end
+    end
+
+    # The copy is refused - and the original kept - when its bounds moved or
+    # its area shrank (a merge that made a hole). Boxes as {'w','d','h'} mm.
+    def light_copy_problems(model, before, after)
+      out = []
+      tol = (light_rules['bounds_tol_mm'] || 0.1).to_f
+      %w[w d h].each do |k|
+        dv = (after[k].to_f - before[k].to_f).abs
+        out << format('%s: the light copy is %.2f along %s, the original %.2f - %.2f apart (> %g)', model, after[k].to_f, k,
+                      before[k].to_f, dv, tol) if dv > tol
+      end
+      if before['area'] && after['area'] && before['area'].to_f.positive?
+        lost = (before['area'].to_f - after['area'].to_f) / before['area'].to_f
+        rt = (light_rules['area_tol_ratio'] || 0.001).to_f
+        out << format('%s: the light copy lost %.3f%% of the face area (> %g%%) - a merge made a hole', model, lost * 100, rt * 100) if lost.abs > rt
+      end
+      out
+    end
+
+    # Before / after, in one line per model, and the line that proposes the
+    # next step when the copy is still heavy - proposed, never done.
+    def light_report_words(model, before, after)
+      keys = %w[faces edges soft_edges materials textures bytes]
+      row = keys.map { |k| format('%s %s -> %s', k, before[k].inspect, after[k].inspect) }.join(', ')
+      out = ["#{model}: #{row}"]
+      lim = (light_rules['faces_followup'] || 15_000).to_i
+      if after['faces'].to_i > lim
+        out << "#{model}: still #{after['faces']} faces after merging and smoothing (> #{lim}) - no decimation was done; " \
+               'the next step would be a decimated copy with a stated tolerance, a separate task for Andriy to say yes to'
+      end
+      out
+    end
+
+    # A3, spec §4: A TRIM FRAME MUST NOT LEAVE A COLUMN OPENING IT FITS IN.
+    # The frame covers a cutout's edges by design when the cutout is smaller
+    # than it (488 < 498), so an axis where the opening is SMALLER than the
+    # frame is a seam line, not a refusal. Where the opening is larger (CR7757:
+    # 600 against 498) the frame sits in it, and a frame below its floor lies on
+    # the front under it - that is refused with the number. Parts in the body
+    # frame; the body is centred on the opening and stands on its floor.
+    def trim_frame_check(model, installation, opening_w, opening_h, body_w)
+      res = { 'mismatches' => [], 'seam' => [], 'remainder' => nil }
+      parts = body_parts(model, installation).select { |p| p['when_installation'] && p['d'].to_f.zero? }
+      return res if parts.empty? || opening_w.nil? || opening_h.nil?
+
+      src = parts.map { |p| p['source'].to_s[/\A\S+ p\.\d+/] }.compact.first
+      x0 = parts.map { |p| p['x'].to_f }.min - body_w.to_f / 2.0
+      x1 = parts.map { |p| p['x'].to_f + p['w'].to_f }.max - body_w.to_f / 2.0
+      z0 = parts.map { |p| p['z'].to_f }.min
+      z1 = parts.map { |p| p['z'].to_f + p['h'].to_f }.max
+      half = opening_w.to_f / 2.0
+      out = lambda do |axis, by, fits_inside|
+        next if by <= 0.05
+
+        row = { 'axis' => axis, 'host_mm' => nil, 'required_mm' => nil, 'delta_mm' => by.round(1), 'source' => src }
+        row['words'] = format('%s by %g mm - the frame fits inside this opening and must not lie on the front around it - %s', axis, by.round(1), src)
+        if fits_inside
+          res['mismatches'] << row
+        else
+          res['seam'] << format('%s by %g - the opening is smaller than the frame, which covers its edge by design', axis, by.round(1))
+        end
+      end
+      fits_w = (x1 - x0) <= opening_w.to_f + 0.05
+      fits_h = (z1 - z0) <= opening_h.to_f + 0.05
+      out.call('trim frame below the opening floor', -z0, fits_h)
+      out.call('trim frame above the opening top', z1 - opening_h.to_f, fits_h)
+      out.call('trim frame left of the opening', -half - x0, fits_w)
+      out.call('trim frame right of the opening', x1 - half, fits_w)
+      res['remainder'] = { 'below' => z0.round(1), 'above' => (opening_h.to_f - z1).round(1),
+                           'left' => (x0 + half).round(1), 'right' => (half - x1).round(1) }
+      res
     end
 
     # Which variant a request gets, and - when it is not the one asked for -
@@ -627,7 +845,7 @@ module UCON
       req = requested.nil? ? nil : requested.to_s
       return [nil, "body #{requested.inspect} is not one of #{BODY_MODES.join(', ')}"] if req && !BODY_MODES.include?(req)
       return ['planning', nil] if req == 'planning'
-      return ['vendor', nil] if b['vendor']
+      return ['vendor', nil] if vendor_spec(model)
 
       why = b['vendor_absent'] || 'no manufacturer 3D in the catalogue'
       ['planning', "#{model}: #{req ? 'manufacturer 3D asked for, none exists' : 'no manufacturer 3D'} - " \
@@ -639,10 +857,10 @@ module UCON
     # plane) lie on top of the shared anchor; both sources are kept.
     def body_view(model, mode = 'planning')
       b = body(model) or return nil
-      v = mode.to_s == 'vendor' ? b['vendor'] : b['planning']
+      v = mode.to_s == 'vendor' ? vendor_spec(model) : b['planning']
       return nil unless v
 
-      view = b.reject { |k, _| %w[planning vendor vendor_absent anchor].include?(k) }
+      view = b.reject { |k, _| %w[planning vendor vendor_absent anchor convertible_from].include?(k) }
       view = view.merge(v.reject { |k, _| k == 'anchor' }).merge('mode' => mode.to_s)
       view['anchor'] = (b['anchor'] || {}).merge(v['anchor'] || {}) { |k, a, o| k == 'source' ? "#{a}; #{o}" : o }
       view
@@ -699,10 +917,23 @@ module UCON
       if v.nil?
         out << "#{model}: no vendor body and no reason why (vendor_absent)" if b['vendor_absent'].to_s.strip.empty?
       else
-        out << "#{model}: the vendor body is not a vendor_skp" unless v['source'] == 'vendor_skp'
-        out << "#{model}: a vendor body names no .skp file" unless v['file'].to_s.end_with?('.skp')
+        out << "#{model}: the vendor body is not one of #{VENDOR_SOURCES.join(', ')}" unless VENDOR_SOURCES.include?(v['source'])
+        if v['source'] == 'vendor_skp'
+          out << "#{model}: a vendor body names no .skp file" unless v['file'].to_s.end_with?('.skp')
+        elsif !CONVERTED_EXTS.include?(File.extname(v['file'].to_s).downcase)
+          out << "#{model}: a converted vendor file is not one of #{CONVERTED_EXTS.join(' ')}"
+        end
+        if v['light_file'] && !v['light_file'].to_s.include?('/_ucon_light/')
+          out << "#{model}: the light copy is not under _ucon_light/"
+        end
         out << "#{model}: a vendor body does not say which way its front faces" unless %w[-y +y].include?(v['front'])
         out << "#{model}: a vendor body outside sources/" unless v['file'].to_s.start_with?('sources/')
+      end
+      if (cf = b['convertible_from'])
+        out << "#{model}: convertible_from names no .rfa" unless cf['rfa'].to_s.end_with?('.rfa')
+        out << "#{model}: convertible_from names no converted_dir" unless cf['converted_dir'].to_s.end_with?('/converted')
+        out << "#{model}: convertible_from without a conversion record" unless cf['conversion'].is_a?(Hash)
+        out << "#{model}: convertible_from outside sources/" unless cf['rfa'].to_s.start_with?('sources/')
       end
       unless b['host'] == 'none'
         an = b['anchor'] || {}
@@ -1026,6 +1257,10 @@ when 'column_opening'
 
   too.call('opening width', host['width_mm'], o['w'], o['source'])
   too.call('opening height', host['height_mm'], o['h'], o['source'])
+  tf = trim_frame_check(model, inst, host['width_mm'], host['height_mm'], (b['envelope'] || {})['w'])
+  res['mismatches'].concat(tf['mismatches'])
+  res['seam'].concat(tf['seam'])
+  res['trim_frame'] = tf['remainder']
   inside = body_depth_inside(model, inst)
   if inside && host['depth_mm'] && inside - host['depth_mm'].to_f > tol_mm
     too.call('depth behind the fronts', host['depth_mm'], inside, (b['envelope'] || {})['source'])
@@ -1065,6 +1300,8 @@ when 'hood_insert'
       return [fit['reason']] if fit['reason']
 
       fit['mismatches'].map do |m|
+        next m['words'] if m['words']
+
         format('%s: needs %g, the host gives %g (%+g mm) - %s', m['axis'], m['required_mm'], m['host_mm'],
                m['delta_mm'], m['source'])
       end

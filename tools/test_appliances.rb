@@ -1043,6 +1043,11 @@ check('swap_body refuses a model that does not fit and does not touch the model'
     $LOAD_PATH.unshift(dir)
     load BODIES_RB
     $LOAD_PATH.delete(dir)
+    # A3: bodies.rb points the catalogue at the repository (converted files,
+    # light copies). The suite does not read the disk except where a check
+    # says so - on the laptop two converted files exist and every later check
+    # would otherwise depend on which machine it runs on.
+    A.vendor_root = nil
   end
   old_body = Object.new
   def old_body.get_attribute(_d, k); k == 'MODEL' ? 'T24IR905SP' : nil; end
@@ -1241,7 +1246,8 @@ end
 check('A2: vendor materials are kept by default; the remap is the explicit choice') do
   src = File.read(BODIES_RB)
   src.include?('keep = keep_vendor_materials.nil? ? true : keep_vendor_materials') &&
-    src.include?('remap_vendor!(su, vdef, v[\'materials\'] || {}, before) unless keep')
+    # A3: the remap moved onto the body's own copy of the tree (remap_copy); still only `unless keep`.
+    src.include?("unless keep\n        inner = remap_copy(su, outer, inner, shift * rot)\n        remap_vendor!(su, inner.definition, v['materials'] || {}, before)")
 end
 
 check('A2: a heavy vendor file is reported with its face count, never simplified silently') do
@@ -1268,8 +1274,245 @@ check('A2: the panel has the Planning / Manufacturer 3D switch and a Spec sheet 
     ui.include?("add_action_callback('bodymode')") && !ui[/def open_spec_sheet.*?\n    end/m].to_s.include?('messagebox')
 end
 
-check('A2: the version moved to 0.8.0') do
-  A::VERSION == '0.8.0'
+check('A2: the version moved past 0.7 (0.8.0 at A2)') do
+  Gem::Version.new(A::VERSION) >= Gem::Version.new('0.8.0')
+end
+
+# ------------------------------------------------- A3, light vendor bodies
+#
+# Spec claude/spec-2026-11-28-appliances-a3-light-vendor-bodies.md. The rules
+# of the light copy are pure (lib); the walk over the geometry is in
+# vendor_light.rb and is read here as source, because it needs SketchUp.
+
+VENDOR_LIGHT_RB = File.expand_path('../src/ucon_appliances/vendor_light.rb', __dir__)
+
+check('A3: two coplanar triangles of one material lose the edge between them - one face') do
+  A.merge_edge?([[0, 0, 1], [0, 0, 1]], [%w[M M], %w[M M]]) &&
+    A.merge_edge?([[0, 0, 1], [Math.sin(0.3 * Math::PI / 180), 0, Math.cos(0.3 * Math::PI / 180)]], [%w[M M], %w[M M]])
+end
+
+check('A3: no merge across materials, across 0.5 deg, or on an edge without exactly two faces') do
+  t = Math::PI / 180
+  !A.merge_edge?([[0, 0, 1], [0, 0, 1]], [%w[M M], %w[N M]]) &&
+    !A.merge_edge?([[0, 0, 1], [Math.sin(0.6 * t), 0, Math.cos(0.6 * t)]], [%w[M M], %w[M M]]) &&
+    !A.merge_edge?([[0, 0, 1]], [%w[M M]]) &&
+    !A.merge_edge?([[0, 0, 1]] * 3, [%w[M M]] * 3)
+end
+
+check('A3: an edge at 10 deg is soft, at 45 deg it stays a hard line, 20 is the parameter') do
+  t = Math::PI / 180
+  n = ->(deg) { [[0, 0, 1], [Math.sin(deg * t), 0, Math.cos(deg * t)]] }
+  A.soft_edge?(n.call(10)) && !A.soft_edge?(n.call(45)) && A.soft_edge?(n.call(19.9)) && !A.soft_edge?(n.call(20.1)) &&
+    A.soft_edge?(n.call(25), threshold_deg: 30) && A.light_rules['soft_deg'] == 20
+end
+
+check('A3: a texture becomes its average colour, transparent pixels ignored') do
+  A.average_rgb([[0, 0, 0], [200, 100, 50]]) == [100, 50, 25] &&
+    A.average_rgb([[10, 10, 10, 255], [250, 250, 250, 0]]) == [10, 10, 10] &&
+    A.average_rgb([[1, 2, 3, 0]]).nil?
+end
+
+check('A3: colours within 8 on every channel are one material, 9 apart are two') do
+  A.color_groups([[100, 100, 100], [108, 92, 100], [109, 100, 100], [100, 100, 100]]) == [0, 0, 2, 0]
+end
+
+check('A3: a light copy whose bounds move more than 0.1 mm or that loses area is refused') do
+  b = { 'w' => 913.8, 'd' => 685.3, 'h' => 221.8, 'area' => 1_000_000 }
+  A.light_copy_problems('X', b, b.merge('w' => 913.85)).empty? &&
+    A.light_copy_problems('X', b, b.merge('d' => 685.45)).first.include?('along d') &&
+    A.light_copy_problems('X', b, b.merge('area' => 990_000)).first.include?('hole')
+end
+
+check('A3: the report says before and after, and proposes - never does - the next step above 15 000 faces') do
+  w = A.light_report_words('PCG366W', { 'faces' => 41_518 }, { 'faces' => 16_000 })
+  w.first.include?('faces 41518 -> 16000') && w.last.include?('no decimation was done') &&
+    A.light_report_words('X', { 'faces' => 900 }, { 'faces' => 400 }).size == 1
+end
+
+check('A3: every vendor body names its light copy under _ucon_light/, light_facts null until filled') do
+  THERMADOR.select { |m| A.body(m)['vendor'] }.all? do |m|
+    v = A.body(m)['vendor']
+    v['light_file'] == "sources/appliances/thermador/cad/_ucon_light/#{m}.skp" && v.key?('light_facts') && A.light_file(m) == v['light_file']
+  end
+end
+
+check('A3: the light copy is used when it exists and is not older; otherwise the original, with the line') do
+  a, = A.light_choice(nil, 100.0, 200.0)
+  b, wb = A.light_choice(nil, 100.0, nil)
+  c, wc = A.light_choice('light', 300.0, 200.0)
+  d, wd = A.light_choice(:original, 100.0, 200.0)
+  e, we = A.light_choice(:coarse, 1, 1)
+  a == 'light' && b == 'original' && wb.include?('not prepared') && c == 'original' && wc.include?('OLDER') &&
+    d == 'original' && wd.nil? && e.nil? && we.include?('light, original')
+end
+
+require 'tmpdir'
+require 'fileutils'
+
+check('A3: a file appearing in cad/converted/ gives the model a vendor body with no code change') do
+  Dir.mktmpdir do |root|
+    old = A.vendor_root
+    begin
+      A.vendor_root = root
+      none = !A.vendor_body?('TCM24PS') && A.body_mode_for('TCM24PS').first == 'planning'
+      conv = File.join(root, 'sources/appliances/thermador/cad/converted')
+      FileUtils.mkdir_p(conv)
+      File.write(File.join(conv, 'TCM24PS.dae'), 'x')
+      v = A.vendor_spec('TCM24PS')
+      m, why = A.body_mode_for('TCM24PS')
+      none && A.vendor_body?('TCM24PS') && m == 'vendor' && why.nil? && v['source'] == 'vendor_rfa_converted' &&
+        v['file'].end_with?('converted/TCM24PS.dae') && v['converted_from'].end_with?('TCM24PS-3D.rfa') &&
+        A.body_view('TCM24PS', 'vendor')['source'] == 'vendor_rfa_converted' && A.body_problems('TCM24PS').empty? &&
+        A.light_file('TCM24PS') == 'sources/appliances/thermador/cad/_ucon_light/TCM24PS.skp'
+    ensure
+      A.vendor_root = old
+    end
+  end
+end
+
+check('A3: the light copy wins over the original on disk only when it is newer') do
+  Dir.mktmpdir do |root|
+    old = A.vendor_root
+    begin
+      A.vendor_root = root
+      orig = File.join(root, A.body('PCG366W')['vendor']['file'])
+      lite = File.join(root, A.light_file('PCG366W'))
+      FileUtils.mkdir_p(File.dirname(orig))
+      File.write(orig, 'o')
+      first = A.vendor_file_choice('PCG366W')
+      FileUtils.mkdir_p(File.dirname(lite))
+      File.write(lite, 'l')
+      File.utime(Time.now, Time.now - 3600, orig)
+      second = A.vendor_file_choice('PCG366W')
+      File.utime(Time.now, Time.now + 3600, orig)
+      third = A.vendor_file_choice('PCG366W')
+      first['detail'] == 'original' && first['why'].include?('not prepared') &&
+        second['detail'] == 'light' && second['file'].include?('_ucon_light') &&
+        third['detail'] == 'original' && third['why'].include?('OLDER') &&
+        A.vendor_file_choice('PCG366W', :original)['file'] == A.body('PCG366W')['vendor']['file']
+    ensure
+      A.vendor_root = old
+    end
+  end
+end
+
+check('A3: the four DWG / RFA-only models carry convertible_from with the RFA and an empty conversion record') do
+  %w[TCM24PS T24IR905SP T24IF905SP T24IW905SP].all? do |m|
+    b = A.body(m)
+    cf = b['convertible_from']
+    b['vendor'].nil? && b['vendor_absent'].include?('DWG / RFA') && cf['rfa'].end_with?('.rfa') &&
+      cf['converted_dir'] == 'sources/appliances/thermador/cad/converted' && cf['conversion'].key?('by') &&
+      cf['conversion'].key?('tool') && !cf['conversion']['status'].to_s.empty? &&
+      A.body_problems(m).empty?
+  end
+end
+
+check('A3: on a machine with sources/, every RFA named in convertible_from is on disk') do
+  if File.directory?(File.join(REPO, 'sources/appliances/thermador/cad'))
+    %w[TCM24PS T24IR905SP T24IF905SP T24IW905SP].all? { |m| File.file?(File.join(REPO, A.body(m)['convertible_from']['rfa'])) }
+  else
+    puts '  (sources/appliances/thermador/cad is not on this machine - RFA files NOT checked)'
+    true
+  end
+end
+
+check('A3: on this machine, what lies in cad/converted/ is listed (two files on the laptop 2026-11-28)') do
+  conv = File.join(REPO, 'sources/appliances/thermador/cad/converted')
+  if File.directory?(conv)
+    old = A.vendor_root
+    begin
+      A.vendor_root = REPO
+      have = %w[TCM24PS T24IR905SP T24IF905SP T24IW905SP].select { |m| A.vendor_body?(m) }
+      puts "  (converted on this machine: #{have.empty? ? 'none' : have.join(', ')})"
+      have.all? { |m| A.body_view(m, 'vendor')['source'] == 'vendor_rfa_converted' }
+    ensure
+      A.vendor_root = old
+    end
+  else
+    true
+  end
+end
+
+check('A3: TCM24PS frame in CR7757\'s 600 opening stands on the opening floor - 0 below, 102 above, 3.5 a side') do
+  f = A.body_fit({ 'kind' => 'column_opening', 'width_mm' => 762, 'height_mm' => 600, 'depth_mm' => 620 },
+                 'TCM24PS', 'trim_kit_30')
+  f['fits'] && f['trim_frame'] == { 'below' => 0.0, 'above' => 102.0, 'left' => 3.5, 'right' => 3.5 }
+end
+
+check('A3: the frame part says its height is DERIVED and names p.229 and the 488 cutout') do
+  fr = A.body_parts('TCM24PS', 'trim_kit_30').find { |p| p['name'].include?('TCMTK30RS') }
+  fr['z'] == 0 && fr['hole']['z'] == 0 && fr['source'].include?('DERIVED') && fr['source'].include?('p.229') &&
+    fr['source'].include?('488')
+end
+
+check('A3: a frame placed below an opening it fits in is refused with the number; in a 488 cutout it overlaps by design') do
+  parts = A.body('TCM24PS')['planning']['parts']
+  fr = parts.find { |p| p['name'].include?('TCMTK30RS') }
+  saved = fr['z']
+  begin
+    fr['z'] = -21.5 # the A1 representation, probe 1021
+    bad = A.body_fit({ 'kind' => 'column_opening', 'width_mm' => 762, 'height_mm' => 600, 'depth_mm' => 620 },
+                     'TCM24PS', 'trim_kit_30')
+  ensure
+    fr['z'] = saved
+  end
+  ok = A.body_fit({ 'kind' => 'column_opening', 'width_mm' => 724, 'height_mm' => 488, 'depth_mm' => 620 },
+                  'TCM24PS', 'trim_kit_30')
+  !bad['fits'] && bad['mismatches'].first['delta_mm'] == 21.5 && A.fit_words(bad).first.include?('below the opening floor by 21.5') &&
+    ok['fits'] && ok['seam'].any? { |s| s.include?('above the opening top by 10') }
+end
+
+check('A3: prepare_vendor saves to the light file, aborts its operation, and never decimates') do
+  src = File.read(VENDOR_LIGHT_RB)
+  src.include?('work.save_as(dst)') && src.include?('su.abort_operation') && src.include?('light_copy_problems(model_no, before, after)') &&
+    src.include?('merge_coplanar!') && src.include?('soften!') && src.include?('e.soft = true') && src.include?('e.smooth = true') &&
+    !src.match?(/decimat\w*!|simplif\w*!/) && !src.include?('messagebox')
+end
+
+check('A3: the light copy edits a forced copy of the tree, never the loaded file in place') do
+  src = File.read(VENDOR_LIGHT_RB)
+  uc = src[/def unique_copy.*?\n    end\n/m].to_s
+  uc.scan('add_instance').size == 2 && uc.include?('make_unique') && uc.include?('uniq_nested!')
+end
+
+check('A3: textures become NEW materials, the user\'s materials are not edited') do
+  src = File.read(VENDOR_LIGHT_RB)
+  ft = src[/def flatten_textures!.*?\n    end\n/m].to_s
+  ft.include?('su.materials.add(') && ft.include?('UCON_L_') && !ft.include?('m.texture = nil')
+end
+
+check('A3: put_body / set_body_mode / swap_body take detail:, light by default, and record it on the body') do
+  src = File.read(BODIES_RB)
+  src.include?('def put_body(host, model_no, body: nil, installation: nil, quiet: true, force: false, detail: nil,') &&
+    src.include?('def set_body_mode(mode, model_no = nil, keep_vendor_materials: nil, detail: nil)') &&
+    src[/def swap_body.*?\)/m].to_s.include?('detail: nil') && src.include?("'BODY_DETAIL' => body_detail") &&
+    src.include?('vendor_file_choice(rec[\'model\'], detail)')
+end
+
+check('A3: after a redraw only what the module brought is purged - UCON_BODY_* and the BROUGHT_* lists') do
+  src = File.read(BODIES_RB)
+  pb = src[/def purge_brought!.*?\n    end\n/m].to_s
+  pb.include?("start_with?('UCON_BODY_')") && pb.include?('BROUGHT_DEFINITIONS') && pb.include?('BROUGHT_MATERIALS') &&
+    !pb.include?('purge_unused') && src[/def set_body_mode.*?\n    def bodies/m].to_s.include?('purge_brought!')
+end
+
+check('A3: a remapped vendor body is drawn from a copy of its own - a kept one is never repainted') do
+  src = File.read(BODIES_RB)
+  src.include?('inner = remap_copy(su, outer, inner, shift * rot)') && src.include?('remap_vendor!(su, inner.definition')
+end
+
+check('A3: a converted body says on itself that its geometry was converted from the RFA') do
+  File.read(BODIES_RB).include?('geometry by the manufacturer, converted from RFA')
+end
+
+check('A3: a converted .dwg / .dae / .ifc is imported into its own definition, the importer\'s placement erased') do
+  lv = File.read(BODIES_RB)[/def load_vendor_file.*?\n    end\n/m].to_s
+  lv.include?('su.import(path, false)') && lv.include?('su.select_tool(nil)') && lv.include?('erase_entities') &&
+    A::CONVERTED_EXTS == %w[.skp .dwg .dae .ifc]
+end
+
+check('A3: the version moved to 0.9.0') do
+  A::VERSION == '0.9.0'
 end
 
 puts "#{$checks} checks, #{$fails.size} failures"

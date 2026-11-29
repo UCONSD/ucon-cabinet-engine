@@ -5,7 +5,7 @@
  "generated": "2026-09-24",
  "units": "mm, measured from the finished floor",
  "rule": "a value appears here only if it is printed in the manufacturer's own document (design guide, planning guide or specification sheet), with that document named on the value",
- "note": "Thermador: the first eight models, for 7612 Hillside Dr (decisions-2026-09-24-appliance-brands.md, thermador-recon-2026-09-24.md). Every value is read from the Design and Planning Guide Vol. 10.1 and names its PRINTED page. No prices here - prices are checked when a proposal is made. 2026-09-30: T24IR905SP + T24IF905SP added (7612 fridge 24 + 24, Andriy); T36IT100NP and TCM24PS stay in the catalogue but are no longer in the 7612 list. 2026-11-27 (A1): every model carries a body block (vendor SKP for MEDMC301WS, CIT36YWBB, VTI1FZ; parametric from printed appliance dimensions for the rest); PCG366W added (36\" Professional rangetop, p.42-46); TCMTK30RS as a companion of TCM24PS with installation trim_kit_30 (p.229). 2026-11-28 (A2): every body has two variants - planning (the printed box) and vendor (the manufacturer SKP, or null with the reason); every model has a documents block (spec sheet, CAD archive, design guide pages); PCG366W seated on the backsplash plane (decision 4).",
+ "note": "Thermador: the first eight models, for 7612 Hillside Dr (decisions-2026-09-24-appliance-brands.md, thermador-recon-2026-09-24.md). Every value is read from the Design and Planning Guide Vol. 10.1 and names its PRINTED page. No prices here - prices are checked when a proposal is made. 2026-09-30: T24IR905SP + T24IF905SP added (7612 fridge 24 + 24, Andriy); T36IT100NP and TCM24PS stay in the catalogue but are no longer in the 7612 list. 2026-11-27 (A1): every model carries a body block (vendor SKP for MEDMC301WS, CIT36YWBB, VTI1FZ; parametric from printed appliance dimensions for the rest); PCG366W added (36\" Professional rangetop, p.42-46); TCMTK30RS as a companion of TCM24PS with installation trim_kit_30 (p.229). 2026-11-28 (A2): every body has two variants - planning (the printed box) and vendor (the manufacturer SKP, or null with the reason); every model has a documents block (spec sheet, CAD archive, design guide pages); PCG366W seated on the backsplash plane (decision 4). 2026-11-28 (A3): every vendor body names its light copy (_ucon_light/<MODEL>.skp, made once by prepare_vendor - coplanar faces merged, edges under 20 deg smoothed, textures as their average colour); the four DWG / RFA-only models carry convertible_from (Revit conversion by Andriy, file in cad/converted/); the TCMTK30RS frame stands on the cutout floor, not centred on the machine (derivation on the part).",
  "sources": [
   {
    "brand": "Thermador",
@@ -109,7 +109,10 @@
      "anchor": {
       "z_from": "skp_origin",
       "source": "the TradeCAD OBJ beside the SKP has its origin on the worktop plane - a file fact, not a printed one"
-     }
+     },
+     "light_file": "sources/appliances/thermador/cad/_ucon_light/CIT36YWBB.skp",
+     "light_facts": null,
+     "light_note": "made once by UCON::Appliances.prepare_vendor (spec A3); light_facts are read from the report beside the light file (_ucon_light/<MODEL>.json) - null here until a person copies them in after probe 1023"
     },
     "notes": [
      "WITH UCVM36XS BEHIND IT the cutout is the combined one on p.133 and the cooktop moves forward - not modelled yet"
@@ -337,7 +340,10 @@
      "materials": {
       "default": "APPLIANCE_STEEL",
       "dark": "APPLIANCE_DARK"
-     }
+     },
+     "light_file": "sources/appliances/thermador/cad/_ucon_light/VTI1FZ.skp",
+     "light_facts": null,
+     "light_note": "made once by UCON::Appliances.prepare_vendor (spec A3); light_facts are read from the report beside the light file (_ucon_light/<MODEL>.json) - null here until a person copies them in after probe 1023"
     }
    },
    "documents": {
@@ -472,7 +478,10 @@
       "skp_bytes": 1804346,
       "skp_written_by": "SketchUp 26.2.243",
       "note": "674.5 deep against 597 + 25 + 61 = 683 printed (p.73)"
-     }
+     },
+     "light_file": "sources/appliances/thermador/cad/_ucon_light/MEDMC301WS.skp",
+     "light_facts": null,
+     "light_note": "made once by UCON::Appliances.prepare_vendor (spec A3); light_facts are read from the report beside the light file (_ucon_light/<MODEL>.json) - null here until a person copies them in after probe 1023"
     },
     "notes": [
      "aligned by the BACK of the vendor bounding box, not the front: the OBJ beside the SKP is 674.5 deep, 597 + 25 + 61 = 683 by the page - the handle is not where the page puts it to within 9 mm"
@@ -677,10 +686,25 @@
      ]
     },
     "vendor": null,
-    "vendor_absent": "the manufacturer publishes only DWG / RFA for this model (cad/16603869_T24IW905SP-Thermador-TradeCAD) - no SKP; it stays a planning box (Andriy, 2026-11-28)",
+    "vendor_absent": "the manufacturer publishes only DWG / RFA for this model (cad/16603869_T24IW905SP-Thermador-TradeCAD) - no SKP; it stays a planning box until Andriy converts the RFA through Revit and puts the result in sources/appliances/thermador/cad/converted/T24IW905SP.<skp|dwg|dae|ifc> (Andriy, 2026-11-28, spec A3 decision 3)",
     "notes": [
      "no panel part: the panel is the Cesar front the engine draws; no other panel is drawn here"
-    ]
+    ],
+    "convertible_from": {
+     "rfa": "sources/appliances/thermador/cad/16603869_T24IW905SP-Thermador-TradeCAD/T24IW905SP/T24IW905SP.rfa",
+     "archive": "sources/appliances/thermador/cad/16603869_T24IW905SP-Thermador-TradeCAD.zip",
+     "converted_dir": "sources/appliances/thermador/cad/converted",
+     "front": "-y",
+     "front_status": "ASSUMED until the converted file is looked at in SketchUp",
+     "conversion": {
+      "by": null,
+      "date": null,
+      "tool": null,
+      "export_format": null,
+      "status": "not converted yet - Revit, done by Andriy (spec A3 decision 3); fill by / date / tool when the file is put in converted/"
+     },
+     "note": "the archive also holds T24IW905SP.dwg (2D: 0 faces, probe 1022r)"
+    }
    },
    "documents": {
     "spec_sheet": {
@@ -805,7 +829,10 @@
      "materials": {
       "default": "APPLIANCE_STEEL",
       "dark": "APPLIANCE_DARK"
-     }
+     },
+     "light_file": "sources/appliances/thermador/cad/_ucon_light/DWHD660EPR.skp",
+     "light_facts": null,
+     "light_note": "made once by UCON::Appliances.prepare_vendor (spec A3); light_facts are read from the report beside the light file (_ucon_light/<MODEL>.json) - null here until a person copies them in after probe 1023"
     },
     "notes": [
      "no panel part: the panel is the Cesar front the engine draws; no other panel is drawn here"
@@ -937,15 +964,15 @@
        "material": "APPLIANCE_STEEL",
        "x": -98.5,
        "y": 19,
-       "z": -21.5,
+       "z": 0,
        "w": 755,
        "d": 0,
        "h": 498,
-       "source": "thermador-design-guide-vol10.1.pdf p.229 - trim kit face 29 3/4 in (755) x 19 5/8 in (498), drawn as a FACE (its thickness is not printed), centred on the machine (centring is a representation)",
+       "source": "thermador-design-guide-vol10.1.pdf p.229 (spec sheet 28311963 p.3 the same drawing) - trim kit face 29 3/4 in (755) x 19 5/8 in (498), drawn as a FACE (its thickness is not printed). HEIGHT DERIVED, not printed (A3, 2026-11-28): neither document dimensions the frame against the machine or the cutout. Printed: the machine stands on the cutout floor (p.227; sheet p.2), the trim-kit cutout is 19 1/4 in (488) high and the frame 498. A frame covers its cutout only if its bottom lies 0..10 below the cutout floor (498 - 488 = 10); the A1 representation (centred on the 455 face, 21.5 below) left the top 11.5 of a 488 cutout uncovered and ran 21.5 below a column opening (probe 1021). So the frame bottom is drawn ON the cutout floor - the only position that covers a 488 cutout and stays inside a larger column opening. Width centred on the machine (representation). The hole is the 558 x 455 face drawn whole from the frame bottom; the rail widths are not printed.",
        "when_installation": "trim_kit_30",
        "hole": {
         "x": 98.5,
-        "z": 21.5,
+        "z": 0,
         "w": 558,
         "h": 455
        }
@@ -953,7 +980,25 @@
      ]
     },
     "vendor": null,
-    "vendor_absent": "the manufacturer publishes only DWG / RFA for this model (cad/15757320_TCM24PS-Thermador-TradeCAD) - no SKP; it stays a planning box (Andriy, 2026-11-28)"
+    "vendor_absent": "the manufacturer publishes only DWG / RFA for this model (cad/15757320_TCM24PS-Thermador-TradeCAD) - no SKP; it stays a planning box until Andriy converts the RFA through Revit and puts the result in sources/appliances/thermador/cad/converted/TCM24PS.<skp|dwg|dae|ifc> (Andriy, 2026-11-28, spec A3 decision 3)",
+    "convertible_from": {
+     "rfa": "sources/appliances/thermador/cad/15757320_TCM24PS-Thermador-TradeCAD/TCM24PS-Thermador-TradeCAD/TCM24PS-3D.rfa",
+     "archive": "sources/appliances/thermador/cad/15757320_TCM24PS-Thermador-TradeCAD.zip",
+     "converted_dir": "sources/appliances/thermador/cad/converted",
+     "front": "-y",
+     "front_status": "ASSUMED until the converted file is looked at in SketchUp",
+     "conversion": {
+      "by": "Andriy - assumed from spec A3 decision 3 (the conversion is his); not written with the file",
+      "date": "2026-11-28 (file date on disk, 16:02-16:03; not a recorded conversion date)",
+      "tool": null,
+      "tool_note": "not named in the file: the SKP header reads \"SketchUp Model {21.0.391}\" (SketchUp 2021 format) - whether Revit wrote it directly or through another program is for Andriy to say",
+      "export_format": "skp",
+      "file": "sources/appliances/thermador/cad/converted/TCM24PS.skp",
+      "file_bytes": 121115,
+      "status": "file present on the laptop 2026-11-28; not yet opened in SketchUp by this repository (probe 1023)"
+     },
+     "note": "the archive also holds TCM24PS-2D.rfa (2D families, not a body) and TCM24PS.dwg (2D: 0 faces, probe 1022r)"
+    }
    },
    "companions": {
     "trim_kits": [
@@ -1075,10 +1120,28 @@
      ]
     },
     "vendor": null,
-    "vendor_absent": "the manufacturer publishes only DWG / RFA for this model (cad/16603868_T24IR905SP-Thermador-TradeCAD) - no SKP; it stays a planning box (Andriy, 2026-11-28)",
+    "vendor_absent": "the manufacturer publishes only DWG / RFA for this model (cad/16603868_T24IR905SP-Thermador-TradeCAD) - no SKP; it stays a planning box until Andriy converts the RFA through Revit and puts the result in sources/appliances/thermador/cad/converted/T24IR905SP.<skp|dwg|dae|ifc> (Andriy, 2026-11-28, spec A3 decision 3)",
     "notes": [
      "no panel part: the panel is the Cesar front the engine draws; no other panel is drawn here"
-    ]
+    ],
+    "convertible_from": {
+     "rfa": "sources/appliances/thermador/cad/16603868_T24IR905SP-Thermador-TradeCAD/T24IR905SP/T24IR905SP.rfa",
+     "archive": "sources/appliances/thermador/cad/16603868_T24IR905SP-Thermador-TradeCAD.zip",
+     "converted_dir": "sources/appliances/thermador/cad/converted",
+     "front": "-y",
+     "front_status": "ASSUMED until the converted file is looked at in SketchUp",
+     "conversion": {
+      "by": "Andriy - assumed from spec A3 decision 3 (the conversion is his); not written with the file",
+      "date": "2026-11-28 (file date on disk, 16:02-16:03; not a recorded conversion date)",
+      "tool": null,
+      "tool_note": "not named in the file: the SKP header reads \"SketchUp Model {21.0.391}\" (SketchUp 2021 format) - whether Revit wrote it directly or through another program is for Andriy to say",
+      "export_format": "skp",
+      "file": "sources/appliances/thermador/cad/converted/T24IR905SP.skp",
+      "file_bytes": 64086,
+      "status": "file present on the laptop 2026-11-28; not yet opened in SketchUp by this repository (probe 1023)"
+     },
+     "note": "the archive also holds T24IR905SP.dwg"
+    }
    },
    "documents": {
     "spec_sheet": {
@@ -1177,10 +1240,25 @@
      ]
     },
     "vendor": null,
-    "vendor_absent": "the manufacturer publishes only DWG / RFA for this model (cad/16603867_T24IF905SP-Thermador-TradeCAD) - no SKP; it stays a planning box (Andriy, 2026-11-28)",
+    "vendor_absent": "the manufacturer publishes only DWG / RFA for this model (cad/16603867_T24IF905SP-Thermador-TradeCAD) - no SKP; it stays a planning box until Andriy converts the RFA through Revit and puts the result in sources/appliances/thermador/cad/converted/T24IF905SP.<skp|dwg|dae|ifc> (Andriy, 2026-11-28, spec A3 decision 3)",
     "notes": [
      "no panel part: the panel is the Cesar front the engine draws; no other panel is drawn here"
-    ]
+    ],
+    "convertible_from": {
+     "rfa": "sources/appliances/thermador/cad/16603867_T24IF905SP-Thermador-TradeCAD/T24IF905SP/T24IF905SP.rfa",
+     "archive": "sources/appliances/thermador/cad/16603867_T24IF905SP-Thermador-TradeCAD.zip",
+     "converted_dir": "sources/appliances/thermador/cad/converted",
+     "front": "-y",
+     "front_status": "ASSUMED until the converted file is looked at in SketchUp",
+     "conversion": {
+      "by": null,
+      "date": null,
+      "tool": null,
+      "export_format": null,
+      "status": "not converted yet - Revit, done by Andriy (spec A3 decision 3); fill by / date / tool when the file is put in converted/"
+     },
+     "note": "the archive also holds T24IF905SP.dwg"
+    }
    },
    "documents": {
     "spec_sheet": {
@@ -1326,7 +1404,10 @@
      "materials": {
       "default": "APPLIANCE_STEEL",
       "dark": "APPLIANCE_DARK"
-     }
+     },
+     "light_file": "sources/appliances/thermador/cad/_ucon_light/VCIN36GWS.skp",
+     "light_facts": null,
+     "light_note": "made once by UCON::Appliances.prepare_vendor (spec A3); light_facts are read from the report beside the light file (_ucon_light/<MODEL>.json) - null here until a person copies them in after probe 1023"
     }
    },
    "documents": {
@@ -1462,7 +1543,10 @@
      "materials": {
       "default": "APPLIANCE_STEEL",
       "dark": "APPLIANCE_DARK"
-     }
+     },
+     "light_file": "sources/appliances/thermador/cad/_ucon_light/PCG366W.skp",
+     "light_facts": null,
+     "light_note": "made once by UCON::Appliances.prepare_vendor (spec A3); light_facts are read from the report beside the light file (_ucon_light/<MODEL>.json) - null here until a person copies them in after probe 1023"
     },
     "notes": [
      "SUPERSEDED 2026-11-28 (decision 4, spec A2): A1 seated the front flush with the worktop edge (p.43, one of two printed options); the back now stands on the backsplash plane"
