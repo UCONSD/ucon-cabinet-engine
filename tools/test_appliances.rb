@@ -1521,8 +1521,9 @@ check('A3: a converted .dwg / .dae / .ifc is imported into its own definition, t
 end
 
 # A5: was "A4: the version moved to 0.10.0" - A::VERSION == '0.10.0'.
-check('A5: the version moved to 0.11.0 (A4 was 0.10.0)') do
-  A::VERSION == '0.11.0'
+# A6: was "A5: the version moved to 0.11.0 (A4 was 0.10.0)" - A::VERSION == '0.11.0'.
+check('A6: the version moved to 0.12.0 (A5 was 0.11.0)') do
+  A::VERSION == '0.12.0'
 end
 
 # ---------------------------------------------------------------- A4
@@ -1560,7 +1561,8 @@ end
 
 check('A4: prepare_vendor tries the safe merge on its own copy, falls back to a fresh copy, hides what stays') do
   src = File.read(VENDOR_LIGHT_RB)
-  src.include?('merge_coplanar_safe!(d, coplanar_deg, merge)') && src.include?('restore_edge!') &&
+  # A6: was merge_coplanar_safe!(d, coplanar_deg, merge) - the call now passes erase_deg.
+  src.include?('merge_coplanar_safe!(d, coplanar_deg, merge, erase_deg: erase_deg)') && src.include?('restore_edge!') &&
     src.include?("mode == 'smooth_only'") && src.include?('work = unique_copy(su, vdef)') &&
     src.include?('e.hidden = true') && src.include?("row['mode'] = mode") && !src.include?('def merge_coplanar!(')
 end
@@ -1723,7 +1725,8 @@ check('A5.3: the algorithm is the A4 one with the account added; SMOOTH_ONLY unt
   ms = src[/def merge_coplanar_safe!.*?\n    end\n/m].to_s
   probe = File.expand_path('probes/a5_merge_diagnose.rb', __dir__)
   ms.include?('merge_fail_reason(') && ms.include?('note_merge!(') && ms.include?('return stat unless stat') &&
-    ms.include?('safe_merge_edge?(') && src.include?('def merge_coplanar_safe!(defn, tol_deg, stat, trace = nil)') &&
+    # A6: was 'def merge_coplanar_safe!(defn, tol_deg, stat, trace = nil)' - erase_deg added as a keyword.
+    ms.include?('safe_merge_edge?(') && src.include?('def merge_coplanar_safe!(defn, tol_deg, stat, trace = nil, erase_deg: nil)') &&
     src.include?('merge = new_merge_stat') && src.include?('e.hidden = true') && File.file?(probe) &&
     File.read(probe).include?('m.abort_operation') && File.read(probe).include?("MODEL = 'DWHD660EPR'") &&
     !src.match?(/decimat\w*!|simplif\w*!/)
@@ -1748,6 +1751,102 @@ end
 check('A5.4: PCG366W is one mesh with no parts - a catalogue fact, decimation not done (decision 14)') do
   mp = A.body('PCG366W')['vendor']['mesh_parts']
   mp['parts'].zero? && mp['faces_in_one_mesh'] == 41_518 && mp['source'].include?('probe 1030') && mp['decimation'].include?('14')
+end
+
+# ---- A6 (spec claude/spec-2026-11-28-appliances-a6-merge-erase-angle.md, probe 1034r) ----
+
+check('A6.1: rules.json vendor_light erase_deg 0.02 with its source; coplanar_deg 0.5 stays; rules revision 2') do
+  r = A.light_rules
+  r['erase_deg'] == 0.02 && r['coplanar_deg'] == 0.5 && r['version'] == 2 &&
+    r['erase_deg_source'].include?('1034r') && r['erase_deg_source'].include?('NOT A SKETCHUP CONSTANT') &&
+    A.erase_tol_deg(nil) == 0.02 && A.erase_tol_deg(0.005) == 0.005
+end
+
+check('A6.1: an edge is erased only below erase_deg; up to coplanar_deg it is hidden; other materials never') do
+  z = [0, 0, 1]
+  tilt = lambda do |deg|
+    a = deg * Math::PI / 180
+    [Math.sin(a), 0, Math.cos(a)]
+  end
+  same = [%w[M M], %w[M M]]
+  A.merge_decision([z, tilt.call(0.01)], same) == :erase &&
+    A.merge_decision([z, tilt.call(0.058922)], same) == :hide && # the lowest broken angle of probe 1034r
+    A.merge_decision([z, tilt.call(0.3)], same) == :hide &&
+    A.merge_decision([z, tilt.call(0.6)], same).nil? &&
+    A.merge_decision([z, tilt.call(0.01)], [%w[M M], %w[N N]]).nil? &&
+    A.merge_decision([z, tilt.call(0.03)], same, erase_deg: 0.05) == :erase &&
+    A.merge_decision([z, tilt.call(0.01)], same, erase_deg: 0.005) == :hide
+end
+
+check('A6.1: merge_coplanar_safe! decides by merge_decision, counts kept_angle, the safe test uses erase_deg') do
+  src = File.read(VENDOR_LIGHT_RB)
+  ms = src[/def merge_coplanar_safe!.*?\n    end\n/m].to_s
+  ms.include?('merge_decision(ns, ms, erase_deg: erase_deg, coplanar_deg: tol_deg)') && ms.include?("stat['kept_angle']") &&
+    ms.include?('tol_deg: erase_tol_deg(erase_deg)') && ms.include?("stat['erase_deg'] = erase_tol_deg(erase_deg)") &&
+    src.include?('def prepare_vendor(model_no = nil, keep_textures: false, soft_deg: nil, coplanar_deg: nil, erase_deg: nil)') &&
+    # hide_coplanar! keeps coplanar_deg - the band erase_deg..coplanar_deg is hidden, not erased
+    src[/def hide_coplanar!.*?\n    end\n/m].to_s.include?('tol_deg: tol_deg') &&
+    # SMOOTH_ONLY fallback untouched
+    src.include?("if mode == 'smooth_only'") && src.include?('work = unique_copy(su, vdef)')
+end
+
+check('A6.2: the merge check looks through the first still-valid other edge of each old face') do
+  f = 'F12'
+  alive, got = A.probe_faces([nil, [f, 'N1']], [[f, 'N2']])
+  gone, none = A.probe_faces([nil, nil], [[f, 'N2']])
+  first, = A.probe_faces([[f, 'A'], [f, 'B']], [[f, 'C']])
+  alive && got == [f] && !gone && none.empty? && first &&
+    A.probe_faces([['X', 'A']], [['Y', 'B']]) == [true, []] && # both valid, no common face - no_face as before
+    File.read(VENDOR_LIGHT_RB).include?('alive, got = probe_faces(s1, s2)')
+end
+
+check('A6.3: the MODE line says kept for angle, erase_deg and rounds; an A5-shaped stat prints as before') do
+  st = A.new_merge_stat.merge('erased' => 12, 'kept_angle' => 40, 'erase_deg' => 0.02, 'rounds' => 3)
+  w = A.light_mode_words('PCG366W', 'merged', st)
+  old = A.light_mode_words('X', 'merged', { 'erased' => 3 })
+  w.include?('12 coplanar edges erased') && w.include?('40 coplanar edges kept (angle >= erase_deg 0.02') &&
+    w.include?('3 rounds') && !old.include?('erase_deg') && old.include?('3 coplanar edges erased')
+end
+
+check('A6.3: <MODEL>.json carries erase_deg and the rules revision; a copy made otherwise is called stale') do
+  src = File.read(VENDOR_LIGHT_RB)
+  cur = { 'light_rules_version' => 2, 'params' => { 'erase_deg' => 0.02 } }
+  src.include?("'erase_deg' => erase_tol_deg(erase_deg)") && src.include?("'light_rules_version' => light_rules['version']") &&
+    A.light_copy_stale_words('PCG366W', cur).nil? &&
+    A.light_copy_stale_words('PCG366W', { 'params' => { 'coplanar_deg' => 0.5 } }).include?('STALE') &&
+    A.light_copy_stale_words('PCG366W', { 'params' => { 'coplanar_deg' => 0.5 } }).include?('before A6') &&
+    A.light_copy_stale_words('PCG366W', cur.merge('params' => { 'erase_deg' => 0.005 })).include?('erase_deg 0.005 vs 0.02') &&
+    A.light_copy_stale_words('PCG366W', nil).include?('unknown')
+end
+
+check('A6.3: put_body hears that a light copy on disk is stale, and still uses it') do
+  Dir.mktmpdir do |root|
+    old = A.vendor_root
+    begin
+      A.vendor_root = root
+      orig = File.join(root, A.body('PCG366W')['vendor']['file'])
+      lite = File.join(root, A.light_file('PCG366W'))
+      FileUtils.mkdir_p(File.dirname(orig))
+      FileUtils.mkdir_p(File.dirname(lite))
+      File.write(orig, 'o')
+      File.write(lite, 'l')
+      File.utime(Time.now, Time.now - 3600, orig)
+      meta = lite.sub(/\.skp\z/, '.json')
+      File.write(meta, JSON.generate('params' => { 'coplanar_deg' => 0.5 }))
+      stale = A.vendor_file_choice('PCG366W')
+      File.write(meta, JSON.generate('light_rules_version' => 2, 'params' => { 'erase_deg' => 0.02 }))
+      fresh = A.vendor_file_choice('PCG366W')
+      stale['detail'] == 'light' && stale['why'].to_s.include?('STALE') && fresh['detail'] == 'light' && fresh['why'].nil?
+    ensure
+      A.vendor_root = old
+    end
+  end
+end
+
+check('A6.4: the TCMTK30RS frame is a FACE on purpose - thickness not printed on p.229, drawn by the d = 0 branch') do
+  fr = A.body_parts('TCM24PS', 'trim_kit_30').find { |p| p['name'].include?('TCMTK30RS') }
+  fr['d'].zero? && fr['w'] == 755 && fr['h'] == 498 && fr['source'].include?('its thickness is not printed') &&
+    File.read(BODIES_RB).include?('# a FACE in the x-z plane: a printed outline with no printed thickness')
 end
 
 puts "#{$checks} checks, #{$fails.size} failures"

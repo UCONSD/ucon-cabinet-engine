@@ -36,18 +36,20 @@ module UCON
     # prepare_vendor('PCG366W') or prepare_vendor (every model with a vendor
     # body, converted files included). Probe-safe: no dialog, a Hash back.
     #   { 'ok', 'models' => [{ 'model', 'ok', 'before', 'after', 'light_file', 'findings' }], 'findings' }
-    def prepare_vendor(model_no = nil, keep_textures: false, soft_deg: nil, coplanar_deg: nil)
+    #   erase_deg (A6): edges are ERASED only below it (rules.json vendor_light.erase_deg,
+    #   0.02); pass another to find the working number from a probe without editing code.
+    def prepare_vendor(model_no = nil, keep_textures: false, soft_deg: nil, coplanar_deg: nil, erase_deg: nil)
       self.vendor_root = REPO_ROOT
       list = model_no ? [model_no.to_s] : all.map { |a| a['model'] }.select { |m| vendor_spec(m) }
       rows = list.map do |m|
-        prepare_one(m, keep_textures: keep_textures, soft_deg: soft_deg, coplanar_deg: coplanar_deg)
+        prepare_one(m, keep_textures: keep_textures, soft_deg: soft_deg, coplanar_deg: coplanar_deg, erase_deg: erase_deg)
       rescue StandardError => e
         { 'model' => m, 'ok' => false, 'findings' => ["#{m}: failed: #{e.class}: #{e.message}"] }
       end
       { 'ok' => rows.all? { |r| r['ok'] }, 'models' => rows, 'findings' => rows.flat_map { |r| r['findings'] } }
     end
 
-    def prepare_one(model_no, keep_textures: false, soft_deg: nil, coplanar_deg: nil)
+    def prepare_one(model_no, keep_textures: false, soft_deg: nil, coplanar_deg: nil, erase_deg: nil)
       su = Sketchup.active_model
       findings = []
       v = vendor_spec(model_no)
@@ -76,7 +78,7 @@ module UCON
         work = unique_copy(su, vdef)
         tree = defs_in(work)
         merge = new_merge_stat
-        tree.each { |d| merge_coplanar_safe!(d, coplanar_deg, merge) }
+        tree.each { |d| merge_coplanar_safe!(d, coplanar_deg, merge, erase_deg: erase_deg) }
         tried = merge['broken'].zero? ? light_copy_problems(model_no, before, mesh_stats(work)) : []
         mode = light_mode(merge['broken'], tried)
         if mode == 'smooth_only'
@@ -114,12 +116,13 @@ module UCON
         row['before'] = before
         row['after'] = after
         row['params'] = { 'soft_deg' => soft_deg || light_rules['soft_deg'], 'coplanar_deg' => coplanar_deg || light_rules['coplanar_deg'],
-                          'keep_textures' => keep_textures }
+                          'erase_deg' => erase_tol_deg(erase_deg), 'keep_textures' => keep_textures }
         if row['ok']
           File.write(dst.sub(/\.skp\z/, '.json'),
                      JSON.pretty_generate(row.merge('source_file' => v['file'], 'source' => v['source'],
                                                     'prepared' => Time.now.strftime('%Y-%m-%d %H:%M'),
-                                                    'sketchup' => Sketchup.version, 'appliances' => VERSION)))
+                                                    'sketchup' => Sketchup.version, 'appliances' => VERSION,
+                                                    'light_rules_version' => light_rules['version'])))
         end
       ensure
         su.abort_operation
@@ -198,8 +201,15 @@ module UCON
     # edge, so every number in a smooth_only report is that ONE round (stat
     # 'rounds' says which). "erased 0, broken 157" (TCM24PS) means: in round 1
     # not one merge of the batch healed - not that no edge in the model could.
-    def merge_coplanar_safe!(defn, tol_deg, stat, trace = nil)
+    #
+    # A6 (probe 1034r): the edge is ERASED only when merge_decision says :erase
+    # - angle below erase_deg (0.02). An edge flat within coplanar_deg but not
+    # within erase_deg is counted once in 'kept_angle' and left standing for
+    # hide_coplanar!. The check of a merge looks through the first still-valid
+    # other edge of each old face (probe_faces), not one fixed edge - A6.2.
+    def merge_coplanar_safe!(defn, tol_deg, stat, trace = nil, erase_deg: nil)
       ents = defn.entities
+      stat['erase_deg'] = erase_tol_deg(erase_deg)
       tol = light_rules['merge_area_tol_ratio']
       %w[why_not_healed why_not_put_back].each { |k| stat[k] ||= {} }
       never = {}
@@ -213,22 +223,30 @@ module UCON
           next if used[fs[0]] || used[fs[1]]
 
           f1, f2 = fs
-          next unless merge_edge?(fs.map { |f| normal_a(f) }, fs.map { |f| mat_key(f) }, tol_deg: tol_deg)
+          ns = fs.map { |f| normal_a(f) }
+          ms = fs.map { |f| mat_key(f) }
+          act = merge_decision(ns, ms, erase_deg: erase_deg, coplanar_deg: tol_deg)
+          next unless act
 
           s = e.start.position
           t = e.end.position
           next if never[key.call(s, t)]
 
+          if act == :hide
+            stat['kept_angle'] = stat['kept_angle'].to_i + 1
+            never[key.call(s, t)] = true
+            next
+          end
+
           shared = (f1.vertices & f2.vertices).size
-          unless safe_merge_edge?(fs.map { |f| normal_a(f) }, fs.map { |f| mat_key(f) },
-                                  shared_vertices: shared, same_face: f1 == f2, tol_deg: tol_deg)
+          unless safe_merge_edge?(ns, ms, shared_vertices: shared, same_face: f1 == f2, tol_deg: erase_tol_deg(erase_deg))
             stat['unsafe'] += 1
             never[key.call(s, t)] = true
             next
           end
-          p1 = (f1.edges - [e]).first
-          p2 = (f2.edges - [e]).first
-          next unless p1 && p2
+          p1 = f1.edges - [e]
+          p2 = f2.edges - [e]
+          next if p1.empty? || p2.empty?
 
           used[f1] = used[f2] = true
           far = (f2.vertices - [e.start, e.end]).map { |v| v.position.to_a }
@@ -242,8 +260,11 @@ module UCON
         stat['rounds'] = stat['rounds'].to_i + 1
         ents.erase_entities(batch.map { |b| b[:e] })
         batch.each do |b|
-          alive = b[:p1].valid? && b[:p2].valid?
-          got = alive ? b[:p1].faces & b[:p2].faces : []
+          side = ->(es) { es.map { |pe| pe.valid? ? pe.faces : nil } }
+          s1 = side.call(b[:p1])
+          s2 = side.call(b[:p2])
+          alive, got = probe_faces(s1, s2)
+          stat['probe_fallback'] = stat['probe_fallback'].to_i + 1 if alive && (s1.first.nil? || s2.first.nil?)
           why = merge_fail_reason(b[:a1], b[:a2], got.map(&:area), probes_valid: alive, tol_ratio: tol)
           note_merge!(stat, why, b[:deg], b[:gap])
           if why.nil?

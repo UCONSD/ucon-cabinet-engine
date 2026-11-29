@@ -37,7 +37,7 @@ module UCON
     # extension loader reads it from here; the panel shows it beside the
     # engine's core version. Two extensions, two clocks, on purpose - a shared
     # number would make "the engine runs without appliances" untestable.
-    VERSION = '0.11.0'
+    VERSION = '0.12.0'
 
     module_function
 
@@ -732,7 +732,41 @@ module UCON
       got, why = light_choice(detail, mt.call(v['file']), mt.call(lf))
       return { 'detail' => nil, 'file' => nil, 'why' => why } unless got
 
+      if got == 'light'
+        # A6.3: a copy made under other rules is SAID to be stale, never
+        # rebuilt here - prepare_vendor is a deliberate step with a report.
+        meta_path = File.join(vendor_root, lf.sub(/\.skp\z/, '.json'))
+        meta = begin
+          File.file?(meta_path) ? JSON.parse(File.read(meta_path)) : nil
+        rescue JSON::ParserError
+          nil
+        end
+        why = light_copy_stale_words(model, meta)
+        return { 'detail' => got, 'file' => lf, 'why' => why }
+      end
+
       { 'detail' => got, 'file' => got == 'light' ? lf : v['file'], 'why' => why && "#{model}: #{why}" }
+    end
+
+    # A6.3: the light copy is STALE when it was made with another erase_deg or
+    # another revision of the vendor_light rules (rules.json vendor_light.version)
+    # than the ones in force. meta: its <MODEL>.json, parsed, or nil. Returns
+    # the line for put_body's findings, or nil when the copy is current. A copy
+    # from before A6 has neither key - it erased edges up to coplanar_deg, so
+    # it is stale by definition, and the line says that rather than guessing.
+    def light_copy_stale_words(model, meta)
+      want_v = light_rules['version']
+      want_e = erase_tol_deg(nil)
+      return "#{model}: light copy has no <MODEL>.json beside it - the rules it was made with are unknown; run prepare_vendor('#{model}') again" unless meta.is_a?(Hash)
+
+      got_v = meta['light_rules_version']
+      got_e = (meta['params'] || {})['erase_deg']
+      diffs = []
+      diffs << "rules revision #{got_v.nil? ? 'none (before A6)' : got_v} vs #{want_v}" unless got_v == want_v
+      diffs << "erase_deg #{got_e.nil? ? 'none (before A6)' : format('%g', got_e)} vs #{format('%g', want_e)}" unless got_e && (got_e.to_f - want_e).abs < 1e-9
+      return nil if diffs.empty?
+
+      "#{model}: light copy is STALE - made with #{diffs.join(', ')} - it is still used; run prepare_vendor('#{model}') again to rebuild it"
     end
 
     # The angle between two normals, in degrees. Vectors as [x, y, z].
@@ -767,6 +801,44 @@ module UCON
       return false unless shared_vertices == 2
 
       merge_edge?(normals, materials, tol_deg: tol_deg)
+    end
+
+    # A6.1 (probe 1034r, five files): EVERY broken merge was two faces at
+    # 0.058922 .. 0.499708 deg that SketchUp did not take as one plane - it
+    # deleted both on the erase - and none below 0.02 deg. coplanar_deg 0.5 is
+    # OUR word for "looks flat" and stays the hiding rule; erasing needs
+    # SketchUp's own, much tighter one, which it does not publish. erase_deg is
+    # the working number from those data (rules.json says so beside it).
+    def erase_tol_deg(erase_deg)
+      (erase_deg || light_rules['erase_deg'] || 0.02).to_f
+    end
+
+    # What the merge does with an edge between two faces: :erase (one plane by
+    # the tight test - the merge may try it), :hide (flat to the eye, not to
+    # SketchUp - soft + smooth + hidden later, never erased), nil (not a
+    # coplanar edge at all). Same materials rule as merge_edge?.
+    def merge_decision(normals, materials, erase_deg: nil, coplanar_deg: nil)
+      return nil unless merge_edge?(normals, materials, tol_deg: coplanar_deg)
+
+      merge_edge?(normals, materials, tol_deg: erase_tol_deg(erase_deg)) ? :erase : :hide
+    end
+
+    # A6.2 (probe 1034r: 25 probe_gone on five files). The check looked through
+    # ONE other edge of each old face; when a neighbouring merge in the same
+    # batch left that edge collinear with another at a vertex of degree two,
+    # SketchUp joined the two into one edge and the probe edge object was gone -
+    # the merge had healed, the check could not see it, and the edge was put
+    # back. Now every other edge of each old face is kept, in order, and the
+    # first one still valid is the probe. side1 / side2: one entry per probe
+    # edge, nil when it is no longer valid, else the faces it borders now.
+    # Returns [alive, faces bounded by both probes]. Not alive only when NO edge
+    # of an old face survived - that is still probe_gone.
+    def probe_faces(side1, side2)
+      a = side1.to_a.compact.first
+      b = side2.to_a.compact.first
+      return [false, []] unless a && b
+
+      [true, a & b]
     end
 
     # ...and after the erase, the two faces must be ONE face with the sum of
@@ -847,6 +919,7 @@ module UCON
     def new_merge_stat
       { 'erased' => 0, 'unsafe' => 0, 'restored' => 0, 'broken' => 0, 'hidden' => 0,
         'why_not_healed' => {}, 'why_not_put_back' => {}, 'rounds' => 0,
+        'kept_angle' => 0, 'probe_fallback' => 0, 'erase_deg' => nil,
         'healed_deg_max' => nil, 'failed_deg_min' => nil, 'failed_deg_max' => nil,
         'healed_gap_mm_max' => nil, 'failed_gap_mm_min' => nil, 'failed_gap_mm_max' => nil }
     end
@@ -948,6 +1021,13 @@ module UCON
       m = merge || {}
       base = format('%s: light copy mode %s - %d coplanar edges erased, %d skipped as unsafe, %d put back, %d could not be put back',
                     model, mode.to_s.upcase, m['erased'].to_i, m['unsafe'].to_i, m['restored'].to_i, m['broken'].to_i)
+      # A6.3: what the angle rule left standing, and how many rounds it took.
+      # An A4/A5-shaped stat (no erase_deg) prints as before.
+      unless m['erase_deg'].nil?
+        base += format('; %d coplanar edges kept (angle >= erase_deg %g, soft + smooth + hidden, never erased); %d rounds',
+                       m['kept_angle'].to_i, m['erase_deg'].to_f, m['rounds'].to_i)
+        base += format('; %d merges checked through a second probe edge', m['probe_fallback'].to_i) if m['probe_fallback'].to_i.positive?
+      end
       why = merge_why_words(m)
       base = "#{base}#{why}" unless why.empty?
       return base if mode == 'merged'

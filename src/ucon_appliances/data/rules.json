@@ -130,6 +130,10 @@
  },
  "vendor_light": {
   "coplanar_deg": 0.5,
+  "erase_deg": 0.02,
+  "erase_deg_source": "spec A6 (2026-11-28), probe 1034r on all five vendor files: 1 955 broken merges, every one no_face / no_face_at_line, angle 0.058922..0.499708 deg; 0 broken below 0.02 deg. A WORKING NUMBER FROM THESE DATA, NOT A SKETCHUP CONSTANT - healed and broken overlap at 0.059..0.086 deg (PCG366W), so one angle cannot separate them cleanly; 0.02 keeps a margin below the lowest broken one. An edge is ERASED only below erase_deg; between erase_deg and coplanar_deg it is soft + smooth + hidden (hide_coplanar!), never erased. prepare_vendor(erase_deg:) overrides it for a probe",
+  "version": 2,
+  "version_note": "the light-copy rules revision a copy is made with, written into <MODEL>.json (light_rules_version); a copy whose revision or erase_deg differs from these is reported stale by put_body, not rebuilt. 1 = A3/A4/A5 (no erase_deg), 2 = A6 (erase_deg)",
   "soft_deg": 20,
   "color_tol": 8,
   "bounds_tol_mm": 0.1,
