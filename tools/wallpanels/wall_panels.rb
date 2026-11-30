@@ -375,7 +375,7 @@ module UCON
           ce = spec['clips']['edge'].to_f
           prow = g[:panels].reject { |p| p[:glued] || [p[:x0] + ce, p[:x1] - ce].none? { |x| x > fa - EPS && x < fb + EPS } }.flat_map { |p| clip_rows(spec, p) }.uniq
           prow = rows if spec['clips']['fixed']
-          while (hit = prow.find { |r| z > r - CLIP_R - EPS && z < r + CLIP_R + EPS })
+          while (hit = prow.find { |r| z > r - clip_r - EPS && z < r + clip_r + EPS })
             z = r1(hit + wn / 2)
           end
           z
@@ -519,8 +519,22 @@ module UCON
       # 2026-10-17 (Main Kitchen): a frame lower than its two edge rails (PIER 2694..2917 = 223 < 152 + 98) is one piece
       return solid(a, b, z0, z1, kind) if z1 - z0 < bw + tw - EPS
       rails = [[z0, r1(z0 + bw), bw == ww ? '6' : '4'], [r1(z1 - tw), z1, tw == ww ? '6' : '4']]
-      need = rows.select { |z| z - CLIP_R > z0 + EPS && z + CLIP_R < z1 - EPS }
-                 .reject { |z| rails.any? { |c, d, _| z - CLIP_R >= c - EPS && z + CLIP_R <= d + EPS } }
+      need = rows.select { |z| z - clip_r > z0 + EPS && z + clip_r < z1 - EPS }
+                 .reject { |z| rails.any? { |c, d, _| z - clip_r >= c - EPS && z + clip_r <= d + EPS } }
+      # 2026-11-17 (AP ML Foyer v2.4, Minifitlock male D40): a row inside a 4" EDGE rail whose D40 overhangs it (row 75
+      # below the panel top on a 98 top rail: 3915 - 20 < 3902) widens that edge rail to 6" when the 6" carries it;
+      # only for a clip wider than the old D25 - the Fastmount walls are laid out exactly as before
+      if clip_r > CLIP_R + EPS
+        need.reject! do |z|
+          rails.each_with_index.any? do |(c, d, code), i|
+            next false unless code == '4' && z > c - EPS && z < d + EPS
+            wide = i.zero? ? [c, r1(c + ww), '6'] : [r1(d - ww), d, '6']
+            next false unless z - clip_r >= wide[0] - EPS && z + clip_r <= wide[1] + EPS
+            rails[i] = wide
+            true
+          end
+        end
+      end
       # 2026-10-17: a horizontal panel joint inside the frame gets a rail behind it (no raw wall through a joint)
       hseams.each do |s0, s1|
         next unless s0 > z0 + EPS && s1 < z1 - EPS
@@ -530,11 +544,11 @@ module UCON
       # rows closer than one 4" rail can carry share one rail centred between them (AP ML Foyer 2026-10-16: two panel
       # rows 55 apart on one band frame gave two overlapping rails); one row per rail as before otherwise
       groups = []
-      need.sort.each { |z| groups.last && z - groups.last.first <= wn - 2 * CLIP_R + EPS ? groups.last << z : groups << [z] }
+      need.sort.each { |z| groups.last && z - groups.last.first <= wn - 2 * clip_r + EPS ? groups.last << z : groups << [z] }
       # 2026-10-17 (Main Kitchen): a clip-row rail must not overlap another rail. It is pushed off an edge / seam rail
       # while it still carries its rows (S09: 6" bottom rail 2694..2846 + the row 2868); two rows too far apart for one
       # 4" rail and too close for two (3040 / 3117 over 2917..3015) share one 6" rail.
-      fits = ->(r, g) { g.all? { |z| z - CLIP_R >= r[0] - EPS && z + CLIP_R <= r[1] + EPS } }
+      fits = ->(r, g) { g.all? { |z| z - clip_r >= r[0] - EPS && z + clip_r <= r[1] + EPS } }
       place = lambda do |g, w, code|
         c = (g.first + g.last) / 2.0
         r = [r1(c - w / 2), r1(c + w / 2), code]
@@ -648,7 +662,7 @@ module UCON
     end
 
     def sits?(mem, x, z)
-      mem.any? { |m| x - CLIP_R >= m[:x0] - 0.05 && x + CLIP_R <= m[:x1] + 0.05 && z - CLIP_R >= m[:z0] - 0.05 && z + CLIP_R <= m[:z1] + 0.05 }
+      mem.any? { |m| x - clip_r >= m[:x0] - 0.05 && x + clip_r <= m[:x1] + 0.05 && z - clip_r >= m[:z0] - 0.05 && z + clip_r <= m[:z1] + 0.05 }
     end
 
     # ------------------------------------------------------------------ drilling
@@ -693,7 +707,8 @@ module UCON
           ml = wx; mw = hz; along = h[:x] - m[:x0]; across = h[:z] - m[:z0]
         end
         [fr[:id], m[:name], f1(ml), f1(mw), f1(along), f1(across), f1(h[:x] - fr[:x0]), f1(h[:z] - fr[:z0]),
-         f1(c['hole_d']), f1(c['frame_depth']), h[:id]]
+         # 2026-11-17 (Minifitlock): frame_depth 0 = no hole, the row is a MARK for the surface-mounted male plate
+         *(c['frame_depth'].to_f.positive? ? [f1(c['hole_d']), f1(c['frame_depth'])] : ["MARK D#{f1(c['male_d'] || c['hole_d'])}", '0 (male on the face)']), h[:id]]
       end.compact
       rows.sort_by { |r| [r[0], r[1], r[4].to_f] }
     end
@@ -766,7 +781,14 @@ module UCON
     end
 
     # ------------------------------------------------------------------ everything for one wall
+    # 2026-11-17 (AP ML Foyer v2.4, Minifitlock): the clip footprint on the frame = clips.male_d / 2 (male plate D40
+    # screwed on the member face, r 20); without male_d the old D25 recess (CLIP_R 12.5) - Fastmount walls unchanged
+    def clip_r
+      @clip_r || CLIP_R
+    end
+
     def build(spec)
+      @clip_r = spec['clips'] && spec['clips']['male_d'] ? spec['clips']['male_d'].to_f / 2 : CLIP_R
       g = grid(spec)
       # 2026-10-19 (AP Office niche sides, Andriy): subframe.none - every panel glued straight to the wall, no backing
       # frame, no clips, no drilling (build_up face = panel_t); the wall carries panels only

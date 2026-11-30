@@ -134,6 +134,12 @@ echo "===== 2. stage, BY NAME ====="
 # 2026-11-11, Mac Mini: 1791 Primary Bath v0.8 (study, +3/4", not released) and v0.9 - back to the KPS height,
 # drains stay (left drain measured by Andriy = right, 23 1/4"), sink drain bodies modelled and centred on the trap.
 # 7 files predicted; the list must print 7.
+# 2026-11-11, Mac Mini: commit 602ea3a (7 files above).
+# 2026-11-16, Mac Mini: Inessa MEP SAMPLE v0.1 - pushed (e6b75f5).
+# 2026-11-16, Mac Mini: Inessa MEP SAMPLE v0.2 - pushed (b0b997f).
+# 2026-11-16, Mac Mini: Inessa v0.2 rebuilt before sending - no internal names in the SOURCE column. Never committed by
+# this script: it went with the office snapshot wip/office-2026-11-30 (a0be35e), merged into main 2026-11-30 - its
+# list is removed.
 # 2026-11-27, Mac (LA Demo Kitchen): core 1.9.35 - engine story S1 of claude/spec-2026-11-27-engine-la-backlog.md:
 # PJ0151 (wall filler H.120, p.434) in the registry, filler takes its family neighbour's reduced height (HEIGHT REDUCTION).
 # PE1299 NOT added (no printed page) - see claude/findings-2026-11-27-s1-pj0151-pe1299.md.

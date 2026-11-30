@@ -1,0 +1,81 @@
+{
+  "room": "7612-MST",
+  "revision": "R02",
+  "estimate": "T_00017",
+  "master": "INTBA",
+  "finishes": {
+    "front": "RC97 Intarsio Castagno Sbiancato",
+    "gola": "none (push-to-open)",
+    "carcass": "MS51 Grigio Fumo",
+    "drawers": "Legrabox Inox",
+    "mounting": "Sospeso",
+    "opening": "push-to-open",
+    "panels": "LC97 Castagno Sbiancato",
+    "top": "Cesar veneer 22 LC97 (code tbd)",
+    "basin": "by others (stone pedestal)",
+    "mirror": "by others"
+  },
+  "items": [
+    {
+      "ref": "60918",
+      "kind": "unit",
+      "code": "BA60601",
+      "x": 18,
+      "y": 98,
+      "hung": true
+    },
+    {
+      "ref": "61138",
+      "kind": "unit",
+      "code": "BA60957",
+      "x": 1307.5,
+      "y": 98,
+      "hung": true
+    },
+    {
+      "ref": "61352",
+      "kind": "unit",
+      "code": "BA60957",
+      "x": 2207.5,
+      "y": 98,
+      "hung": true
+    },
+    {
+      "ref": "61508",
+      "kind": "unit",
+      "code": "BA60601",
+      "x": 3797,
+      "y": 98,
+      "hung": true
+    },
+    {
+      "ref": "51154",
+      "kind": "panel",
+      "code": "PAN018",
+      "pos": [
+        18,
+        98,
+        0,
+        270
+      ],
+      "X": 495,
+      "Y": 585,
+      "finish": "LC97"
+    },
+    {
+      "ref": "51250",
+      "kind": "panel",
+      "code": "PAN018",
+      "pos": [
+        4415,
+        98,
+        0,
+        270
+      ],
+      "X": 495,
+      "Y": 585,
+      "finish": "LC97"
+    }
+  ],
+  "source": "7612_Hillside_Dr_Master_Bath_R02_v0.1.skp / M-MST Master Bath"
+}

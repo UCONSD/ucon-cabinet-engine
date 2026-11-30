@@ -234,10 +234,22 @@ module UCON
       # height: WallPanels.cab_top (fit_niche: niche head - top_gap; else TM's tm_top_ffl). Width: niche - 2 x side_gap
       top = WallPanels.cab_top(spec, o) || o['h'].to_f - cb['top_gap'].to_f
       ft = cb['front_t'].to_f; dp = cb['depth'].to_f; g = cb['gap'].to_f
-      zl = ffl + g; zl1 = zl + cb['lower_h'].to_f
-      [box(t, "#{id} cabinet carcass (TM, envelope)", x0, x1, face + ft, face + dp, ffl, top),
-       box(t, "#{id} front lower #{cb['doors'][0]} (TM)", x0, x1, face, face + ft, zl, zl1),
-       box(t, "#{id} front upper #{cb['doors'][1]} (TM)", x0, x1, face, face + ft, zl1 + g, top - g)]
+      # 2026-11-15 (AP Foyer v2, Andriy): optional FULL-OVERLAY fronts - front_floor_gap above FFL, front_top_gap under
+      # the carcass top (0 = to the top), `leaves` side by side with leaf_joint between them; without these keys the old
+      # single-leaf fronts with gap g all round are drawn (v1 unchanged)
+      fg = cb.key?('front_floor_gap') ? cb['front_floor_gap'].to_f : g
+      tg = cb.key?('front_top_gap') ? cb['front_top_gap'].to_f : g
+      n = (cb['leaves'] || 1).to_i; lj = cb['leaf_joint'].to_f
+      zl = ffl + fg; zl1 = zl + cb['lower_h'].to_f
+      lw = (x1 - x0 - (n - 1) * lj) / n
+      cols = (0...n).map { |k| [x0 + k * (lw + lj), x0 + k * (lw + lj) + lw] }
+      list = [box(t, "#{id} cabinet carcass (TM, envelope)", x0, x1, face + ft, face + dp, ffl, top)]
+      cols.each_with_index do |(a, b), k|
+        tag = n == 1 ? '' : " #{%w[L R][k] || k + 1}"
+        list << box(t, "#{id} front lower#{tag} #{cb['doors'][n == 1 ? 0 : k]} (TM)", a, b, face, face + ft, zl, zl1)
+        list << box(t, "#{id} front upper#{tag} #{cb['doors'][n == 1 ? 1 : k]} (TM)", a, b, face, face + ft, zl1 + g, top - tg)
+      end
+      list
     end
 
     # ------------------------------------------------------------------ SketchUp side (ARMED only)
