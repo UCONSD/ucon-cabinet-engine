@@ -132,15 +132,9 @@ echo "===== 2. stage, BY NAME ====="
 # 7 files predicted; the list must print 7.
 # 2026-11-11, Mac Mini: commit 602ea3a (7 files above).
 # 2026-11-16, Mac Mini: Inessa MEP SAMPLE v0.1 - pushed (e6b75f5).
-# 2026-11-16, Mac Mini: Inessa MEP SAMPLE v0.2 - REQUIRED locations instead of the as-is photo points; engine: colour by
-# trade (@mep_colors), c[:levels] on the height ordinate; soffit + generic oven / hood insert (probe 93), unit 10 recon (90-92).
-# 8 files predicted; the list must print 8.
-git add tools/layout/mep_drawing_set.rb \
-        tools/mep/projects/inessa_kit_asis.json \
-        tools/mep/probes/inessa/INESSA_90_diag_recon.rb \
-        tools/mep/probes/inessa/INESSA_91_unit10_faces.rb \
-        tools/mep/probes/inessa/INESSA_92_unit10_agg.rb \
-        tools/mep/probes/inessa/INESSA_93_soffit_generic.rb \
+# 2026-11-16, Mac Mini: Inessa MEP SAMPLE v0.2 - pushed (b0b997f).
+# 2026-11-16, Mac Mini: Inessa v0.2 rebuilt before sending - no internal names in the SOURCE column. 3 files predicted.
+git add tools/mep/projects/inessa_kit_asis.json \
         tools/mep/probes/inessa/INESSA_94_mep_set_v02.rb \
         build/go.sh
 

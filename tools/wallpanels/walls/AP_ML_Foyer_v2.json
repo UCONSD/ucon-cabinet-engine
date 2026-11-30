@@ -1,0 +1,837 @@
+{
+ "_about": "AP Capital ML Foyer - the ROOM: which wall JSONs, in which order, and everything the LayOut set needs that is not wall geometry (sheet texts, questions, scenes). The walls themselves: AP_ML_Foyer_B.json, AP_ML_Foyer_A.json. Snapshot for the writer: tools/wallpanels/room_snapshot.rb.",
+ "id": "AP_ML_Foyer_v2",
+ "model": "AP_ML_Foyer_v2",
+ "walls": [
+  "AP_ML_Foyer_v2_B.json",
+  "AP_ML_Foyer_v2_A.json"
+ ],
+ "_walls": "order = sheet order; wall B first as TM (panels #47-55, then A #56-64)",
+ "ends": {
+  "B": [
+   "passage (opening to the wall end)",
+   "exterior wall (panels 10 short)"
+  ],
+  "A": [
+   "exterior wall (panels 10 short)",
+   "passage (opening to the wall end)"
+  ]
+ },
+ "files": {
+  "panels_csv": "AP_ML_drilling_panels_TM_v{rev}.csv",
+  "frames_csv": "AP_ML_drilling_frames_CNC_S_v{rev}_UCON-only.csv",
+  "cut_list": "AP_ML_backing_cut_list.csv",
+  "key_plan": "AP_ML_key_plan_passione.png",
+  "key_plan_aspect": 0.9615
+ },
+ "sheets": {
+  "tags": {
+   "ProjectName": "AP Capital",
+   "ProjectAddress": "29 Waves End\nNewport Coast, CA 92657\nUnited States",
+   "ProjectNumber": "TM 252502",
+   "ClientName": "AP Capital",
+   "Designer": "AD",
+   "Drafter": "AD",
+   "CheckedBy": " ",
+   "Issue": "Proposal",
+   "Revision": "2.4",
+   "IssueDate": "11.17.26",
+   "Status": "PROPOSAL",
+   "StatusDesc": "UCON proposal: door line, Wurth Minifitlock clips. Closet niche heads lowered by UCON; TM to confirm the cabinet height and the clips. Not for production.",
+   "Rev1": "1.0",
+   "Rev1Desc": "Issued for review",
+   "Rev1Date": "10.16.26",
+   "Rev2": "1.1",
+   "Rev2Desc": "Reissued for review",
+   "Rev2Date": "10.17.26",
+   "Rev3": "1.2",
+   "Rev3Desc": "Reissued for review",
+   "Rev3Date": "10.17.26",
+   "Rev4": "2.4",
+   "Rev4Desc": "Proposal - door line, Minifitlock",
+   "Rev4Date": "11.17.26"
+  },
+  "_ProjectNumber": "TM drawing 252502_FOYER_20260310 rev 4",
+  "cover_title": "ML FOYER · PROPOSAL 2.4 · DOOR LINE · MINIFITLOCK · WALL PANELS, FRAMES, CLIPS · WALLS B + A",
+  "scenes": {
+   "cover": "FOY-07 Cover ISO",
+   "iso": "FOY-07 Cover ISO",
+   "iso_frames": "FOY-08 3D Frames ISO"
+  },
+  "cover_scale": 60,
+  "iso_scale": 90,
+  "existing_groups": [
+   [
+    "B"
+   ],
+   [
+    "A"
+   ]
+  ],
+  "questions": [
+   [
+    "Q1",
+    "A-301 A-302 A-701",
+    "TM",
+    "Lower pier panels P48, P50, P55 (wall B) are {{h('P48')}} and P56, P59, P64 (wall A) {{h('P56')}} mm tall in ONE piece (MDF {{bu['panel_t']}}). Upper panels over the openings are up to {{w('P58')}} x {{h('P58')}} (P58) and {{w('P53')}} x {{h('P53')}} (P53), one piece. Can you make and ship these in one piece without risk of damage? Please state your maximum panel size; if a second joint is needed, where do you propose it?"
+   ],
+   [
+    "Q2",
+    "A-301 A-302 A-511",
+    "TM",
+    "Openings OA1, OA2, OB1: UCON proposal L-liner MDF {{ln('OA1')['t']}} (A-511): leg against the bare reveal, {{ln('OA1')['depth']}} past the wall face; flange {{ln('OA1')['flange']}} wide behind the panel, from the jamb line to the backing frame, so no raw wall shows in the panel joints; corners mitred 45. Changed from the Main Kitchen windows: wider flange, NO strips B / A on the panel back - the panel back rests on the flange. Pier panels stop {{pn('P59')['s0'] - op('OA1')['s1']}} short of the jamb line; the visible opening narrows by {{ln('OA1')['t']}} per side. Please confirm you supply the liners."
+   ],
+   [
+    "Q3",
+    "A-302",
+    "TM",
+    "Your panel 56 (wall A) starts 210 mm above the floor. Our layout: all lower panels and frames stand on the stone plinth, top FFL + {{stone - ffl}} (Q8). Is your 210 the same plinth? Please confirm the panel bottom."
+   ],
+   [
+    "Q4",
+    "A-301 A-501 A-502",
+    "TM",
+    "Office double door PANEL 5 (A-501 / A-502), built to the Main Kitchen DK1 profile: opening {{ow('OB2')}} x {{oh('OB2')}} from the subfloor, frame gaps {{dr('OB2')['gap_side']}} / {{dr('OB2')['gap_head']}}, jamb {{dr('OB2')['jamb']}} on a {{dr('OB2')['wall_t']}} wall (not surveyed), two leaves, claddings 2 x {{(dr('OB2')['clad_x'][1] - dr('OB2')['clad_x'][0] - dr('OB2')['leaf_joint']) / 2.0}} with a {{dr('OB2')['leaf_joint']}} joint, FFL + {{op('OB2')['clad'][2] - ffl}} to the panel joint {{op('OB2')['clad'][3]}} (your leaves 2 x 993 x 3038). Panels {{rebated}} pass in front of the frame and are rebated {{bu['rebate']}} at the back (A-701, D-sheets). Please confirm or send your detail."
+   ],
+   [
+    "Q5",
+    "A-210 D-01..",
+    "TM",
+    "PROPOSAL 2.4: panels hang on Würth Minifitlock COLPO clips (TM documentation 11/17): the FEMALE ring in a hole D{{@s['clips']['hole_d']}} x {{@s['clips']['panel_depth']}} in the panel back - drilled by TM; the MALE plate D{{@s['clips']['male_d']}} is screwed on the UCON backing frame (A-210). Würth publishes the pull-out (HARD 120 N) but not the shear per clip - please confirm the clip count is enough for the heaviest panels. All drilling coordinates are given from the panel BACK (X from the left edge seen from the back, Z from the bottom edge); a control column gives X from the face. Please confirm before drilling - mirrored drilling is the main risk."
+   ],
+   [
+    "Q6",
+    "A-101 A-102",
+    "Site",
+    "Finished floor assumed +{{ffl}} above the subfloor (2-1/4\", as Main Kitchen); TM heights from FFL agree within 1 - 3 mm. Opening heads from the subfloor: A {{oh('OA1')}} / {{oh('OA2')}}, B {{oh('OB1')}} / {{oh('OB2')}}. PROPOSAL 2.0: one horizontal joint {{seam('B')}} / {{upper('B')}} on both walls (the Office door cladding top); the panels over OA1, OA2 and OB1 start 10 above their heads ({{z0('P58')}} / {{z0('P63')}} / {{z0('P47')}}). Verify FFL and heads by laser before release."
+   ],
+   [
+    "Q7",
+    "A-101 A-102",
+    "Info",
+    "Pier and closet widths per UCON survey differ from your drawing by up to 6 mm (B: {{pier('OB1','NB')}} / {{ow('NB')}} / {{pier('NB','OB2')}} / {{tail('B','OB2')}} vs 355.1 / 641 / 492 / 311; A: {{pier('OA1','NA')}} / {{ow('NA')}} / {{pier('NA','OA2')}} vs 352 / 645 / 357). Panels are laid out to the UCON survey."
+   ],
+   [
+    "Q8",
+    "A-512 A-101 A-102",
+    "Site",
+    "Stone plinth by others as in the Main Kitchen (A-512): {{stn['t']}} thick, face flush with the panel face ({{bu['face']}} from the wall), top {{stone}} above the subfloor = FFL + {{stone - ffl}} (8 in), notch {{stn['notch']}} x {{stn['notch']}} at the top front edge; in front of the Office door frame the back is cut to {{stn['back_cut']}}. Please confirm the stone height for the foyer and who supplies it."
+   ],
+   [
+    "Q9",
+    "A-301 A-302 A-513",
+    "TM",
+    "PROPOSAL 2.0 - shoe cabinets (not produced yet): one cabinet per closet, both the SAME height, top = the horizontal panel joint {{seam('B')}} from the subfloor = FFL + {{cab_top('NB') - ffl}} (your drawing {{cab('NB')['tm_top_ffl']}} / {{cab('NA')['tm_top_ffl']}}); widths {{ow('NB') - 2 * cab('NB')['side_gap']}} (NB) / {{ow('NA') - 2 * cab('NA')['side_gap']}} (NA), {{cab('NA')['side_gap']}} clear each side in the niche. Cabinet stands on the finished floor. FRONTS FULL OVERLAY - no reveal at the sides and the top, the fronts cover the carcass completely: ONE front per tier (no vertical joint): lower front full width x 2100, 10 above FFL; 3 joint lower / upper; upper front full width to the cabinet top. Please confirm and send your cabinet drawing."
+   ],
+   [
+    "Q10",
+    "A-101 A-102",
+    "UCON",
+    "PROPOSAL 2.0: UCON LOWERS both closet niche heads to {{oh('NB')}} from the subfloor (FFL + {{oh('NB') - ffl}}): NB surveyed 3107 (-15), NA surveyed 3100 (-8); niche widths unchanged ({{ow('NB')}} / {{ow('NA')}}). Openings OA1, OA2, OB1 and the Office door unchanged. Done by UCON on site before the panels are installed."
+   ]
+  ],
+  "questions_note": "Red number = open question, marked with the same red bubble on the sheet it belongs to. Answers to be written in the ANSWER column and returned; the drawings are reissued after the answers.",
+  "notes": {
+   "G-001": [
+    [
+     "Dimensions in mm per UCON site survey. Z from the top of the subfloor; finished floor FFL +{{ffl}} (Q6).",
+     true
+    ],
+    [
+     "Build-up from the wall face: reserve {{-bu['recess']}} for the wall curvature (horseshoe shims AS REQUIRED, A-210) + backing frame plywood 3/4\" ({{bu['frame_t']}}) + Würth Minifitlock male plate {{bu['clip_gap']}} + panel MDF {{bu['panel_t']}} = panel face {{bu['face']}} - as before; door jambs unchanged.",
+     false
+    ],
+    [
+     "Panels: joints 10; lower panels stand on the stone plinth (top FFL + {{stone - ffl}}, Q8), 10 below the ceiling, 10 short of the wall ends. PROPOSAL 2.0: ONE horizontal joint on both walls = the Office door cladding top {{seam('B')}}; the closet cabinets end on it; panels over the openings start 10 above the head.",
+     true
+    ],
+    [
+     "Panel numbers = TM numbers (drawing 252502_FOYER rev 4): wall B P47 - P55, wall A P56 - P64. Material MDF {{bu['panel_t']}}, matte lacquer BIANCO PURO per TM.",
+     false
+    ],
+    [
+     "Openings OA1, OA2, OB1: L-liner MDF {{ln('OA1')['t']}}, flange {{ln('OA1')['flange']}} to the backing frame, no strips (UCON proposal, A-511, Q2); pier panels stop {{pn('P59')['s0'] - op('OA1')['s1']}} short of the jamb line.",
+     true
+    ],
+    [
+     "Office double door PANEL 5 by TM, drawn to the Main Kitchen DK1 profile (A-501 / A-502, Q4); panels {{rebated}} rebated {{bu['rebate']}} at the back over the frame.",
+     true
+    ],
+    [
+     "Shoe cabinets in the closets (doors 23 / 24, 27 / 28) by TM, drawn as envelopes; PROPOSAL 2.0: both the same height, top = the horizontal joint {{seam('B')}} (Q9); closet niche heads lowered by UCON to {{oh('NB')}} (Q10). Stone plinth by others (A-512, Q8).",
+     true
+    ],
+    [
+     "Backing frames S01 - S28: UCON shop - not for the factory; no clip holes in the frames, the male plates are screwed on at the marked positions (frames CSV). A frame member (or the liner flange) stands behind every panel joint - no raw wall in a joint; over the closets and the Office door a plywood LINTEL.",
+     false
+    ],
+    [
+     "Panel holes for the female rings: by the factory per the D-sheets, BACK VIEW (Q5).",
+     true
+    ],
+    [
+     "PROPOSAL 2.0 - not for production: needs the niche change by UCON (Q10), TM cabinet height (Q9) and the answers to the open questions.",
+     true
+    ]
+   ]
+  },
+  "bubbles": {
+   "A-1:B": [
+    [
+     "Q6",
+     300,
+     57.15
+    ],
+    [
+     "Q7",
+     2864,
+     2300
+    ],
+    [
+     "Q8",
+     1800,
+     160
+    ],
+    [
+     "Q10",
+     2295,
+     3300
+    ]
+   ],
+   "A-1:A": [
+    [
+     "Q6",
+     300,
+     57.15
+    ],
+    [
+     "Q7",
+     3855,
+     2300
+    ],
+    [
+     "Q10",
+     3352,
+     3300
+    ]
+   ],
+   "A-3:B": [
+    [
+     "Q1",
+     2864,
+     900
+    ],
+    [
+     "Q2",
+     3113,
+     2200
+    ],
+    [
+     "Q4",
+     4222,
+     3300
+    ],
+    [
+     "Q9",
+     2295,
+     2400
+    ]
+   ],
+   "A-3:A": [
+    [
+     "Q1",
+     3855,
+     900
+    ],
+    [
+     "Q2",
+     2680,
+     2200
+    ],
+    [
+     "Q3",
+     95,
+     400
+    ],
+    [
+     "Q9",
+     3352,
+     2400
+    ]
+   ]
+  },
+  "details": [
+   {
+    "code": "A-511",
+    "name": "OPENING LINER DETAIL",
+    "kind": "sections",
+    "cells": [
+     {
+      "scene": "FOY-05 Plan Section @ +1000",
+      "cam": [
+       6440,
+       0,
+       0
+      ],
+      "at": [
+       7402.3,
+       40,
+       1000
+      ],
+      "proj": "plan",
+      "title": "OA1 LEFT JAMB - PLAN SECTION AT +1000",
+      "dims": [
+       [
+        [
+         "{{ox('A') + op('OA1')['s0'] - ln('OA1')['flange']}}",
+         "{{pb}}",
+         1000
+        ],
+        [
+         "{{ox('A') + op('OA1')['s0']}}",
+         "{{pb}}",
+         1000
+        ],
+        0.35,
+        [
+         "{{ox('A') + op('OA1')['s0']}}",
+         -90000,
+         1000
+        ]
+       ],
+       [
+        [
+         "{{ox('A') + pn('P56')['s1']}}",
+         "{{-bu['face']}}",
+         1000
+        ],
+        [
+         "{{ox('A') + op('OA1')['s0']}}",
+         "{{-bu['face']}}",
+         1000
+        ],
+        0.7,
+        [
+         "{{ox('A') + op('OA1')['s0']}}",
+         -90000,
+         1000
+        ]
+       ],
+       [
+        [
+         "{{ox('A') + op('OA1')['s0'] + ln('OA1')['t']}}",
+         0,
+         1000
+        ],
+        [
+         "{{ox('A') + op('OA1')['s0'] + ln('OA1')['t']}}",
+         "{{ln('OA1')['depth']}}",
+         1000
+        ],
+        0.3,
+        [
+         90000,
+         0,
+         1000
+        ]
+       ],
+       [
+        [
+         "{{ox('A') + op('OA1')['s0'] - 120}}",
+         0,
+         1000
+        ],
+        [
+         "{{ox('A') + op('OA1')['s0'] - 120}}",
+         "{{-bu['face']}}",
+         1000
+        ],
+        0.3,
+        [
+         -90000,
+         0,
+         1000
+        ]
+       ]
+      ]
+     },
+     {
+      "scene": "FOY-09 OA1 - Liner Head Section",
+      "cam": [
+       8652.3,
+       60,
+       3100
+      ],
+      "at": [
+       8652.3,
+       40,
+       3180
+      ],
+      "proj": "side",
+      "title": "OA1 HEAD - SECTION",
+      "dims": [
+       [
+        [
+         "{{ox('A') + 1430}}",
+         "{{-bu['face']}}",
+         "{{oh('OA1')}}"
+        ],
+        [
+         "{{ox('A') + 1430}}",
+         "{{-bu['face']}}",
+         "{{z0('P58')}}"
+        ],
+        0.35,
+        [
+         "{{ox('A') + 1430}}",
+         -90000,
+         "{{oh('OA1')}}"
+        ]
+       ],
+       [
+        [
+         "{{ox('A') + 1430}}",
+         "{{pb}}",
+         "{{oh('OA1')}}"
+        ],
+        [
+         "{{ox('A') + 1430}}",
+         "{{pb}}",
+         "{{oh('OA1') + ln('OA1')['flange']}}"
+        ],
+        0.75,
+        [
+         "{{ox('A') + 1430}}",
+         -90000,
+         "{{oh('OA1')}}"
+        ]
+       ],
+       [
+        [
+         "{{ox('A') + 1430}}",
+         0,
+         "{{oh('OA1') - ln('OA1')['t']}}"
+        ],
+        [
+         "{{ox('A') + 1430}}",
+         "{{ln('OA1')['depth']}}",
+         "{{oh('OA1') - ln('OA1')['t']}}"
+        ],
+        0.3,
+        [
+         "{{ox('A') + 1430}}",
+         0,
+         -90000
+        ]
+       ]
+      ]
+     }
+    ],
+    "notes": [
+     [
+      "UCON proposal (Andriy 2026-10-17): L-liner MDF {{ln('OA1')['t']}} lacquered, leg against the bare reveal, {{ln('OA1')['depth']}} past the wall face; flange {{ln('OA1')['flange']}} wide behind the panel, from the jamb line to the backing frame - no raw wall in the joints; corners mitred 45. No strips on the panel back: the panel rests on the flange. Panel edge {{pn('P59')['s0'] - op('OA1')['s1']}} short of the jamb line. Q2.",
+      true
+     ],
+     "Openings OA1, OA2, OB1 alike. Drawn from the model (scenes FOY-05, FOY-09)."
+    ]
+   },
+   {
+    "code": "A-512",
+    "name": "STONE PLINTH DETAIL",
+    "kind": "sections",
+    "cells": [
+     {
+      "scene": "FOY-10 P59 - Pier Section (stone, joint)",
+      "cam": [
+       10081.3,
+       60,
+       1600
+      ],
+      "at": [
+       10081.3,
+       40,
+       200
+      ],
+      "proj": "side",
+      "title": "PIER P59 - FLOOR, STONE PLINTH",
+      "dims": [
+       [
+        [
+         "{{ox('A') + 2859}}",
+         "{{-bu['face']}}",
+         "{{ffl}}"
+        ],
+        [
+         "{{ox('A') + 2859}}",
+         "{{-bu['face']}}",
+         "{{stone}}"
+        ],
+        0.35,
+        [
+         "{{ox('A') + 2859}}",
+         -90000,
+         "{{ffl}}"
+        ]
+       ],
+       [
+        [
+         "{{ox('A') + 2859}}",
+         "{{-bu['face']}}",
+         0
+        ],
+        [
+         "{{ox('A') + 2859}}",
+         "{{-bu['face']}}",
+         "{{ffl}}"
+        ],
+        0.35,
+        [
+         "{{ox('A') + 2859}}",
+         -90000,
+         0
+        ]
+       ],
+       [
+        [
+         "{{ox('A') + 2859}}",
+         "{{-bu['face']}}",
+         "{{ffl + 100}}"
+        ],
+        [
+         "{{ox('A') + 2859}}",
+         "{{-bu['face'] + stn['t']}}",
+         "{{ffl + 100}}"
+        ],
+        0.3,
+        [
+         "{{ox('A') + 2859}}",
+         0,
+         90000
+        ]
+       ],
+       [
+        [
+         "{{ox('A') + 2859}}",
+         "{{-bu['face']}}",
+         "{{stone - stn['notch']}}"
+        ],
+        [
+         "{{ox('A') + 2859}}",
+         "{{-bu['face']}}",
+         "{{stone}}"
+        ],
+        0.75,
+        [
+         "{{ox('A') + 2859}}",
+         -90000,
+         "{{stone}}"
+        ]
+       ]
+      ]
+     },
+     {
+      "scene": "FOY-05 Plan Section @ +1000",
+      "cam": [
+       6440,
+       0,
+       0
+      ],
+      "at": [
+       3113,
+       40,
+       1000
+      ],
+      "proj": "plan",
+      "title": "P50 / OB2 FRAME - PLAN AT +1000",
+      "dims": [
+       [
+        [
+         "{{op('OB2')['s0'] + 30}}",
+         0,
+         1000
+        ],
+        [
+         "{{op('OB2')['s0'] + 30}}",
+         "{{dr('OB2')['jamb_y'][0]}}",
+         1000
+        ],
+        0.3,
+        [
+         90000,
+         0,
+         1000
+        ]
+       ]
+      ]
+     }
+    ],
+    "notes": [
+     [
+      "Stone by others, as Main Kitchen: {{stn['t']}} thick, face = panel face {{bu['face']}} from the wall, FFL .. {{stone}} (FFL + {{stone - ffl}}), notch {{stn['notch']}} x {{stn['notch']}} at the top front edge; panels and frames stand on it. Height to confirm - Q8.",
+      true
+     ],
+     "In front of the Office door frame the stone back is cut to {{stn['back_cut']}} (the frame stands {{-dr('OB2')['jamb_y'][0]}} in front of the wall face). Drawn from the model (scenes FOY-10, FOY-05)."
+    ]
+   },
+   {
+    "code": "A-513",
+    "name": "CLOSET CABINET JUNCTION",
+    "kind": "sections",
+    "cells": [
+     {
+      "scene": "FOY-11 NA - Closet Section (cabinet)",
+      "cam": [
+       10574.3,
+       200,
+       1600
+      ],
+      "at": [
+       10574.3,
+       150,
+       3120
+      ],
+      "proj": "side",
+      "title": "CLOSET NA - CABINET TOP / PANEL P61",
+      "dims": [
+       [
+        [
+         "{{ox('A') + 3352}}",
+         "{{-bu['face']}}",
+         "{{cab_top('NA')}}"
+        ],
+        [
+         "{{ox('A') + 3352}}",
+         "{{-bu['face']}}",
+         "{{z0('P61')}}"
+        ],
+        0.35,
+        [
+         "{{ox('A') + 3352}}",
+         -90000,
+         "{{cab_top('NA')}}"
+        ]
+       ],
+       [
+        [
+         "{{ox('A') + 3352}}",
+         150,
+         "{{cab_top('NA')}}"
+        ],
+        [
+         "{{ox('A') + 3352}}",
+         150,
+         "{{oh('NA')}}"
+        ],
+        0.35,
+        [
+         "{{ox('A') + 3352}}",
+         90000,
+         "{{oh('NA')}}"
+        ]
+       ]
+      ]
+     },
+     {
+      "scene": "FOY-05 Plan Section @ +1000",
+      "cam": [
+       6440,
+       0,
+       0
+      ],
+      "at": [
+       10250.3,
+       120,
+       1000
+      ],
+      "proj": "plan",
+      "title": "CLOSET NA LEFT JAMB - PLAN SECTION AT +1000",
+      "dims": [
+       [
+        [
+         "{{ox('A') + op('NA')['s0']}}",
+         "{{-bu['face']}}",
+         1000
+        ],
+        [
+         "{{ox('A') + op('NA')['s0'] + cab('NA')['side_gap']}}",
+         "{{-bu['face']}}",
+         1000
+        ],
+        0.35,
+        [
+         "{{ox('A') + op('NA')['s0']}}",
+         -90000,
+         1000
+        ]
+       ]
+      ]
+     }
+    ],
+    "notes": [
+     [
+      "PROPOSAL 2.0: both TM shoe cabinets the SAME height, top = the horizontal panel joint {{seam('A')}} from the subfloor; niche heads lowered by UCON to {{oh('NA')}} (Q10) = {{cab('NA')['top_gap']}} clear over the cabinet, {{cab('NA')['side_gap']}} each side. Fronts FULL OVERLAY (no reveal at the sides / top): single fronts, no vertical joint; lower 2100 from FFL + 10; joint 3 lower / upper. Drawn as envelopes: depth {{cab('NA')['depth']}}, fronts flush with the panel face. The panel over the closet starts {{gap_over('NA')}} above the cabinet top, in the upper row; behind the joint a plywood LINTEL, no raw wall. Q9.",
+      true
+     ],
+     "Drawn from the model (scenes FOY-11, FOY-05)."
+    ],
+    "table": {
+     "cols": [
+      [
+       "CLOSET",
+       0.9
+      ],
+      [
+       "TM DOORS",
+       0.8
+      ],
+      [
+       "NICHE W",
+       0.8
+      ],
+      [
+       "NICHE H / FFL (PROPOSED)",
+       1.3
+      ],
+      [
+       "CABINET W",
+       0.9
+      ],
+      [
+       "CABINET H / FFL (PROPOSED)",
+       1.4
+      ],
+      [
+       "TM DRAWING H / FFL",
+       1.3
+      ],
+      [
+       "PANEL OVER",
+       1.6
+      ]
+     ],
+     "red": true,
+     "rows": [
+      [
+       "NB (wall B)",
+       "27 / 28",
+       "{{ow('NB')}}",
+       "{{oh('NB') - ffl}}",
+       "{{ow('NB') - 2 * cab('NB')['side_gap']}}",
+       "{{cab_top('NB') - ffl}}",
+       "{{cab('NB')['tm_top_ffl']}}",
+       "P52 from {{z0('P52') - ffl}} FFL"
+      ],
+      [
+       "NA (wall A)",
+       "23 / 24",
+       "{{ow('NA')}}",
+       "{{oh('NA') - ffl}}",
+       "{{ow('NA') - 2 * cab('NA')['side_gap']}}",
+       "{{cab_top('NA') - ffl}}",
+       "{{cab('NA')['tm_top_ffl']}}",
+       "P61 from {{z0('P61') - ffl}} FFL"
+      ]
+     ]
+    }
+   }
+  ],
+  "page_notes": {
+   "A-100": [
+    "Walls B and A face each other across the foyer; the distance between them is not surveyed - drawn schematic, not to scale between the walls. Plan: architect's (Passione, Main Level, sheet 01), reference only."
+   ],
+   "A-1": [
+    [
+     "Survey by UCON. Zero = top of the subfloor; finished floor FFL +{{ffl}} (2-1/4\", as Main Kitchen - to be verified on site, Q6). Openings run from the floor; closets hold shoe cabinets by TM. Stone plinth by others under the lower panels, top {{stone}} = FFL + {{stone - ffl}} (Q8).",
+     true
+    ],
+    [
+     "Opening heads and FFL to be checked by laser before the panels are released for production (Q6). Widths against the TM drawing: Q7.",
+     true
+    ],
+    [
+     "PROPOSAL 2.0: closet niche heads drawn at the PROPOSED {{oh('NB')}} (changed by UCON, Q10); UCON survey: NB 3107, NA 3100. All other dimensions as surveyed.",
+     true
+    ]
+   ],
+   "A-2:*": [
+    "Pier frames from the stone top {{stone}} to the tier joint {{@s['levels']['tier_joint']}}, then to the band; above the openings one band of frames along the whole wall to the ceiling. Frames meet the liner flange at the openings and run to the closet / door jambs; a plywood LINTEL over the closets and the door; the band is cut at every vertical panel joint - a frame member behind every joint, no raw wall. A pier narrower than two 4\" stiles gets one solid strip. Built and fixed by UCON."
+   ],
+   "A-3:*": [
+    "Panels MDF {{bu['panel_t']}}, matte lacquer BIANCO PURO per TM; joints 10; lower panels on the stone top {{stone}} (Q8); horizontal joint {{seam('{w}')}} / {{upper('{w}')}}; panels over openings start 10 above the head, over the closets 10 above the cabinet top; top = ceiling - 10. Panel numbers = TM numbers (drawing 252502_FOYER rev 4).",
+    [
+     "One panel over each opening and closet - long panels, one piece (Q1). Pier panels stop {{pn('P59')['s0'] - op('OA1')['s1']}} short of the jamb line; L-liner MDF {{ln('OA1')['t']}} (strip + dashed flange, A-511, Q2).",
+     true
+    ]
+   ],
+   "A-3:B": [
+    [
+     "Shoe cabinet by TM (A-513); Office double door by TM, panels {{rebated}} rebated over its frame (A-501, Q4).",
+     true
+    ],
+    [
+     "Shoe cabinet NB by TM - PROPOSAL 2.0: top = joint {{seam('B')}} = FFL + {{cab_top('NB') - ffl}} (TM drawing {{cab('NB')['tm_top_ffl']}}, Q9); niche head {{oh('NB')}} by UCON (Q10). P52 in the upper row from {{z0('P52')}}.",
+     true
+    ]
+   ],
+   "A-3:A": [
+    [
+     "Shoe cabinet by TM (A-513).",
+     true
+    ],
+    [
+     "Shoe cabinet NA by TM - PROPOSAL 2.0: top = joint {{seam('A')}} = FFL + {{cab_top('NA') - ffl}}, same as NB (TM drawing {{cab('NA')['tm_top_ffl']}}, Q9); niche head {{oh('NA')}} by UCON (Q10). Over OA1 / OA2 the panels stay 10 above the opening heads.",
+     true
+    ]
+   ],
+   "A-5:OB2": [
+    [
+     "OB2: Office double door PANEL 5 by TM, drawn to the Main Kitchen DK1 profile (TM D01 rev 5); opening per UCON survey {{ow('OB2')}} x {{oh('OB2')}} from the subfloor (Q4, Q6).",
+     true
+    ],
+    [
+     "Double, opens into the Office (Passione plan), concealed hinges, soft-close closers (TM rev 4).",
+     true
+    ]
+   ],
+   "A-701": [
+    "Panel numbers = TM numbers (252502 rev 4). Shoe cabinet fronts (23 / 24, 27 / 28) and the Office double door PANEL 5 by TM - not in this list."
+   ]
+  },
+  "legend_niche": "Closet with shoe cabinet by TM (reference)",
+  "cabinet_label": "TM CAB.",
+  "finish_by": "TM",
+  "room_side": "THE FOYER",
+  "iso_title": "FINISHED PANELS — WALLS B AND A, UNFOLDED SIDE BY SIDE"
+ },
+ "plan": {
+  "_": "key plan A-100 (standard 2026-10-17: from the model; the foyer model holds elevations only): B and A face each other, the gap between them is schematic - not surveyed",
+  "B": {
+   "start": [
+    0,
+    0
+   ],
+   "t": [
+    1,
+    0
+   ],
+   "n": [
+    0,
+    -1
+   ]
+  },
+  "A": {
+   "end": [
+    0,
+    -2600
+   ],
+   "t": [
+    -1,
+    0
+   ],
+   "n": [
+    0,
+    1
+   ]
+  }
+ }
+}

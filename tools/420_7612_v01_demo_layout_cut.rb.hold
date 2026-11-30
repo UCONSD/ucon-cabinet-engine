@@ -1,0 +1,179 @@
+# UCON-MODEL: Model_v0.1
+# 420 - READ ONLY (temp geometry rolled back) for the model. Writes a 2-sheet LayOut document from the saved v0.1 file:
+#   D-001 DEMOLITION - 3D VIEWS (D1/D2/D3 ISO + legend), D-101 DEMOLITION PLAN (D4/D5/D6 PLAN at 1/4" + legend).
+# Uses the committed SheetTemplate / DrawingSet primitives (frame, title block, labels). Refuses to overwrite.
+load '/Users/andriydemko/dev/ucon-cabinet-engine/tools/layout/ucon_drawing_set.rb'
+m = UCON::ProbeBridge.model
+SKP = m.path
+OUT = File.join(File.dirname(SKP), '7612_Hillside_Dr_Demolition_v0.4.layout')
+raise "exists, not overwriting: #{OUT}" if File.exist?(OUT)
+puts "model on disk: #{SKP}  modified in SketchUp? #{m.modified?}  (LayOut reads the SAVED file)"
+
+module UCON
+  module DemoSheets
+    include UCON::SheetTemplate
+    include UCON::DrawingSet
+    extend UCON::SheetTemplate
+    extend UCON::DrawingSet
+    LIGHT_RED = [250, 212, 212].freeze
+    LIGHT_BLUE = [212, 228, 250].freeze
+    GREY = [232, 232, 232].freeze
+
+    PLAN_FILL = { 'WALLS - remain' => [214, 214, 214], 'WALLS - existing part (plain, D-1)' => [214, 214, 214],
+                  'WALLS - demolish' => [244, 186, 186], 'WALLS - new' => [184, 208, 244] }.freeze
+    SCENE_GROUPS = { 'D4 PLAN' => ['WALLS - remain', 'WALLS - existing part (plain, D-1)'],
+                     'D5 PLAN' => ['WALLS - remain', 'WALLS - demolish'],
+                     'D6 PLAN' => ['WALLS - remain', 'WALLS - new'] }.freeze
+
+    # view label without the scale part of SheetTemplate#view (that one prints 'NTS' for unknown scales)
+    def self.vlabel(x, y, w, h, no, code, name, scale_txt)
+      ly = y + h - LABEL_H
+      d = LABEL_H
+      circle(x + d / 2, ly + d / 2, d, @l_sheet)
+      line(x + 0.06, ly + d / 2, x + d - 0.06, ly + d / 2, @l_sheet, w: 0.5)
+      text(no.to_s, x + d / 2, ly + 0.035, @l_sheet, size: 8, font: MONO, align: :center)
+      text(code, x + d / 2, ly + d / 2 + 0.03, @l_sheet, size: 6, font: MONO, align: :center)
+      nx = x + d + 0.139
+      text(name, nx, ly + 0.10, @l_sheet, size: 13.5, font: SANS_MED)
+      line(nx, ly + d, x + w, ly + d, @l_sheet, w: 1.5)
+      text(scale_txt, x + w, ly + 0.13, @l_sheet, size: 8, font: MONO, c: INK2, align: :right)
+    end
+
+    CUT_Z = 48.0 # inches, plan cut 4 ft
+
+    # inside test: odd number of the group's faces crossed by a +Z ray from the point
+    def self.inside?(g, pt)
+      n = 0
+      t = g.transformation
+      g.entities.grep(Sketchup::Face).each do |f|
+        pl = f.plane
+        nz = f.normal.transform(t)
+        next if nz.z.abs < 1e-6
+        # face plane in world: transform 3 vertices
+        vs = f.outer_loop.vertices.map { |v| v.position.transform(t) }
+        wp = Geom.fit_plane_to_points(vs[0], vs[1], vs[2])
+        hit = Geom.intersect_line_plane([pt, Geom::Vector3d.new(0, 0, 1)], wp) or next
+        next unless hit.z > pt.z + 0.001
+        local = hit.transform(t.inverse)
+        c = f.classify_point(local)
+        n += 1 if c == Sketchup::Face::PointInside || c == Sketchup::Face::PointOnEdge
+      end
+      n.odd?
+    end
+
+    # the group's section at CUT_Z as faces in a temporary group (the bridge rolls it back)
+    def self.cut_faces(model, g)
+      bb = g.bounds; pad = 40
+      tmp = model.entities.add_group
+      z = CUT_Z
+      big = tmp.entities.add_face([bb.min.x - pad, bb.min.y - pad, z], [bb.max.x + pad, bb.min.y - pad, z],
+                                  [bb.max.x + pad, bb.max.y + pad, z], [bb.min.x - pad, bb.max.y + pad, z])
+      g.entities.intersect_with(true, g.transformation, tmp.entities, tmp.transformation, false, big)
+      tmp.entities.grep(Sketchup::Edge).each { |e| e.find_faces }
+      faces = tmp.entities.grep(Sketchup::Face).select do |f|
+        m = f.mesh(0)
+        poly = m.polygons.first or next false
+        c = poly.map { |i| m.point_at(i.abs) }
+        ctr = Geom::Point3d.new(c.sum(&:x) / 3, c.sum(&:y) / 3, z)
+        inside?(g, ctr)
+      end
+      [tmp, faces]
+    end
+
+    def self.plan_fills(vp, model, scene)
+      @l_fill ||= @doc.layers.add('Plan fills', false)
+      n = 0
+      SCENE_GROUPS[scene].each do |gname|
+        g = model.entities.grep(Sketchup::Group).find { |x| x.name == gname } or next
+        col = PLAN_FILL[gname]
+        tmp, faces = cut_faces(model, g)
+        faces.each do |f|
+          mesh = f.mesh(0)
+          mesh.polygons.each do |poly|
+            pts = poly.map { |i| vp.model_to_paper_point(mesh.point_at(i.abs)) }
+            path = Layout::Path.new(pts[0], pts[1]); pts[2..].each { |q| path.append_point(q) }
+            (path.close rescue path.append_point(pts[0]))
+            st = Layout::Style.new; st.stroked = true; st.stroke_width = 0.1; st.stroke_color = color(col)
+            st.solid_filled = true; st.fill_color = color(col)
+            path.style = st
+            add(path, @l_fill); n += 1
+          end
+          f.loops.each do |lp|
+            pts = lp.vertices.map { |v| vp.model_to_paper_point(v.position) }
+            next if pts.size < 3
+            path = Layout::Path.new(pts[0], pts[1]); pts[2..].each { |q| path.append_point(q) }
+            (path.close rescue path.append_point(pts[0]))
+            st = Layout::Style.new; st.stroked = true; st.stroke_width = 0.75; st.stroke_color = color(INK)
+            st.solid_filled = false
+            path.style = st
+            add(path, @l_fill)
+          end
+        end
+        @log << "#{scene} #{gname}: #{faces.size} cut regions"
+        tmp.erase! rescue nil
+      end
+    end
+
+    def self.legend(x, y, w, h, n, code, plans)
+      label('LEGEND', x, y, @l_sheet)
+      line(x, y + 0.22, x + w, y + 0.22, @l_sheet, w: 1.0)
+      rows = plans ? [[[214, 214, 214], 'EXISTING TO REMAIN'], [[244, 186, 186], 'EXISTING TO BE REMOVED'], [[184, 208, 244], 'NEW CONSTRUCTION']] : [[GREY, 'EXISTING TO REMAIN'], [LIGHT_RED, 'EXISTING TO BE REMOVED'], [LIGHT_BLUE, 'NEW CONSTRUCTION']]
+      yy = y + 0.40
+      rows.each do |col, t|
+        rect(x, yy, 0.55, 0.28, @l_sheet, stroke: INK, sw: 0.5, fill: col)
+        text(t, x + 0.75, yy + 0.06, @l_sheet, size: 9)
+        yy += 0.42
+      end
+      label('NOTES', x, yy + 0.10, @l_sheet)
+      line(x, yy + 0.32, x + w, yy + 0.32, @l_sheet, w: 1.0)
+      notes = ['GC to verify all walls to be removed for structural and MEP content before demolition; ' \
+               'engineer to confirm any load-bearing wall and header.',
+               'Field-verify all existing conditions. Notify UCON of any discrepancy before work.',
+               plans ? 'Plans: horizontal section cut at 4 ft (1219 mm) above finished floor.' \
+                     : 'Isometric views are for reference only - not to scale.',
+               'Cabinetry, appliances and finishes are not part of this sheet.']
+      ny = yy + 0.46
+      notes.each_with_index do |t, i|
+        text("#{i + 1}.", x, ny, @l_sheet, size: 8.5, font: MONO)
+        box_text(t, x + 0.30, ny, w - 0.30, 0.52, @l_sheet, size: 8.5)
+        ny += 0.52
+      end
+    end
+
+    def self.run(skp, out, logo, model)
+      @l_vp = nil; @l_fill = nil; @l_hatch = nil
+      tags = { 'ProjectName' => 'Hillside Dr', 'ProjectAddress' => "7612 Hillside Dr\nLa Jolla, CA 92037",
+               'ProjectNumber' => '3', 'ClientName' => '', 'Designer' => 'AD', 'Drafter' => '', 'CheckedBy' => '',
+               'Issue' => 'For coordination', 'Revision' => '0.1', 'IssueDate' => '10.06.26',
+               'Status' => 'FOR COORDINATION',
+               'StatusDesc' => 'Demolition scope for GC coordination. Verify structure and field conditions before any removal.',
+               'Rev1' => '0.1', 'Rev1Desc' => 'For coordination', 'Rev1Date' => '10.06.26' }
+      start([logo], tags)
+      cw = (WW - GUT) / 2; ch = (WH - GUT) / 2
+      cells = [[WX, WY], [WX + cw + GUT, WY], [WX, WY + ch + GUT], [WX + cw + GUT, WY + ch + GUT]]
+
+      next_page('DEMOLITION - 3D VIEWS'); header(NTS); sheet_code('D-001')
+      [['D1 ISO', 'EXISTING'], ['D2 ISO', 'DEMOLITION'], ['D3 ISO', 'PROPOSED']].each_with_index do |(sc, t), i|
+        x, y = cells[i]
+        v = viewport(skp, sc, x, y, cw, ch - LABEL_GAP - LABEL_H, scale: 1.0 / 72, render: :hybrid)
+        v.render if v.render_needed?
+        vlabel(x, y, cw, ch, i + 1, 'D-001', t, 'NTS')
+      end
+      legend(*cells[3], cw, ch, 4, 'D-001', false)
+
+      sc_txt = %(1/4" = 1'-0")
+      next_page('DEMOLITION PLAN'); header(%(SCALE #{sc_txt})); sheet_code('D-101')
+      [['D4 PLAN', 'EXISTING PLAN'], ['D5 PLAN', 'DEMOLITION PLAN'], ['D6 PLAN', 'PROPOSED PLAN']].each_with_index do |(sc, t), i|
+        x, y = cells[i]
+        v = viewport(skp, sc, x, y, cw, ch - LABEL_GAP - LABEL_H, scale: 1.0 / 48, render: :hybrid)
+        v.render if v.render_needed?
+        plan_fills(v, model, sc)
+        vlabel(x, y, cw, ch, i + 1, 'D-101', t, sc_txt)
+      end
+      legend(*cells[3], cw, ch, 4, 'D-101', true)
+      finish(out)
+    end
+  end
+end
+log = UCON::DemoSheets.run(SKP, OUT, '/Users/andriydemko/Documents/CE_logo_cube_transparent.png', m)
+puts log

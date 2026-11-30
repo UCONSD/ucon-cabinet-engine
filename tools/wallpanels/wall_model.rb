@@ -79,7 +79,9 @@ module UCON
           end
           b = mm_[:box]
           diff << "#{w[:name]}: #{[b[:x0], b[:x1], b[:z0], b[:z1]].inspect} vs #{[w[:x0], w[:x1], w[:z0], w[:z1]].inspect}" unless near.(b[:x0], w[:x0]) && near.(b[:x1], w[:x1]) && near.(b[:z0], w[:z0]) && near.(b[:z1], w[:z1])
-          diff << "#{w[:name]}: y #{b[:y0]}..#{b[:y1]} vs #{-bu['frame_t']}..0" unless near.(b[:y0], -bu['frame_t']) && near.(b[:y1], 0)
+          # 2026-11-17 (AP ML Foyer v2.4, Minifitlock): recess < 0 = the frame stands off the wall (1.3 reserve for shims)
+          rc_ = (bu['recess'] || 0).to_f
+          diff << "#{w[:name]}: y #{b[:y0]}..#{b[:y1]} vs #{-bu['frame_t'] + rc_}..#{rc_}" unless near.(b[:y0], -bu['frame_t'] + rc_) && near.(b[:y1], rc_)
         end
         extra = m[:members].size - WP.members(f).size
         diff << "#{f[:id]}: #{extra} more members in the model" if extra.positive?
@@ -90,14 +92,17 @@ module UCON
       (mo - g).each { |c| diff << "clip in the model only: #{c.inspect}" }
       (g - mo).each { |c| diff << "clip in the generator only: #{c.inspect}" }
       ys = got[:clips].map { |c| [c[:box][:y0], c[:box][:y1]] }.uniq
-      ys.each { |y0, y1| diff << "clips y #{y0}..#{y1} vs #{-(bu['face'] - bu['panel_t'])}..#{-bu['frame_t']}" unless near.(y0, -(bu['face'] - bu['panel_t'])) && near.(y1, -bu['frame_t']) }
+      ff_ = -(bu['frame_t'] - (bu['recess'] || 0).to_f)
+      ys.each { |y0, y1| diff << "clips y #{y0}..#{y1} vs #{-(bu['face'] - bu['panel_t'])}..#{ff_}" unless near.(y0, -(bu['face'] - bu['panel_t'])) && near.(y1, ff_) }
       # holes
       gh = out[:holes].map { |h| [h[:id], h[:x], h[:z]] }.sort
-      %i[panel frame].each do |part|
+      # 2026-11-17: frame_depth 0 = surface-mounted male (Minifitlock) - no hole in the frame, none expected in the model
+      (spec['clips']['frame_depth'].to_f.positive? ? %i[panel frame] : %i[panel]).each do |part|
         mh = got[:holes].select { |h| h[:part] == part }.map { |h| [h[:id], h[:x], h[:z]] }.sort
         (mh - gh).each { |h| diff << "#{part} hole in the model only: #{h.inspect}" }
         (gh - mh).each { |h| diff << "#{part} hole in the generator only: #{h.inspect}" }
       end
+      got[:holes].select { |h| h[:part] == :frame }.each { |h| diff << "frame hole in the model, frame_depth 0: #{h[:id]}" } unless spec['clips']['frame_depth'].to_f.positive?
       diff
     end
 
@@ -236,10 +241,11 @@ module UCON
       mats = { ok: material(model, 'clip ok', [70, 70, 70]), part: material(model, 'clip PARTIAL support', [240, 140, 20]),
                no: material(model, 'clip NO SUPPORT', [220, 30, 30]) }
       cg = model.entities.add_group; cg.layer = tc
-      cg.name = "#{prefix} | clips #{c['make']} #{c['mount']} (D28 in #{WP.f1(gap)} mm gap)"
+      cd = (c['male_d'] || 28).to_f # 2026-11-17: Minifitlock male plate D40 (Fastmount flange D28)
+      cg.name = "#{prefix} | clips #{c['make']} #{c['mount']} (D#{WP.f1(cd)} in #{WP.f1(gap)} mm gap)"
       out[:clips].each do |cl|
         g = cg.entities.add_group; g.layer = tc; g.name = "#{cl[:panel]} #{mats[cl[:support]].name}"
-        ed = g.entities.add_circle(Geom::Point3d.new(mm(cl[:x]), mm(back), mm(cl[:z])), Geom::Vector3d.new(0, 1, 0), 14.mm, 24)
+        ed = g.entities.add_circle(Geom::Point3d.new(mm(cl[:x]), mm(back), mm(cl[:z])), Geom::Vector3d.new(0, 1, 0), mm(cd / 2), 24)
         f = g.entities.add_face(ed); f.reverse! if f.normal.y < 0; f.pushpull(mm(gap))
         g.material = mats[cl[:support]]
       end
@@ -262,10 +268,45 @@ module UCON
       end
       out[:holes].each do |h|
         cyl.call("#{h[:id]} panel D#{WP.f1(c['hole_d'])}x#{WP.f1(c['panel_depth'])}", h[:x], h[:z], back - c['panel_depth'], back)
+        next unless c['frame_depth'].to_f.positive? # Minifitlock: the male is screwed on the frame face, no hole
         cyl.call("#{h[:id]} frame D#{WP.f1(c['hole_d'])}x#{WP.f1(c['frame_depth'])}", h[:x], h[:z], -ft, -ft + c['frame_depth'])
       end
       gg.transform!(origin)
       gg
+    end
+
+    # 2026-11-17 (AP ML Foyer v2.4, Andriy): build_up.shims {t, w, h, slot_w, slot_h, per_stile} - horseshoe shims in the
+    # wall reserve (recess < 0) under the OUTER stiles of the tallest + the widest frame, bottom and top: TYPICAL only, the
+    # installer shims AS REQUIRED where the wall falls away. Own group + tag, not part of the frame definitions.
+    def build_shims(model, spec, out, prefix: spec['prefix'], origin: IDENTITY)
+      bu = spec['build_up']; sm = bu['shims'] or return nil
+      rc = (bu['recess'] || 0).to_f
+      return nil unless rc.negative?
+      t = -rc; w = sm['w'].to_f; h = sm['h'].to_f; sw = sm['slot_w'].to_f; sl = sm['slot_h'].to_f; ins = (sm['inset'] || 100).to_f
+      tg = model.layers['02 Subframe - shims (typical)'] || model.layers.add('02 Subframe - shims (typical)')
+      mt = material(model, "shim #{sm['name'] || 'horseshoe'}", sm['rgb'] || [40, 90, 200])
+      sg = model.entities.add_group; sg.layer = tg
+      sg.name = "#{prefix} | shims #{WP.f1(w)}x#{WP.f1(h)} TYPICAL - as required (wall reserve #{WP.f1(t)})"
+      # selectively (Andriy): the tallest frame and the widest frame of the wall - enough to show the installer the idea
+      cand = out[:frames].select { |f| WP.members(f).count { |m| (m[:z1] - m[:z0]) > (m[:x1] - m[:x0]) } >= 2 }
+      sel = [cand.max_by { |f| [f[:z1] - f[:z0], -f[:x0]] }, cand.max_by { |f| [f[:x1] - f[:x0], -f[:x0]] }].compact.uniq
+      sel.each do |f|
+        vs = WP.members(f).select { |m| (m[:z1] - m[:z0]) > (m[:x1] - m[:x0]) }
+        next if vs.empty?
+        [vs.min_by { |m| m[:x0] }, vs.max_by { |m| m[:x1] }].uniq.each do |m|
+          cx = (m[:x0] + m[:x1]) / 2.0
+          [m[:z0] + ins, m[:z1] - ins - h].each do |z0|
+            next if z0 < m[:z0] || z0 + h > m[:z1]
+            pts = [[cx - w / 2, z0], [cx + w / 2, z0], [cx + w / 2, z0 + h], [cx + sw / 2, z0 + h], [cx + sw / 2, z0 + h - sl],
+                   [cx - sw / 2, z0 + h - sl], [cx - sw / 2, z0 + h], [cx - w / 2, z0 + h]]
+            g = slab(sg.entities, pts, -t, t, "#{m[:name]} SHIM typ. #{z0 < (m[:z0] + m[:z1]) / 2 ? 'bottom' : 'top'}")
+            g.material = mt; g.layer = tg
+            raise "#{g.name} not solid" unless g.manifold?
+          end
+        end
+      end
+      sg.transform!(origin)
+      sg
     end
 
     # all four, in order; returns what was made
@@ -275,7 +316,8 @@ module UCON
       { panels: build_panels(model, spec, out, prefix: prefix, origin: origin),
         frames: build_frames(model, spec, out, prefix: prefix, origin: origin),
         clips: build_clips(model, spec, out, prefix: prefix, origin: origin),
-        holes: build_holes(model, spec, out, prefix: prefix, origin: origin) }
+        holes: build_holes(model, spec, out, prefix: prefix, origin: origin),
+        shims: build_shims(model, spec, out, prefix: prefix, origin: origin) }
     end
   end
 end

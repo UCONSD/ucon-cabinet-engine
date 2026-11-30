@@ -60,7 +60,7 @@
    "req": "Wall switch on the W1 backsplash over base 1, 44\" AFF; switches E7 and E8 (both LED drivers). Not at the open end: tall unit 8 stands there.",
    "where": "KITCHEN, W1 (fridge wall)",
    "status": "TYPICAL",
-   "src": "Andriy 11.16.26: ordinary wall switch"
+   "src": "typical: ordinary wall switch"
   },
   {
    "id": "E8",
@@ -165,7 +165,7 @@
    "item": "Hood duct 6\" min / 8\" preferred",
    "req": "Up from the insert through lift-up 20 into the soffit, on the hood CL. Size per the hood CFM: 6\" up to ~400 CFM, 8\" above - never reduced. Over 400 CFM: make-up air (CMC). Route in the soffit and exterior cap - GC.",
    "status": "TYPICAL",
-   "src": "typical; Andriy 11.16.26: two circles 6\" + 8\"",
+   "src": "typical: 6\" min / 8\" preferred",
    "flag": true
   },
   {

@@ -138,7 +138,7 @@ rows = pts.map do |p|
   r = [p['id'], p['item'].to_s, p['req'].to_s, loc.(p), EZ_IDS.include?(p['id']) ? 'in zone' : DS.in_q(p['z']), p['status'], p['src'].to_s]
   p['flag'] ? r + [:red] : r
 end
-rows << ['SOF', 'Soffit 12" + shadow gap 3/4"', "Top of the wall units, lift-ups and tall 8 = soffit bottom 95\" - 3/4\" = 94 1/4\" AFF. As ordered 95\": no gap - dealer to adjust. Ceiling 107\" ASSUMED.", 'over W1 / diagonal / W2', '94 1/4"', 'REQUIRED', 'Andriy 11.16.26 (installed kitchen)', :red]
+rows << ['SOF', 'Soffit 12" + shadow gap 3/4"', "Top of the wall units, lift-ups and tall 8 = soffit bottom 95\" - 3/4\" = 94 1/4\" AFF. As ordered 95\": no gap - dealer to adjust. Ceiling 107\" ASSUMED.", 'over W1 / diagonal / W2', '94 1/4"', 'REQUIRED', 'site: soffit over the installed kitchen', :red]
 blk.each { |b| rows << [b['id'], '2x6 blocking (see D-501)', b['item'] + '. Wall closed - GC to confirm in place.', "#{b['wall']}, along the wall units", DS.in_q(b['cl']), b['status'], b['src']] }
 cols = [['ID', 0.45], ['ITEM', 2.1], ['REQUIRED', 4.9], ['LOCATION', 1.6], ['AFF', 0.6], ['STATUS', 1.1], ['SOURCE', 2.2]]
 

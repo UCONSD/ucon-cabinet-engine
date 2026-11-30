@@ -34,7 +34,9 @@ module UCON
 
     def self.fmt(v) = ((v - v.round).abs < 0.05 ? v.round.to_s : format('%.1f', v))
     def self.f1(v) = fmt(v)
-    def self.f2(v) = format('%.2f', v).sub(/\.?0+\z/, '')   # levels: 57.15, 82.15, 67.15 must not round
+    def self.f2(v) = format('%.2f', v).sub(/\.?0+\z/, '')
+    # 2026-11-17 (v2.4): as RoomSnapshot#num - 2 decimals only when they are there (19.05, 44.35, 1.3, 22)
+    def self.fn(v) = (r = v.to_f.round(2); (r - r.round(1)).abs < 0.005 ? f1(r) : format('%.2f', r))   # levels: 57.15, 82.15, 67.15 must not round
     def self.pt2(x, y) = Geom::Point2d.new(x, y)
     # 2026-10-20 (AP Master Bedroom): on the door pages of a door whose wall does not run along +x the points are
     # DOOR-LOCAL (snapshot doors[].tf = [origin, t, n]: x along the wall, y = 0 at its face, negative into the room) and
@@ -55,6 +57,10 @@ module UCON
     def self.gname(ids) = (sh['group_names'] || {})[ids.first] || ids.map(&:upcase).join(', ')
     def self.bu = @s['build_up']
     def self.cl = @s['clips']
+    # 2026-11-17 (AP ML Foyer v2.4): Wurth Minifitlock - female ring in the panel, male plate screwed on the frame face
+    def self.mfl? = cl['kind'] == 'minifitlock'
+    def self.frame_holes_txt = cl['frame_depth'].to_f.positive? ? "frame holes D#{f1(cl['hole_d'])} x #{f1(cl['frame_depth'])} by UCON CNC" : "male plates D#{f1(cl['male_d'])} screwed on the frame face by UCON (positions marked, no hole)"
+    def self.shims? = !bu['shims'].nil? && bu['recess'].to_f.negative?
     def self.all_frames = @s['frames'].flat_map { |wid, v| v['frames'].map { |f| f.merge('wall' => wid) } }
     def self.all_clips = @s['frames'].flat_map { |wid, v| v['clips'].map { |c| c.merge('wall' => wid) } }
     # room-specific note lines of a page kind ('A-1', 'A-2:B', 'A-3:A', 'A-5:OB2', 'A-701', 'A-100') from the snapshot
@@ -113,7 +119,7 @@ module UCON
     # dimension on a viewport between model points (mm numbers already in a3 / b3), text = the number given
     def self.vdim(vp, a3, b3, off, t3, val, label: nil)
       a = vp.model_to_paper_point(a3); b = vp.model_to_paper_point(b3); t = vp.model_to_paper_point(t3)
-      pdim(a, b, off, t, label || f1(val), vp: vp, a3: a3, b3: b3)
+      pdim(a, b, off, t, label || fn(val), vp: vp, a3: a3, b3: b3)
     end
 
     def self.bub(q, label, red: true, d: 0.30, size: 7)
@@ -389,10 +395,39 @@ module UCON
 
     def self.draw_clips(w, px, pz, k)
       @s['frames'][w['id']]['clips'].each do |c|
-        d = 28 * k
+        d = (cl['male_d'] || 28).to_f * k
         e = Layout::Ellipse.new(Geom::Bounds2d.new(px.(c['x']) - d / 2, pz.(c['z']) - d / 2, d, d))
         st = Layout::Style.new; st.stroked = true; st.stroke_width = 0.3; st.stroke_color = color(c['ok'] ? INK : RED)
         st.solid_filled = true; st.fill_color = color(c['ok'] ? [60, 60, 60] : RED); e.style = st; add(e, @l_sheet)
+      end
+    end
+
+    # 2026-11-17 (AP ML Foyer v2.4, Andriy: "draw the shims selectively"): blue U = a horseshoe shim at the TYPICAL
+    # positions the model has (outer stiles of the tallest + the widest frame, bottom + top, WallModel.build_shims)
+    def self.draw_shims(w, px, pz, k)
+      b = w['build_up'] || bu; sm = b['shims']
+      return unless sm && b['recess'].to_f.negative?
+      sw = 0.085; shh = 0.125; ins = (sm['inset'] || 100).to_f; hh = sm['h'].to_f
+      first = true
+      fs = @s['frames'][w['id']]['frames']
+      fs = fs.select { |f| members(f).count { |m| (m[:z1] - m[:z0]) > (m[:s1] - m[:s0]) } >= 2 }
+      sel = [fs.max_by { |f| [f['z1'] - f['z0'], -f['x0']] }, fs.max_by { |f| [f['x1'] - f['x0'], -f['x0']] }].compact.uniq
+      sel.each do |f|
+        vs = members(f).select { |m| (m[:z1] - m[:z0]) > (m[:s1] - m[:s0]) }
+        next if vs.empty?
+        [vs.min_by { |m| m[:s0] }, vs.max_by { |m| m[:s1] }].uniq.each do |m|
+          cx = px.((m[:s0] + m[:s1]) / 2.0)
+          [m[:z0] + ins + hh / 2, m[:z1] - ins - hh / 2].each do |zc|
+            next if zc - hh / 2 < m[:z0] || zc + hh / 2 > m[:z1]
+            cy = pz.(zc); y0 = cy - shh / 2; y1 = cy + shh / 2
+            poly([[cx - sw / 2, y1], [cx + sw / 2, y1], [cx + sw / 2, y0], [cx + sw * 0.21, y0], [cx + sw * 0.21, y1 - shh * 0.2],
+                  [cx - sw * 0.21, y1 - shh * 0.2], [cx - sw * 0.21, y0], [cx - sw / 2, y0]], @l_sheet, stroke: [40, 90, 200], sw: 0.3, fill: [150, 180, 235])
+            if first
+              text('SHIM TYP.', cx - sw / 2 - 0.05, cy - 0.05, @l_sheet, size: 5.5, font: MONO, c: [40, 90, 200], align: :right)
+              first = false
+            end
+          end
+        end
       end
     end
 
@@ -481,7 +516,7 @@ module UCON
       each_in_row(ws, yf) do |w, px, pz, k|
         draw_wall(w, px, pz, k); draw_stone(w, px, pz, k); draw_openings(w, px, pz, k, label: false)
         draw_panels(w, px, pz, k, ids: false, fill: nil, sw: 0.25)
-        fr = draw_frames(w, px, pz, k); draw_clips(w, px, pz, k)
+        fr = draw_frames(w, px, pz, k); draw_clips(w, px, pz, k); draw_shims(w, px, pz, k)
         glued << w['name'] if fr.empty?
         text('NO BACKING FRAME - PANELS GLUED / PART OF THE TM UNIT', px.(w['L'] / 2), pz.(top_of(w) / 2), @l_sheet, size: 6.5, font: MONO, c: RED, align: :center) if fr.empty?
         fr.each { |f| bub(pt2(px.((f['x0'] + f['x1']) / 2), pz.((f['z0'] + f['z1']) / 2)), f['id'], red: false, d: 0.30, size: 6) }
@@ -497,12 +532,12 @@ module UCON
       ids = ws.map { |w| w['name'].upcase }
       vlabel(WX, yf + 0.95, WW, 1, code, "BACKING FRAMES + #{nc} CLIPS #{gname(ws.map { |w| w['id'] })} — FROM THE ROOM, PANELS OUTLINED", "SCALE 1:#{s}")
       bus = ws.reject { |w| @s['frames'][w['id']]['frames'].empty? }.map { |w| w['build_up'] || bu }.uniq
-      bnote = bus.map { |b| "frame #{f1(b['frame_t'])}#{b['recess'].to_f > 0 ? " (sunk #{f1(b['recess'])} into the wall - the installer removes the drywall there or fixes on the drywall)" : ''} + clip gap #{f1(b['clip_gap'])} + panel #{f1(b['panel_t'])} -> panel face #{f1(b['face'])} from the wall" }.join('; ')
+      bnote = bus.map { |b| "frame #{fn(b['frame_t'])}#{b['recess'].to_f > 0 ? " (sunk #{f1(b['recess'])} into the wall - the installer removes the drywall there or fixes on the drywall)" : ''}#{b['recess'].to_f.negative? && b['shims'] ? " standing #{f1(-b['recess'])} off the wall (reserve for the wall curvature: horseshoe shims AS REQUIRED, blue U = typical, A-210)" : ''} + clip gap #{f1(b['clip_gap'])} + panel #{f1(b['panel_t'])} -> panel face #{fn(b['face'])} from the wall" }.join('; ')
       notes(WX, yf + 1.55, WW, [
         "Plywood 3/4\" strips 4\" = 98 (light) and 6\" = 152 (dark) on the wall face; #{bnote}. Schedule A-702, cut list A-703.",
         *ws.flat_map { |w| pnotes("A-2:#{w['id']}") },
         *(glued.empty? ? [] : [["#{glued.join(', ')}: no backing frame - see the panel sheet.", true]]),
-        "Dots = #{cl['make']} clips (#{nc} on this sheet): frame holes D#{f1(cl['hole_d'])} x #{f1(cl['frame_depth'])} by UCON CNC, panel recesses D#{f1(cl['hole_d'])} x #{f1(cl['panel_depth'])} by the factory (D-sheets). Detail A-210."
+        "Dots = #{cl['make']} clips (#{nc} on this sheet): #{frame_holes_txt}, panel #{mfl? ? 'holes' : 'recesses'} D#{f1(cl['hole_d'])} x #{f1(cl['panel_depth'])} by the factory (D-sheets). Detail A-210."
       ].uniq)
     end
 
@@ -646,7 +681,13 @@ module UCON
       bub(pt2(x2 + 0.2, y + 0.15), all_frames.first['id'], red: false, d: 0.32, size: 6); text('Backing frame number (A-20x, A-702)', x2 + 0.6, y + 0.08, @l_sheet, size: 8); y += 0.38
       text(@s['panels'].first['id'], x2 + 0.2, y + 0.05, @l_sheet, size: 8, font: MONO, c: RED, align: :center); text('Panel number (A-30x, A-701, D-sheets)', x2 + 0.6, y + 0.08, @l_sheet, size: 8); y += 0.32
       rect(x2 + 0.08, y + 0.04, 0.25, 0.18, @l_sheet, stroke: STC['frame_line'], sw: 0.3, fill: WOOD6); text('Frame strip 6" = 152 (light 4" = 98)', x2 + 0.6, y + 0.06, @l_sheet, size: 8); y += 0.30
-      circle(x2 + 0.2, y + 0.13, 0.08, @l_sheet, sw: 0.5); text("Clip #{cl['make']} (frames) / recess D#{f1(cl['hole_d'])} (D-sheets, red)", x2 + 0.6, y + 0.06, @l_sheet, size: 8); y += 0.30
+      circle(x2 + 0.2, y + 0.13, 0.08, @l_sheet, sw: 0.5); text(mfl? ? "Clip #{cl['make']}: male D#{f1(cl['male_d'])} on the frame / hole D#{f1(cl['hole_d'])} (D-sheets, red)" : "Clip #{cl['make']} (frames) / recess D#{f1(cl['hole_d'])} (D-sheets, red)", x2 + 0.6, y + 0.06, @l_sheet, size: 8); y += 0.30
+      if shims?
+        sx = x2 + 0.2; sy = y + 0.13
+        poly([[sx - 0.045, sy + 0.065], [sx + 0.045, sy + 0.065], [sx + 0.045, sy - 0.065], [sx + 0.018, sy - 0.065], [sx + 0.018, sy + 0.04], [sx - 0.018, sy + 0.04], [sx - 0.018, sy - 0.065], [sx - 0.045, sy - 0.065]],
+             @l_sheet, stroke: [40, 90, 200], sw: 0.3, fill: [150, 180, 235])
+        text("Horseshoe shim, typical - AS REQUIRED (A-20x, A-210)", x2 + 0.6, y + 0.06, @l_sheet, size: 8); y += 0.30
+      end
       ops = @s['walls'].flat_map { |x| x['openings'] }
       if @s['panels'].any? { |p| !p['rebates'].empty? }
         rect(x2 + 0.08, y + 0.04, 0.25, 0.18, @l_sheet, stroke: MINOR, sw: 0.25, fill: [222, 222, 222]); text("Rear #{f1(bu['rebate'])} rebate at a door frame (back view, D-sheets)", x2 + 0.6, y + 0.06, @l_sheet, size: 8); y += 0.30
@@ -709,6 +750,7 @@ module UCON
 
     # ------------------------------------------------------------------ A-210 clip detail + order
     def self.page_clips(code, name)
+      return page_clips_mfl(code, name) if mfl?
       next_page(name); header('SCALE 2:1 · DIMENSIONS IN MM'); sheet_code(code)
       k = 2.0 * MM
       dx0 = WX + 0.9; dyc = WY + 2.6
@@ -731,7 +773,7 @@ module UCON
       pdim(pt2(xf.(0), yf.(dt)), pt2(xf.(ft), yf.(dt)), 0.22, top, f1(ft))
       pdim(pt2(xf.(ft), yf.(dt)), pt2(xf.(ft + gap), yf.(dt)), 0.42, top, f1(gap))
       pdim(pt2(xf.(ft + gap), yf.(dt)), pt2(xf.(ft + gap + pt), yf.(dt)), 0.22, top, f1(pt))
-      pdim(pt2(xf.(0), yf.(dt)), pt2(xf.(ft + gap + pt), yf.(dt)), 0.70, top, f1(bu['face']))
+      pdim(pt2(xf.(0), yf.(dt)), pt2(xf.(ft + gap + pt), yf.(dt)), 0.70, top, fn(bu['face']))
       pdim(pt2(xf.(ft - fd), yf.(-hr)), pt2(xf.(ft), yf.(-hr)), 0.30, bot, f1(fd))
       pdim(pt2(xf.(ft + gap), yf.(-hr)), pt2(xf.(ft + gap + pd), yf.(-hr)), 0.30, bot, f1(pd))
       pdim(pt2(xf.(ft + gap + pt), yf.(-hr)), pt2(xf.(ft + gap + pt), yf.(hr)), 0.30, far, "D#{f1(cl['hole_d'])}")
@@ -773,6 +815,118 @@ module UCON
         line(tx0, y + 0.25, tx0 + tw, y + 0.25, @l_sheet, w: 0.5, c: ROWLINE)
       end
       text('Clip shapes on the detail are schematic - dimensions per Fastmount catalogue 2023, p. 6.', tx0, WY + 0.27 + 8 * 0.30 + 0.05, @l_sheet, size: 7, c: INK2)
+    end
+
+    # 2026-11-17 (AP ML Foyer v2.4, Andriy): A-210 for the Wurth Minifitlock COLPO - two build-ups to the same panel face:
+    # OPTION A horseshoe shims under the frame in the 1.3 wall reserve (drawn in the model / A-20x), OPTION B the frame on
+    # the wall and Wurth spacers under the male; the horseshoe shim 1:1; catalogue data and order. Shapes schematic.
+    def self.page_clips_mfl(code, name)
+      next_page(name); header('SCALE 3:2 / 1:1 · DIMENSIONS IN MM'); sheet_code(code)
+      k = 1.5 * MM
+      ft = bu['frame_t'].to_f; gap = bu['clip_gap'].to_f; pt = bu['panel_t'].to_f; rv = -bu['recess'].to_f
+      hd = cl['hole_d'].to_f; hr = hd / 2; pd = cl['panel_depth'].to_f; md = (cl['male_d'] || 40).to_f; mr = md / 2
+      mt = (cl['male_t'] || gap).to_f; sm = bu['shims'] || {}
+      blue = [40, 90, 200]; lblue = [150, 180, 235]
+      hy = 24.0; dyc = WY + 0.95 + hy * k
+      detail = lambda do |dx0, opt|
+        xf = ->(mm) { dx0 + (mm + 12) * k }
+        yf = ->(mm) { dyc - mm * k }
+        fr = lambda do |x0, x1, y0, y1, fill, sw: 0.5, dash: false, st: INK|
+          rect(xf.(x0), yf.(y1), (x1 - x0) * k, (y1 - y0) * k, @l_sheet, stroke: st, sw: sw, fill: fill, dash: dash)
+        end
+        f0 = opt == :a ? rv : 0.0
+        mb = ft + rv; pb = mb + gap; face = pb + pt
+        fr.(-12, 0, -hy, hy, [214, 214, 214])
+        fr.(f0, f0 + ft, -hy, hy, [236, 226, 204])
+        if opt == :a
+          fr.(0, rv, -hy + 3, hy - 3, lblue, sw: 0.3, st: blue)
+        else
+          fr.(ft, mb, -mr, mr, lblue, sw: 0.3, st: blue)
+        end
+        fr.(pb, face, -hy, hy, [246, 246, 242])
+        fr.(pb, pb + pd, -hr, hr, [255, 255, 255], dash: true)
+        fr.(pb, pb + pd, -hr, -hr + 2.5, [120, 120, 124], sw: 0.25)
+        fr.(pb, pb + pd, hr - 2.5, hr, [120, 120, 124], sw: 0.25)
+        fr.(mb, mb + mt, -mr, mr, [70, 70, 72], sw: 0.25)
+        fr.(mb + mt, mb + 10, -11, 11, [95, 95, 98], sw: 0.25)
+        fr.(f0 + 4, mb + mt, 13.25, 16.75, nil, sw: 0.3, dash: true)
+        top = pt2(xf.(20), yf.(90)); dt = hy
+        if opt == :a
+          pdim(pt2(xf.(0), yf.(dt)), pt2(xf.(rv), yf.(dt)), 0.42, top, fn(rv))
+          pdim(pt2(xf.(rv), yf.(dt)), pt2(xf.(mb), yf.(dt)), 0.22, top, fn(ft))
+        else
+          pdim(pt2(xf.(0), yf.(dt)), pt2(xf.(ft), yf.(dt)), 0.22, top, fn(ft))
+          pdim(pt2(xf.(ft), yf.(dt)), pt2(xf.(mb), yf.(dt)), 0.42, top, fn(rv))
+        end
+        pdim(pt2(xf.(mb), yf.(dt)), pt2(xf.(pb), yf.(dt)), opt == :a ? 0.42 : 0.30, top, fn(gap))
+        pdim(pt2(xf.(pb), yf.(dt)), pt2(xf.(face), yf.(dt)), 0.22, top, fn(pt))
+        pdim(pt2(xf.(0), yf.(dt)), pt2(xf.(face), yf.(dt)), 0.66, top, fn(bu['face']))
+        pdim(pt2(xf.(pb), yf.(-hr)), pt2(xf.(pb + pd), yf.(-hr)), 0.22, pt2(xf.(30), yf.(-90)), fn(pd))
+        pdim(pt2(xf.(face), yf.(-hr)), pt2(xf.(face), yf.(hr)), 0.22, pt2(xf.(90), yf.(0)), "D#{fn(hd)}")
+        lab = opt == :a ? [['WALL', -6], ['SHIM', rv / 2], ["FRAME #{fn(ft)}", f0 + ft / 2], ["PANEL #{fn(pt)}", pb + pt / 2]] :
+                          [['WALL', -6], ["FRAME #{fn(ft)}", ft / 2], ['SPACER', ft + rv / 2], ["PANEL #{fn(pt)}", pb + pt / 2]]
+        lab.each_with_index { |(t, xm), i| text(t, xf.(xm), yf.(-hy) + 0.06 + (t == 'SHIM' || t == 'SPACER' ? 0.14 : 0), @l_sheet, size: 6, font: MONO, align: :center, c: t == 'SHIM' || t == 'SPACER' ? blue : INK) }
+        text('ROOM →', xf.(face) + 0.38, yf.(0) - 0.06, @l_sheet, size: 7, font: MONO, c: INK2)
+        ty = yf.(-hy) + 0.36
+        (opt == :a ? ["Frame #{fn(rv)} off the wall: shims under the frame at the", 'screws, AS REQUIRED where the wall falls away.', 'As drawn in the model and on A-201 / A-202.'] :
+                     ['Frame on the wall; the reserve is taken under', "each male with Würth spacers 1 / 2 / 3 / 5 mm.", 'Same panel face; per clip, not per frame.']).each_with_index do |t, i|
+          text(t, dx0 + 0.05, ty + i * 0.13, @l_sheet, size: 7, c: INK2)
+        end
+      end
+      detail.(WX + 0.15, :a)
+      detail.(WX + 4.45, :b)
+      lw = 4.1; ly = WY + 4.62
+      vlabel(WX, ly, lw, 1, code, 'OPTION A — SHIMS', 'SCALE 3:2')
+      vlabel(WX + 4.3, ly, lw, 2, code, 'OPTION B — SPACERS', 'SCALE 3:2')
+      # horseshoe shim, plan 1:1
+      k1 = MM; w = (sm['w'] || 33).to_f; h = (sm['h'] || 50).to_f; sw_ = (sm['slot_w'] || 14).to_f; sl = (sm['slot_h'] || 40).to_f
+      cx = WX + 10.25; y0 = WY + 0.55
+      sx = ->(mm) { cx + mm * k1 }; sy = ->(mm) { y0 + mm * k1 }
+      poly([[sx.(-w / 2), sy.(0)], [sx.(-sw_ / 2), sy.(0)], [sx.(-sw_ / 2), sy.(sl)], [sx.(sw_ / 2), sy.(sl)], [sx.(sw_ / 2), sy.(0)], [sx.(w / 2), sy.(0)],
+            [sx.(w / 2), sy.(h)], [sx.(-w / 2), sy.(h)]], @l_sheet, stroke: blue, sw: 0.5, fill: lblue)
+      pdim(pt2(sx.(-w / 2), sy.(h)), pt2(sx.(w / 2), sy.(h)), 0.25, pt2(cx, sy.(h) + 1), fn(w))
+      pdim(pt2(sx.(w / 2), sy.(0)), pt2(sx.(w / 2), sy.(h)), 0.30, pt2(sx.(w / 2) + 1, sy.(h / 2)), fn(h))
+      pdim(pt2(sx.(-sw_ / 2), sy.(0)), pt2(sx.(sw_ / 2), sy.(0)), 0.22, pt2(cx, sy.(0) - 1), "#{fn(sw_)} SLOT")
+      pdim(pt2(sx.(-w / 2), sy.(0)), pt2(sx.(-w / 2), sy.(sl)), 0.30, pt2(sx.(-w / 2) - 1, sy.(sl / 2)), fn(sl))
+      cols = [['SHIM', 0.9], ['MM', 0.6], ['COLOUR', 0.9]]
+      rows = [['1/16"', '1.6', 'blue'], ['1/8"', '3.2', 'red'], ['3/16"', '4.8', 'yellow'], ['1/4"', '6.4', 'black']]
+      table(WX + 8.75, WY + 2.95, 3.0, cols, rows, row_h: 0.20, size: 6.5)
+      text('Amazon B0BGL1RH5F (SZSYD, 400 pcs) or equal', WX + 8.75, WY + 4.22, @l_sheet, size: 6.5, c: INK2)
+      vlabel(WX + 8.6, ly, WW - 8.6, 3, code, 'HORSESHOE SHIM — PLAN', 'SCALE 1:1')
+      # clips per wall
+      yy = ly + 0.65
+      cols = [['WALL', 1.0], ['CLIPS', 0.8], ['FRAMES', 0.8], ['PANELS WITH CLIPS', 1.5], ['NOT ON A FRAME', 1.3]]
+      rows = @s['walls'].map do |wl|
+        c = @s['frames'][wl['id']]['clips']
+        [wl['id'], c.size.to_s, @s['frames'][wl['id']]['frames'].size.to_s, c.map { |x| x['panel'] }.uniq.size.to_s, c.count { |x| !x['ok'] }.to_s]
+      end
+      n = all_clips.size
+      rows << ['TOTAL', n.to_s, all_frames.size.to_s, all_clips.map { |x| x['panel'] }.uniq.size.to_s, all_clips.count { |x| !x['ok'] }.to_s]
+      y2 = table(WX, yy, 5.6, cols, rows, row_h: 0.22)
+      box_text("WALL RESERVE #{fn(rv)}: the frame face is set to one plane #{fn(rv + ft)} from the surveyed wall face; the #{fn(rv)} between the wall and the frame " \
+               "takes the wall's curvature. The thinnest shim (1.6) is thicker than the reserve - shims go only where the wall falls away, stacked to the plane " \
+               '(A-201 / A-202 show TYPICAL positions). Where the wall stands proud, the frame is planed / the reserve is used up.',
+               WX, [y2, yy + 1.1].max + 0.1, 5.6, 0.8, @l_sheet, size: 7.5, c: INK2)
+      # catalogue data and order
+      tx0 = WX + 6.0; tw = WX + WW - tx0
+      label("#{cl['make'].upcase} - DATA AND ORDER", tx0, yy - 0.02, @l_sheet)
+      line(tx0, yy + 0.15, tx0 + tw, yy + 0.15, @l_sheet, w: 1.0)
+      order = ((n * 1.10) / 5.0).ceil * 5
+      [['Female', "ring D#{fn(hd)} (Würth 9501 016 970) in a hole D#{fn(hd)} x #{fn(pd)} in the panel back - drilled by TM per the D-sheets / CSV"],
+       ['Male', "plate D#{fn(md)} x #{fn(mt)}, 3 screws D3.5 at 120° on the frame face - UCON. HARD 120 N (0683 245 022)"],
+       ['Build-up', "#{fn(rv)} reserve + #{fn(ft)} frame + #{fn(gap)} male plate + #{fn(pt)} panel = face #{fn(bu['face'])} (door jambs unchanged)"],
+       ['Adjust', 'Würth spacers 1 / 2 / 3 / 5 mm under the male (0683 245 031..034); clip adjustment up to 3 mm'],
+       ['Load', 'pull-out HARD 120 N per clip (Würth); shear (panel weight) not published - asked TM / Würth'],
+       ['Placement', "the whole male D#{fn(md)} on one frame member; clip centre >= #{fn(cl['edge'])} from the panel edge (min #{fn(cl['edge_min'])})"],
+       ['Frames', 'no holes in the frames: male positions MARKED from the frames CSV (MARK D40), marker 0683 245 030'],
+       ['Quantity', "#{n} clips on #{@s['walls'].size} walls, all on a frame member"],
+       ['Order', "#{order} sets (#{n} + 10%, to the next 5) + spacers as required"]].each_with_index do |(a, b), i|
+        y = yy + 0.22 + i * 0.27
+        text(a, tx0, y, @l_sheet, size: 7, font: MONO, c: INK2)
+        box_text(b, tx0 + 0.95, y, tw - 0.95, 0.26, @l_sheet, size: 7)
+        line(tx0, y + 0.235, tx0 + tw, y + 0.235, @l_sheet, w: 0.5, c: ROWLINE)
+      end
+      text('Clip shapes schematic - sizes per the Würth Minifitlock data (TM, 11/17/26); stud size not to scale.', tx0, yy + 0.22 + 9 * 0.27 + 0.03, @l_sheet, size: 6.5, c: INK2)
     end
 
     # ------------------------------------------------------------------ doors
@@ -899,7 +1053,7 @@ module UCON
         else
           [(leaves.size > 1 ? "#{leaves.size} claddings " : 'Cladding ') + "#{leaves.map { |a, b, _| f1(b - a) }.uniq.join(' / ')} x #{f1(cz1 - cz0)}#{leaves.size > 1 ? ", joint #{f1(dr['leaf_joint'])}" : ''}, #{f1(cz0 - lev['ffl'])} above FFL, top at the panel joint #{f1(cz1)}; joints to the #{nbk} #{lp ? f1(ca - lp) : '-'} / #{rp ? f1(rp - cb) : '-'}.", false]
         end,
-        ["Door face = panel face #{f1(bu['face'])} from the wall; wall #{f1(dr['wall_t'])}#{sh['wall_t_note'] || ' (not surveyed)'}, jamb #{f1(dr['jamb_y'][1] - dr['jamb_y'][0])}. Panels in front of the frame rebated #{f1(bu['rebate'])} at the back (A-701, D-sheets).", true],
+        ["Door face = panel face #{fn(bu['face'])} from the wall; wall #{f1(dr['wall_t'])}#{sh['wall_t_note'] || ' (not surveyed)'}, jamb #{f1(dr['jamb_y'][1] - dr['jamb_y'][0])}. Panels in front of the frame rebated #{f1(bu['rebate'])} at the back (A-701, D-sheets).", true],
         'Details 1:5 on the next sheet.'
       ], size: 7, step: 0.165)
     ensure
@@ -915,7 +1069,9 @@ module UCON
       cells = [[WX, WY], [WX + cw + GUT, WY], [WX, WY + chh + GUT], [WX + cw + GUT, WY + chh + GUT]]
       s5 = 1.0 / 5
       xc = dr['section_x']; yw = dr['wall_face_y']; zc = dr['plan_z']
-      yf0 = yw - bu['face']; ypb = yf0 + bu['panel_t']; yfr = yw - bu['frame_t']; yb = yw + dr['wall_t']
+      # 2026-11-17 (v2.4): recess < 0 - the frame stands off the wall (1.3 reserve): frame front yw - (frame_t - recess)
+      yrc = yw + bu['recess'].to_f.clamp(-1e9, 0)
+      yf0 = yw - bu['face']; ypb = yf0 + bu['panel_t']; yfr = yrc - bu['frame_t']; yb = yw + dr['wall_t']
       ca, cb, cz0, cz1 = o['clad']
       kit = ->(z) { P(xc, -90_000, z) }; but = ->(z) { P(xc, 90_000, z) }
       # 1 head
@@ -930,7 +1086,8 @@ module UCON
       zt = hz + 120
       up = P(xc, yw, 90_000)
       vdim(hv, P(xc, yf0, zt), P(xc, ypb, zt), 0.20, up, bu['panel_t'])
-      vdim(hv, P(xc, yfr, zt), P(xc, yw, zt), 0.20, up, bu['frame_t'])
+      vdim(hv, P(xc, yfr, zt), P(xc, yrc, zt), 0.20, up, bu['frame_t'])
+      vdim(hv, P(xc, yrc, zt), P(xc, yw, zt), 0.32, up, yw - yrc, label: "#{f1(yw - yrc)} SHIMS") if yrc < yw - 0.01
       vdim(hv, P(xc, yf0, zt), P(xc, yw, zt), 0.45, up, bu['face'])
       bub(hv.model_to_paper_point(P(xc, yw + 100, dr['head_z'][0])), qref('door'))
       vlabel(x0, y0 + chh - LABEL_H, cw, 1, code, "#{dr['id']} HEAD — SECTION", '1:5')
@@ -1057,7 +1214,7 @@ module UCON
       y2 = table(WX + tw + GUT, WY, tw, cols, rest, row_h: 0.255)
       box_text("W = width as seen from the room (on a mitred end: to the long point at the face), H = height. ENDS: 45° mitre at the left / right end. " \
                "BACK = rear #{f1(bu['rebate'])} rebate where the panel passes in front of a door frame (D-sheets). " \
-               "CLIPS: recesses D#{f1(cl['hole_d'])} x #{f1(cl['panel_depth'])} on the back, D-sheets. " + pnotes('A-701').map(&:first).join(' '),
+               "CLIPS: #{mfl? ? 'holes' : 'recesses'} D#{f1(cl['hole_d'])} x #{f1(cl['panel_depth'])} on the back, D-sheets. " + pnotes('A-701').map(&:first).join(' '),
                WX, [y1, y2].max + 0.18, WW, 0.6, @l_sheet, size: 8, c: INK2)
       bub(pt2(WX + WW - 0.2, [y1, y2].max + 0.9), qref('panel_size'))
     end
@@ -1081,7 +1238,7 @@ module UCON
       rest << ['TOTAL', "#{fr.size} frames", nil, nil, nil, nil, fr.sum { |f| members(f).size }.to_s, fr.sum { |f| frame_clips(f) }.to_s]
       y2 = table(WX + tw + GUT, WY, tw, cols, rest, row_h: 0.25, size: 6.5)
       box_text("S = along the wall from its left end as seen from the room, Z = from the #{zfrom.downcase}. Stiles 4\" = 98 / 6\" = 152, rails on the clip rows. " \
-               "Frames built, drilled (D#{f1(cl['hole_d'])} x #{f1(cl['frame_depth'])}, UCON CNC) and fixed by UCON - for information, nothing to make at the factory.",
+               "Frames built, #{mfl? ? "marked for the male plates (D#{f1(cl['male_d'])}, no holes)" : "drilled (D#{f1(cl['hole_d'])} x #{f1(cl['frame_depth'])}, UCON CNC)"} and fixed by UCON - for information, nothing to make at the factory.",
                WX, [y1, y2].max + 0.15, WW, 0.5, @l_sheet, size: 8, c: INK2)
     end
 
@@ -1250,7 +1407,7 @@ module UCON
         ytop += hm + 1.45
       end
       box_text('BACK VIEW - the panel seen from the WALL side. X from the LEFT edge as seen from the back, Z from the BOTTOM edge. ' \
-               "Recesses D#{f1(cl['hole_d'])} x #{f1(cl['panel_depth'])} for the #{cl['make']} male clip, made by the factory#{qref('drill') ? " (#{qref('drill')})" : ''}. " \
+               "#{mfl? ? 'Holes' : 'Recesses'} D#{f1(cl['hole_d'])} x #{f1(cl['panel_depth'])} for the #{cl['make']} #{mfl? ? 'FEMALE ring' : 'male clip'}, made by the factory#{qref('drill') ? " (#{qref('drill')})" : ''}. " \
                "Coordinates also in #{@s['files']['panels_csv'].sub('{rev}', sh['tags']['Revision'])}." \
                "#{rows.flatten.any? { |p| !(p['strips'] || []).empty? } ? ' STRIPS B / A (tan, A dashed under B) glued to the back by the factory at the liner edges, as Main Kitchen v1.0: A MDF 6 x 17 at 25.7..42.7 from the panel edge, B MDF 6 x 34 on it at 8.7..42.7, full length of the edge (A-511, A-512).' : ''}",
                WX + 0.45, WY + WH - 0.55, WW - 0.45, 0.5, @l_sheet, size: 8, c: RED)

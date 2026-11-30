@@ -1,0 +1,21 @@
+# UCON-MODEL: Model_v0.1
+# 419 - ARMED. Horizontal cut at 4 ft (48 in = 1219.2 mm) on the three PLAN scenes of v0.1.
+# One top-level section plane 'Plan cut 4ft', active in D4/D5/D6, inactive in D1/D2/D3 (ISO stay uncut).
+m = UCON::ProbeBridge.model
+sp = m.entities.grep(Sketchup::SectionPlane).find { |s| s.name == 'Plan cut 4ft' }
+sp ||= m.entities.add_section_plane([0, 0, 48], [0, 0, -1])
+sp.name = 'Plan cut 4ft'
+m.entities.grep(Sketchup::Group).each { |g| g.entities.active_section_plane = nil }
+flag = PAGE_USE_SECTION_PLANES
+m.pages.each do |pg|
+  if pg.name.include?('PLAN')
+    m.entities.active_section_plane = sp
+  else
+    m.entities.active_section_plane = nil
+  end
+  pg.update(flag)
+end
+m.entities.active_section_plane = nil
+m.pages.selected_page = m.pages['D5 PLAN - Demolition'] rescue nil
+m.pages.each { |p| puts "#{p.name}: use_section_planes=#{p.use_section_planes?}" }
+puts "plane: #{sp.get_plane.map { |v| v.round(3) }}  (z = #{(sp.get_plane[3] * 25.4).round(1)} mm)"
