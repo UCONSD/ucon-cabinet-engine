@@ -218,32 +218,31 @@ echo
 # silence did not.
 # 2026-11-28: S7c (83e2dd6) and A5 (bb1b1a9) are pushed - their two-commit list is removed.
 # A6 is pushed (2c2b5c9) - its list is removed.
-# 2026-11-29, laptop (LA Demo Kitchen): ONE COMMIT - A7, appliances 0.13.0, spec
-# claude/spec-2026-11-29-appliances-a7-dacor-body.md: Dacor DDW24G9000AP gets a planning body (no vendor 3D, the
-# reason recorded) and a documents block (spec sheet + two manuals); product depth 22 3/4 in re-read from the spec
-# sheet p.1 (the catalogue said 21 3/4 - two pages had been mixed); ada_certified apart from ada_height; a named
-# manual is checked like a spec sheet. Core untouched. The spec and the v0.47 report ride along, with their
-# claude/README.md index lines.
+# A7 is pushed (9a60796) - its list is removed.
+# 2026-12-12, laptop (Jeffrey Lin, ECDS): ONE COMMIT - drawing scale 3/8" in the sheet template (view label + scale bar,
+# :three_eighths) for a 23'-6" run that does not fit at 1/2"; the JL MEP project data (tools/mep/projects/jl_kit.json)
+# and the JL probes 1080-1085c (model on the A-2.2 shell, MEP scenes / page styles, set v0.2 in the ECDS template)
+# under tools/mep/probes/jl/. Core and UCON Appliances untouched.
 # NOT in this commit, other sessions' work: tools/wallpanels/room_extras.rb, tools/glb_export.rb,
 # tools/wallpanels/walls/AP_ML_Foyer_v2*.json, docs/Cesar_Estimate_Teardown_v0.1.md,
-# claude/proposal-2026-11-27-cesar-usa-elements-hood-box.md.
-# sources/appliances/dacor/ is git-ignored (the PDFs stay on this machine), as for Thermador.
+# claude/proposal-2026-11-27-cesar-usa-elements-hood-box.md, tools/plan_reading/29wavesend/.
 # build/commit-msg.txt is git-ignored (build/*), read by git commit -F, never staged.
-# 8 files predicted; the list must print 8.
-echo "  --- one commit: A7, appliances 0.13.0 ---"
-git add src/ucon_appliances/lib/appliances.rb \
-        src/ucon_appliances/data/brands/dacor.json \
-        tools/test_appliances.rb \
-        claude/findings-2026-11-29-a7-dacor-body.md \
-        claude/spec-2026-11-29-appliances-a7-dacor-body.md \
-        claude/report-2026-11-29-la-kitchen-v047-dacor-faucet-pricing.md \
-        claude/README.md \
+# 9 files predicted; the list must print 9.
+echo "  --- one commit: JL, 3/8 scale + JL MEP data and probes ---"
+git add tools/layout/ucon_sheet_template.rb \
+        tools/mep/projects/jl_kit.json \
+        tools/mep/probes/jl/1080_jl_kit_model_v0_1.rb \
+        tools/mep/probes/jl/1081_jl_views.rb \
+        tools/mep/probes/jl/1082_jl_mep_model_scenes.rb \
+        tools/mep/probes/jl/1083_jl_mep_page_styles.rb \
+        tools/mep/probes/jl/1084_jl_mep_tops_bg.rb \
+        tools/mep/probes/jl/1085c_jl_set_v02.rb \
         build/go.sh
 echo "  staged, BY NAME - a stowaway lands in this list:"
 git diff --cached --name-only | sed 's/^/    /'
 
 echo
-echo "===== 3. commit A7 ====="
+echo "===== 3. commit JL ====="
 git commit -F build/commit-msg.txt
 
 echo
