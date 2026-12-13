@@ -34,6 +34,10 @@ module UCON
     # the text a dimension prints; a set that works in inches overrides it (MEP kitchen, Andriy 2026-10-15)
     def dim_text(mmv) = d1(mmv)
 
+    # DUAL ON KEY DIMENSIONS ONLY (Andriy 2026-12-13, standard v1.1 p. 4.5): mm governs, inches to 1/16 for reference,
+    # e.g. 2438 [96"]. Never on every dimension - only overall runs, appliance niches, critical-zone dimensions.
+    def dual_text(mmv) = "#{mmv.round} [#{inch_txt(mmv)}]"
+
     # ---------------------------------------------------------------- model facts
     def collect(model)
       ce = UCON::CabinetEngine
@@ -114,7 +118,7 @@ module UCON
     def dim_style
       return @dst if @dst
       s = Layout::Style.new
-      t = Layout::Style.new; t.font_family = SANS; t.font_size = 9.0; t.text_color = color(INK_C)
+      t = Layout::Style.new; t.font_family = SANS; t.font_size = fsz(9.0); t.text_color = color(INK_C)
       s.set_sub_style(Layout::Style::DIMENSION_TEXT, t)
       [Layout::Style::DIMENSION_START_EXTENSION_LINE, Layout::Style::DIMENSION_END_EXTENSION_LINE].each do |k|
         l = Layout::Style.new; l.stroke_width = DIM_LINE; l.stroke_color = color(INK_C); s.set_sub_style(k, l)
@@ -142,7 +146,7 @@ module UCON
       finish_dim(d, vp, p3.(*q1), p3.(*q2), side == :right ? (q2[1] - q1[1]).abs : (q2[0] - q1[0]).abs)
     end
 
-    def finish_dim(d, vp, a3, b3, mmv)
+    def finish_dim(d, vp, a3, b3, mmv, dual: false)
       d.style = dim_style
       begin
         d.connect(Layout::ConnectionPoint.new(vp, a3), Layout::ConnectionPoint.new(vp, b3))
@@ -151,7 +155,7 @@ module UCON
         @conn_err ||= "#{e.class}: #{e.message}"
       end
       d.custom_text = true
-      t = d.text; t.plain_text = dim_text(mmv)
+      t = d.text; t.plain_text = dual ? dual_text(mmv) : dim_text(mmv)
       # the custom text comes back in LayOut's default Helvetica unless it carries its own style (set 329c, pdffonts)
       t.style = dim_style.get_sub_style(Layout::Style::DIMENSION_TEXT) rescue nil
       d.text = t
@@ -161,7 +165,7 @@ module UCON
     end
 
     # a dimension between two model points, its line on the side of `toward` (a model point), `off` inches out
-    def dim_toward(vp, a3, b3, off, toward3)
+    def dim_toward(vp, a3, b3, off, toward3, dual: false)
       a = vp.model_to_paper_point(a3); b = vp.model_to_paper_point(b3); t = vp.model_to_paper_point(toward3)
       mx = (a.x + b.x) / 2; my = (a.y + b.y) / 2
       d = Layout::LinearDimension.new(a, b, off); add(d, @l_dims)
@@ -170,7 +174,7 @@ module UCON
         @doc.remove_entity(d)
         d = Layout::LinearDimension.new(a, b, -off); add(d, @l_dims)
       end
-      finish_dim(d, vp, a3, b3, a3.distance(b3).to_f * 25.4)
+      finish_dim(d, vp, a3, b3, a3.distance(b3).to_f * 25.4, dual: dual)
     end
 
     P = ->(x, y, z = 900) { Geom::Point3d.new(x / 25.4, y / 25.4, z / 25.4) }
@@ -307,8 +311,11 @@ module UCON
     end
 
     # ---------------------------------------------------------------- key sheets (numbers = order CSV rows)
+    # spacing factor of the font scale (fsz, standard v1.1 p. 4.1); 1 when the set does not scale its text
+    def fk = [(@font_k || 1.0), 1.0].max
+
     def bubble(q, label, taken, red = false)
-      d = 0.21
+      d = 0.21 * fk
       q = Geom::Point2d.new(q.x, q.y)
       8.times { break unless taken.any? { |t| (t.x - q.x).abs < d && (t.y - q.y).abs < d }; q = Geom::Point2d.new(q.x, q.y + d + 0.02) }
       taken << q
@@ -320,7 +327,7 @@ module UCON
       st.solid_filled = true; st.fill_color = Sketchup::Color.new(255, 255, 255)
       e.style = st
       add(e, @l_key)
-      t = text(label.to_s, q.x, q.y - 0.055, @l_key, size: 6.5, font: MONO, c: ink, align: :center)
+      t = text(label.to_s, q.x, q.y - 0.055 * fk, @l_key, size: 6.5, font: MONO, c: ink, align: :center)
       @bubbles = (@bubbles || 0) + 1
       t
     end
@@ -611,10 +618,14 @@ module UCON
       label('SHEET INDEX', WX, WY, @l_sheet)
       y = WY + 0.22
       line(WX, y, WX + w, y, @l_sheet, w: 1.0)
+      # columns follow the font size and the longest code (set prefixes 'RI-E-101', 2026-12-13)
+      cw = fsz(9) * 0.62 / 72
+      cx = WX + ("#{total} / #{total}".size + 1) * cw
+      nx = cx + (@index.map { |c, _| c.size }.max.to_i + 2) * cw
       @index.each_with_index do |(code, name), i|
         text("#{i + 1} / #{total}", WX, y + 0.09, @l_sheet, size: 9, font: MONO)
-        text(code, WX + 0.7, y + 0.09, @l_sheet, size: 9, font: MONO, c: INK2)
-        text(name, WX + 1.5, y + 0.09, @l_sheet, size: 9)
+        text(code, cx, y + 0.09, @l_sheet, size: 9, font: MONO, c: INK2)
+        text(name, nx, y + 0.09, @l_sheet, size: 9)
         text(rev, WX + w, y + 0.09, @l_sheet, size: 9, font: MONO, c: INK2, align: :right)
         y += 0.30
         line(WX, y, WX + w, y, @l_sheet, w: 0.5, c: ROWLINE)
@@ -623,9 +634,12 @@ module UCON
       line(x2, WY + 0.22, x2 + w, WY + 0.22, @l_sheet, w: 1.0)
       ny = WY + 0.36
       @notes.each_with_index do |n, i|
+        # height from the text length at the set's font size (fixed 0.62 overlapped once the text was scaled)
+        per_line = ((w - 0.32) / (fsz(9) * 0.50 / 72)).floor
+        nh = [(n.size.to_f / per_line).ceil, 1].max * fsz(9) * 1.3 / 72 + 0.10
         text("#{i + 1}.", x2, ny, @l_sheet, size: 9, font: MONO)
-        box_text(n, x2 + 0.32, ny, w - 0.32, 0.62, @l_sheet, size: 9)
-        ny += 0.62
+        box_text(n, x2 + 0.32, ny, w - 0.32, nh, @l_sheet, size: 9)
+        ny += nh
       end
     end
   end
