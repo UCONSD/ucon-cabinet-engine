@@ -43,6 +43,29 @@ module UCON
     APPROVAL_TEXT = 'By signing below, the client acknowledges review and approval of this design, its dimensions, ' \
                     'finishes, and specifications, and accepts responsibility for verification prior to ordering.'.freeze
 
+    # STATUS LADDER (2026-12-13, standard v1.1 p. 1): issue status x verification level. status_tags gives the two
+    # title-block fields; Status stays short (the full sentence overflowed the frame, LA v0.4), StatusDesc <= ~120 chars.
+    STATUSES = {
+      draft: 'DRAFT', qa: 'INTERNAL QA', review: 'FOR REVIEW', approval: 'FOR CLIENT APPROVAL', approved: 'APPROVED',
+      rough_in: 'FOR ROUGH-IN', order: 'FOR ORDER', install: 'FOR INSTALLATION', as_built: 'AS-BUILT'
+    }.freeze
+    LEVELS = {
+      s0: ['S0', 'per CDs, not field verified'], s1: ['S1', 'field checked at framing'], s2: ['S2', 'field measured after drywall']
+    }.freeze
+    STATUS_USE = {
+      draft: 'Work in progress.', qa: 'Internal check.', review: 'For review and comments.',
+      approval: 'For client approval.', approved: 'Approved by the client.', rough_in: 'For rough-in.',
+      order: 'For ordering.', install: 'For installation.', as_built: 'Record of the installed work.'
+    }.freeze
+    # gates (p. 1.2): no FOR ORDER without S2, no FOR ROUGH-IN without S1
+    def status_tags(status, level)
+      raise "STOP: #{STATUSES[status]} needs S2" if %i[order install].include?(status) && level != :s2
+      raise "STOP: FOR ROUGH-IN needs S1 or S2" if status == :rough_in && level == :s0
+      lv, ld = LEVELS.fetch(level)
+      tail = level == :s0 ? ' Not for pricing, ordering or construction.' : ''
+      { 'Status' => "#{STATUSES.fetch(status)} \u00B7 #{lv}", 'StatusDesc' => "#{lv}: #{ld}. #{STATUS_USE[status]}#{tail}" }
+    end
+
     # Project fields are TAGS. Values here are visible placeholders in square brackets: the writer of a project
     # replaces every one from <project>_sheet_fields.json, and a bracket left on a sheet is a defect to report.
     # Company values are the company's own and are not placeholders.
@@ -89,6 +112,8 @@ module UCON
     # A new document with frame, title block and tags. tags: { 'ProjectName' => '...' } overrides TAGS values;
     # an empty value is written as one space (LayOut keeps a definition, the sheet shows nothing).
     def start(logo_paths, tags = {})
+      # set-level switches live on the module for the whole SketchUp session: a new set starts clean (2026-12-13)
+      @font_k = nil; @font_min = nil; @font_off = nil; @mep_disc = nil; @dst = nil
       @log = []
       @logo_logged = false
       doc = Layout::Document.new
@@ -157,8 +182,26 @@ module UCON
     end
 
     # ---------------------------------------------------------------- primitives
+    # FONT SCALE (2026-12-13, standard v1.1 p. 4.1, NKBA lettering): a set may raise its small text with @font_k
+    # (multiplier) and @font_min (pt floor). Only text under 11 pt scales - sheet titles, view names and the title block
+    # keep their sizes; header / sheet_code / view labels are wrapped in no_scale. Off by default (k = 1, no floor).
+    def fsz(size)
+      return size if @font_off || size >= 11
+      v = size * (@font_k || 1.0)
+      v = [v, @font_min].max if @font_min
+      v.round(2)
+    end
+
+    def no_scale
+      old = @font_off; @font_off = true
+      yield
+    ensure
+      @font_off = old
+    end
+
     def st(size: 8.5, font: SANS, c: INK, bold: false, align: :left)
       s = Layout::Style.new
+      size = fsz(size)
       s.font_family = font; s.font_size = size; s.text_color = color(c); s.text_bold = bold
       s.text_alignment = { left: Layout::Style::ALIGN_LEFT, right: Layout::Style::ALIGN_RIGHT,
                            center: Layout::Style::ALIGN_CENTER }[align]
@@ -190,7 +233,7 @@ module UCON
       q = { left: '\\ql', right: '\\qr', center: '\\qc' }[align]
       "{\\rtf1\\ansi\\ansicpg1252{\\fonttbl\\f0\\fnil\\fcharset0 #{SANS_MED};}" \
         "{\\colortbl;\\red#{c[0]}\\green#{c[1]}\\blue#{c[2]};}" \
-        "\\pard#{q}\\f0\\fs#{(size * 2).round}\\cf1 #{body}}"
+        "\\pard#{q}\\f0\\fs#{(fsz(size) * 2).round}\\cf1 #{body}}"
     end
 
     def box_text(str, x, y, w, h, layer, size: 8.5, font: SANS, c: INK, bold: false, align: :left)
@@ -322,17 +365,23 @@ module UCON
 
     # ---------------------------------------------------------------- per page
     def sheet_code(code)
-      text(code, TXR, FY1 - 0.20, @l_sheet, size: 7, font: MONO, c: LABEL, align: :right)
+      no_scale { text(code, TXR, FY1 - 0.20, @l_sheet, size: 7, font: MONO, c: LABEL, align: :right) }
     end
 
     def header(scale)
-      text('<PageName>', HX0, 0.826, @l_sheet, size: 30, font: SANS_MED)
-      text(scale, HX1, 1.10, @l_sheet, size: 9, font: MONO, c: INK2, align: :right)
+      no_scale do
+        text('<PageName>', HX0, 0.826, @l_sheet, size: 30, font: SANS_MED)
+        text(scale, HX1, 1.10, @l_sheet, size: 9, font: MONO, c: INK2, align: :right)
+      end
       line(HX0, 1.392, HX1, 1.392, @l_sheet, w: 1.5)
     end
 
     # a view zone + its label strip; bottom of the zone leaves room for the label
     def view(x, y, w, h, no, code, name, scale, placeholder: true)
+      no_scale { view_body(x, y, w, h, no, code, name, scale, placeholder) }
+    end
+
+    def view_body(x, y, w, h, no, code, name, scale, placeholder)
       vh = h - LABEL_GAP - LABEL_H
       if placeholder
         rect(x, y, w, vh, @l_views, fill: FILL)
@@ -362,7 +411,7 @@ module UCON
       # :one / :three_q (2026-11-04, 1791 Powder) - so probes need no override of view (an override + alias hung SketchUp)
       when :one then segs = [0.5, 0.5, 1.0, 1.0]; labels = [[0, '0'], [1.0, %(1')], [2.0, %(2')], [3.0, %(3')]]
       when :three_q then segs = [0.375, 0.375, 0.75, 0.75]; labels = [[0, '0'], [0.75, %(1')], [1.5, %(2')], [2.25, %(3')]]
-      # :three_eighths (2026-11-23, 7612 site-measure plan)
+      # :three_eighths (2026-12-12, Jeffrey Lin): a 23'-6" run does not fit at 1/2"
       when :three_eighths then segs = [0.1875, 0.1875, 0.375, 0.375, 0.375]; labels = [[0, '0'], [0.375, %(1')], [0.75, %(2')], [1.5, %(4')]]
       else return 0
       end

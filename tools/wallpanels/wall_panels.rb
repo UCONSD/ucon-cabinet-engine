@@ -462,10 +462,19 @@ module UCON
         # 2026-10-20 (AP Master Bedroom): over an opening that runs to the ceiling (a door / stone zone / cabinet with no
         # lintel) the piece has no height - there is no band there
         next if pz1 - pz0 < EPS
+        # 2026-12-14 (AP Main Kitchen v1.3, Minifitlock D40): a band piece carries only the clip rows of the panels in
+        # front of it - a row of another panel (W2 niche 3216) must not ask for a rail in S27 at the wall end, where the
+        # D40 top rail is 6" and no 4" rail fits between; only for a clip wider than the old D25, Fastmount unchanged
+        prows = rows
+        if clip_r > CLIP_R + EPS && !spec['clips']['fixed']
+          ce_ = spec['clips']['edge'].to_f
+          prows = g[:panels].reject { |p| p[:glued] || [p[:x0] + ce_, p[:x1] - ce_].none? { |x| x > fa - EPS && x < fb + EPS } }
+                            .flat_map { |p| clip_rows(spec, p) }.uniq.sort
+        end
         out << if fb - fa < wn + ww - EPS
                  solid(fa, fb, pz0, pz1, 'BAND')
                else
-                 frame(fa, fb, pz0, pz1, 'BAND', vseams, hseams, rows, wn, ww)
+                 frame(fa, fb, pz0, pz1, 'BAND', vseams, hseams, prows, wn, ww)
                end
       end
       first = (sf['first_id'] || 1).to_i
@@ -631,8 +640,16 @@ module UCON
         # covers its whole width anyway; snapping to its centre merged two columns onto a pier stile edge
         cols = base.map do |x|
           # 2026-10-19 (AP Dining v2.0 solid pieces): a solid piece never moves a column - the clip sits on it anywhere
-          st = backing.reject { |f| f[:stiles].size == 1 }.flat_map { |f| members(f).first(2) }.find { |m| x >= m[:x0] - EPS && x <= m[:x1] + EPS }
+          sts = backing.reject { |f| f[:stiles].size == 1 }.flat_map { |f| members(f).first(2) }.select { |m| x >= m[:x0] - EPS && x <= m[:x1] + EPS }
+          st = sts.first
           next r1(x) unless st
+          # 2026-12-14 (AP Main Kitchen v1.3, Minifitlock male D40): a panel over two frames whose stiles do not line up
+          # (W1 P06: S04 stile 933..1031 under S08 stile 902..1000) - the column goes to the centre of the stiles' overlap
+          # when the wider clip fits there; only for a clip wider than the old D25, Fastmount walls unchanged
+          if clip_r > CLIP_R + EPS && sts.size > 1
+            a = sts.map { |m| m[:x0] }.max; b = sts.map { |m| m[:x1] }.min
+            st = { x0: a, x1: b } if b - a >= 2 * clip_r - EPS
+          end
           r1([[(st[:x0] + st[:x1]) / 2.0, p[:x0] + c['edge_min']].max, p[:x1] - c['edge_min']].min)
         end.uniq
         rows = clip_rows(spec, p)

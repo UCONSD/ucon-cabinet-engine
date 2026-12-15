@@ -101,6 +101,20 @@
 # ARMED MODE is the deliberate exception: UCON::ProbeBridge.arm! makes the next
 # ONE run commit instead of abort, and disarms itself immediately afterwards.
 # It is for a script that is meant to build something. It is never sticky.
+#
+# SAVE AFTER AN ARMED RUN - 2026-12-14, Andriy's decision (MK v1.3: 1112c was
+# applied, the save did not happen, and the release had to wait). An ARMED probe
+# that carries the line
+#     # UCON-SAVE: yes
+# in its first 4 KB is SAVED right after its commit, by the bridge:
+#   * only when the run was ARMED (a rolled-back run is never saved) and the probe
+#     did NOT raise - a STOP or an error leaves the model unsaved for a person to look at;
+#   * first a byte copy of the file as it is on disk goes to
+#     ~/dev/_claude/skp_bak/<model>/<time>_before_<probe>.skp (size checked); no copy, no save;
+#   * then model.save, and the result is checked: the file's mtime moved and
+#     modified? is false. Every outcome is a SAVE line in the outbox and the log.
+# The line is opt-in and visible: the Apply question shows the probe's opening
+# comment, so the person pressing Yes sees that it saves.
 # ---------------------------------------------------------------------------
 
 module UCON
@@ -118,6 +132,8 @@ module UCON
     # cost the first one's answer. The log keeps all of them; the outbox stays a
     # single latest-answer file because that is the one a reader wants open.
     LOG    = File.join(File.dirname(__FILE__), 'probe_log.txt')
+    # 2026-12-14: copies of the model file taken before an ARMED run saves it (UCON-SAVE: yes)
+    BAK    = File.expand_path('~/dev/_claude/skp_bak')
 
     class << self
       attr_reader :timer, :runs
@@ -284,6 +300,7 @@ module UCON
         name   = File.basename(path)
         armed  = @armed
         @armed = false
+        save_req = armed && (File.open(path, 'r') { |f| f.read(4096) }.to_s =~ /^[[:blank:]]*#[[:blank:]]*UCON-SAVE[[:blank:]]*:[[:blank:]]*yes\b/i ? true : false)
 
         # RESOLVED ONCE, HERE, BEFORE THE OPERATION OPENS - see the header.
         # Everything below uses this one object: the operation, the fingerprint,
@@ -348,6 +365,11 @@ module UCON
           @model = nil
         end
 
+        if save_req
+          raised = body.any? { |l| l.start_with?('RAISED:') }
+          head.insert(4, raised ? 'SAVE    : NOT saved - the probe raised after the commit had opened; look at the model, then save or Edit > Undo by hand' :
+                                  save_with_backup(model, name))
+        end
         body.unshift(buf.string) unless buf.string.empty?
         after = fingerprint(model)
         if !armed && after != before
@@ -362,6 +384,29 @@ module UCON
         File.rename(path, File.join(DONE, "#{@runs}_#{name}"))
         Sketchup.status_text = "UCON probe bridge: run #{@runs} - #{name}"
         puts "UCON probe bridge: ran #{name} -> #{OUT}"
+      end
+
+      # One SAVE line for the outbox. Copy first, then save, then check the save happened.
+      def save_with_backup(model, name)
+        path = model.path.to_s
+        return 'SAVE    : NOT saved - the model has no file yet (never saved); save it by hand' if path.empty? || !File.file?(path)
+
+        dir = File.join(BAK, File.basename(path, '.skp'))
+        FileUtils.mkdir_p(dir)
+        bak = File.join(dir, "#{Time.now.strftime('%Y%m%d-%H%M%S')}_before_#{File.basename(name, '.rb')}.skp")
+        FileUtils.cp(path, bak)
+        return "SAVE    : NOT saved - the backup copy is incomplete (#{File.size(bak)} of #{File.size(path)} bytes): #{bak}" unless File.size(bak) == File.size(path)
+
+        t0 = File.mtime(path)
+        ok = model.save
+        t1 = File.mtime(path)
+        if ok && t1 > t0 && !model.modified?
+          "SAVE    : saved #{File.basename(path)} (#{File.size(path)} bytes, #{t1.strftime('%H:%M:%S')}); before-copy #{bak} (#{File.size(bak)} bytes)"
+        else
+          "SAVE    : FAILED (save=#{ok.inspect}, mtime #{t0.strftime('%H:%M:%S')} -> #{t1.strftime('%H:%M:%S')}, modified?=#{model.modified?}) - save by hand; before-copy #{bak}"
+        end
+      rescue StandardError => e
+        "SAVE    : FAILED #{e.class}: #{e.message} - save by hand"
       end
 
       # COUNTS ALONE MISS A MOVE, and the first version of this method said so in
@@ -394,4 +439,5 @@ module UCON
 end
 
 require 'stringio'
+require 'fileutils'
 UCON::ProbeBridge.start

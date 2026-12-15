@@ -590,7 +590,7 @@ module UCON
     end
 
     # A-100: top view drawn from the data - walls, panel zone, openings, wall lengths; no distances between walls
-    def self.page_key(code, name)
+    def self.page_key(code, name, skp = nil)
       next_page(name)
       kp = STYLE['key_plan']; wt = (sh['key_wall_t'] || kp['wall_t']).to_f; fc = bu['face']
       xy = lambda do |w, s_, d|
@@ -610,18 +610,37 @@ module UCON
       pp = ->(x, y) { [ox + (x - x0) * k, oy + (y1 - y) * k] }
       q = ->(w, s_, d) { pp.(*xy.(w, s_, d)) }
       quad = ->(w, a, b, d0, d1) { [q.(w, a, d0), q.(w, b, d0), q.(w, b, d1), q.(w, a, d1)] }
+      # 2026-12-14 (AP Main Kitchen v1.3, Andriy: "the key plan must be the model"): sheets.scenes.key = a top view
+      # scene (parallel, section plane on) whose camera target is sheets.key_cam = the centre of this sheet's extent;
+      # the model view replaces the drawn wall / opening / panel slabs, dimensions and labels stay drawn on top
+      kvp = nil
+      if skp && sh['scenes'] && sh['scenes']['key'] && sh['key_cam']
+        cx = (x0 + x1) / 2.0; cy = (y0 + y1) / 2.0; kc = sh['key_cam'].map(&:to_f)
+        @log << "key plan: key_cam #{kc.inspect} vs extent centre #{[cx.round(1), cy.round(1)].inspect}" if (kc[0] - cx).abs > 1 || (kc[1] - cy).abs > 1
+        begin
+          # clip to the walls + 600 (not the 1400 label margin): beyond that the model shows its background colour
+          cp = kw.flat_map { |w| [0, w['L']].product([-wt - 600, fc + 600]).map { |s_, d| xy.(w, s_, d) } }
+          ca, cb = cp.map(&:first).minmax; cc, cd = cp.map(&:last).minmax
+          kvp = cropped(skp, sh['scenes']['key'], kc, [(ca + cb) / 2.0, (cc + cd) / 2.0, kc[2]], pt2(*pp.((ca + cb) / 2.0, (cc + cd) / 2.0)),
+                        (cb - ca) * k, (cd - cc) * k, 1.0 / sc, PLAN)
+        rescue StandardError => e
+          @log << "key plan viewport #{sh['scenes']['key']}: #{e.class}: #{e.message} - drawn from the data instead"
+          kvp = nil
+        end
+      end
       # 2026-10-19 (AP Office): sheets.key_outline = the existing walls as ONE plan polygon (world mm: every surveyed face with the
       # wall wt behind it, niches as pockets) - drawn instead of one slab per wall, which overlapped at the niches
       ko = sh['key_outline']
-      poly(ko.map { |x, y| pp.(x.to_f, y.to_f) }, @l_sheet, stroke: INK, sw: 0.5, fill: STC['wall_plan']) if ko
+      poly(ko.map { |x, y| pp.(x.to_f, y.to_f) }, @l_sheet, stroke: INK, sw: 0.5, fill: STC['wall_plan']) if ko && !kvp
       kw.each do |w|
-        poly(quad.(w, 0, w['L'], -wt, 0), @l_sheet, stroke: INK, sw: 0.5, fill: STC['wall_plan']) unless ko
+        poly(quad.(w, 0, w['L'], -wt, 0), @l_sheet, stroke: INK, sw: 0.5, fill: STC['wall_plan']) unless ko || kvp
         w['openings'].each do |o|
+          next if kvp
           next if ko && o['kind'] == 'niche'   # the pocket is already in the outline
           poly(quad.(w, o['s0'], o['s1'], -wt, 0), @l_sheet, stroke: INK, sw: 0.35, fill: o['kind'] == 'window' ? GLASS : [255, 255, 255])
         end
         wfc = (w['build_up'] || bu)['face'].to_f
-        panels_of(w['id']).select { |p| p['z0'] < 400 || w['kind'] == 'wall' && p['z0'] < 1100 }.each do |p|
+        panels_of(w['id']).select { |p| !kvp && (p['z0'] < 400 || w['kind'] == 'wall' && p['z0'] < 1100) }.each do |p|
           poly(quad.(w, p['s0'], p['s1'], wfc - bu['panel_t'].to_f, wfc), @l_sheet, stroke: INK2, sw: 0.25, fill: PAN_FILL)
         end
         next if w['kind'] && w['kind'] != 'wall'   # 2026-10-19 (AP Office): niche linings drawn, not dimensioned / labelled
@@ -632,8 +651,10 @@ module UCON
         no = @wall_no[w['id']]
         side = (sh['key_label_side'] || {})[w['id']] == 'behind' ? -wt - 1150 : fc + kp['label_offset']   # room side, or behind the wall past its dimensions
         lx, ly = q.(w, w['L'] / 2, side)
-        text(w['id'].upcase, lx, ly - 0.10, @l_sheet, size: 10, font: SANS_MED, c: RED, align: :center)
-        text(@sheet_of[w['id']], lx, ly + 0.08, @l_sheet, size: 6, font: MONO, c: INK2, align: :center)
+        # over a model viewport the labels go on a layer made AFTER 'Views' (later layer = on top); on 'Sheet' the viewport hid them
+        ll = kvp ? (@l_ov ||= @doc.layers.add('Labels over views', false)) : @l_sheet
+        text(w['id'].upcase, lx, ly - 0.10, ll, size: 10, font: SANS_MED, c: RED, align: :center)
+        text(@sheet_of[w['id']], lx, ly + 0.08, ll, size: 6, font: MONO, c: INK2, align: :center)
       end
       if img
         asp = (@s['files']['key_plan_aspect'] || 1.0).to_f
@@ -642,8 +663,10 @@ module UCON
         text("REFERENCE - ARCHITECT'S PLAN, NTS, NOTHING MEASURED FROM IT", WX + WW - iw, WY + ih + 0.08, @l_sheet, size: 6.5, font: MONO, c: INK2)
       end
       vlabel(WX, WY + WH - LABEL_H, WW, 1, code, 'KEY PLAN — WALLS, PANEL ZONE, WALL LENGTHS', "SCALE 1:#{sc}")
-      box_text("Wall lengths along the wall face (survey). Grey = existing wall #{f1(wt)}, light band = panels #{f1(fc)} from the wall face, " \
-               'blue = windows, white = doors, openings and niches. Red = wall name as on the sheets, below it the sheet numbers. ' + pnotes('A-100').map(&:first).join(' '),
+      ktxt = kvp ? "Top view of the model, section at #{sh['key_section'] || 'the plan cut'}. Wall lengths along the wall face (survey). Red = wall name as on the sheets, below it the sheet numbers. " :
+                   "Wall lengths along the wall face (survey). Grey = existing wall #{f1(wt)}, light band = panels #{f1(fc)} from the wall face, " \
+                   'blue = windows, white = doors, openings and niches. Red = wall name as on the sheets, below it the sheet numbers. '
+      box_text(ktxt + pnotes('A-100').map(&:first).join(' '),
                WX, WY + WH - LABEL_H - 0.55, WW, 0.4, @l_sheet, size: 8, c: INK2)
     end
 
@@ -1128,6 +1151,199 @@ module UCON
     end
 
     # ------------------------------------------------------------------ A-511.. details (images, for approval)
+    # ------------------------------------------------------------------ external 45° mitre corner
+    # 2026-12-14 (AP MK v1.3, Andriy): plan section of a 90° external corner with two mitred panels, drawn from the build-up
+    # and the clips of the snapshot; d['corners'] = [[wall, 'start'|'end', wall, 'start'|'end'], ...] for the table.
+    def self.mitre_side(wid, at)
+      w = wall(wid); ids = panels_of(wid).select { |p| at == 'start' ? p['mitre_start'] : p['mitre_end'] }.map { |p| p['id'] }
+      cs = @s['frames'][wid]['clips'].select { |c| ids.include?(c['panel']) }
+      dist = cs.empty? ? nil : (at == 'start' ? cs.map { |c| c['x'] }.min : w['L'] - cs.map { |c| c['x'] }.max)
+      [ids, dist]
+    end
+
+    def self.page_mitre(code, name, d)
+      next_page(name); header('SCALE 1:1 / 1:4 · DIMENSIONS IN MM'); sheet_code(code)
+      ft = bu['frame_t'].to_f; gap = bu['clip_gap'].to_f; pt = bu['panel_t'].to_f; rv = [-bu['recess'].to_f, 0].max
+      face = bu['face'].to_f; pb = face - pt; mb = pb - gap
+      hd = cl['hole_d'].to_f; pd = cl['panel_depth'].to_f; md = (cl['male_d'] || 40).to_f
+      rows = (d['corners'] || []).map do |wa, aa, wb, ab|
+        ia, da = mitre_side(wa, aa); ib, db = mitre_side(wb, ab)
+        [wa, wb, ia, ib, da, db]
+      end
+      cd = (rows.flat_map { |r| [r[4], r[5]] }.compact.min || cl['edge'].to_f).round(1)
+      blue = [40, 90, 200]; lblue = [150, 180, 235]; glue = RED
+      # ---- view 1: plan section 1:1; wall mass in the -x / -y quadrant, the corner at the origin
+      k = MM; lo = -95.0
+      ox = WX + 0.9 - lo * k; oy = WY + 1.75 + face * k
+      px = ->(x) { ox + x * k }; py = ->(y) { oy - y * k }
+      pp = ->(x, y) { [px.(x), py.(y)] }
+      pl = ->(pts, **o) { poly(pts.map { |x, y| pp.(x, y) }, @l_sheet, **o) }
+      pl.([[lo, 0], [0, 0], [0, lo], [lo, lo]], stroke: INK, sw: 0.75, fill: [214, 214, 214])
+      if rv.positive?
+        pl.([[lo, 0], [0, 0], [0, rv], [lo, rv]], stroke: blue, sw: 0.25, fill: lblue)
+        pl.([[0, lo], [0, 0], [rv, 0], [rv, lo]], stroke: blue, sw: 0.25, fill: lblue)
+      end
+      pl.([[lo, rv], [0, rv], [0, mb], [lo, mb]], fill: [236, 226, 204])
+      pl.([[rv, lo], [mb, lo], [mb, 0], [rv, 0]], fill: [236, 226, 204])
+      pl.([[lo, pb], [pb, pb], [face, face], [lo, face]], sw: 0.75, fill: [246, 246, 242])
+      pl.([[pb, lo], [face, lo], [face, face], [pb, pb]], sw: 0.75, fill: [246, 246, 242])
+      line(px.(pb), py.(pb), px.(face), py.(face), @l_sheet, w: 1.5, c: glue)
+      # nearest clip on each wall: male plate on the frame, female ring hole in the panel
+      pl.([[-cd - md / 2, mb], [-cd + md / 2, mb], [-cd + md / 2, pb], [-cd - md / 2, pb]], sw: 0.25, fill: [70, 70, 72])
+      pl.([[mb, -cd - md / 2], [pb, -cd - md / 2], [pb, -cd + md / 2], [mb, -cd + md / 2]], sw: 0.25, fill: [70, 70, 72])
+      pl.([[-cd - hd / 2, pb], [-cd + hd / 2, pb], [-cd + hd / 2, pb + pd], [-cd - hd / 2, pb + pd]], sw: 0.4, dash: true)
+      pl.([[pb, -cd - hd / 2], [pb + pd, -cd - hd / 2], [pb + pd, -cd + hd / 2], [pb, -cd + hd / 2]], sw: 0.4, dash: true)
+      # in-place labels
+      tx = ->(t, x, y, **o) { text(t, px.(x), py.(y) - 0.05, @l_sheet, size: 6.5, **o) }
+      tx.("PANEL MDF #{fn(pt)}, finish per TM", lo + 4, pb + pt * 0.72)
+      tx.("FRAME #{fn(ft)} - ends at the wall corner", lo + 4, rv + ft * 0.55)
+      tx.(rv.positive? ? "reserve #{fn(rv)} - shims AS REQUIRED (A-210)" : '', lo + 4, rv / 2 - 2.2, size: 5.5, c: blue)
+      tx.('WALL - surveyed corner', lo + 6, -30, size: 7, font: MONO, c: INK2)
+      tx.('the two frame planes must meet', lo + 6, -35, c: INK2)
+      tx.('at 90° - check on site (VIF)', lo + 6, -39, c: INK2)
+      tx.('VOID', 11, 13, size: 5.5, font: MONO, c: INK2, align: :center)
+      tx.('ROOM', lo + 4, face + 34, size: 7, font: MONO, c: INK2)
+      tx.('ROOM', face + 14, lo + 12, size: 7, font: MONO, c: INK2)
+      # dimensions
+      up = pt2(px.(0), py.(300)); rt = pt2(px.(300), py.(0)); lf = pt2(px.(-300), py.(0)); dn = pt2(px.(0), py.(-300))
+      pdim(pt2(*pp.(0, face)), pt2(*pp.(face, face)), 0.25, up, fn(face))
+      pdim(pt2(*pp.(-cd, face)), pt2(*pp.(0, face)), 0.25, up, fn(cd))
+      pdim(pt2(*pp.(-cd, face)), pt2(*pp.(face, face)), 0.55, up, "#{fn(cd + face)} = X on the D-sheets")
+      pdim(pt2(*pp.(face, 0)), pt2(*pp.(face, face)), 0.25, rt, fn(face))
+      pdim(pt2(*pp.(face, -cd)), pt2(*pp.(face, 0)), 0.25, rt, fn(cd))
+      pdim(pt2(*pp.(lo, 0)), pt2(*pp.(lo, face)), 0.5, lf, fn(face))
+      pdim(pt2(*pp.(lo, pb)), pt2(*pp.(lo, face)), 0.22, lf, fn(pt))
+      pdim(pt2(*pp.(0, lo)), pt2(*pp.(face, lo)), 0.45, dn, fn(face))
+      pdim(pt2(*pp.(pb, lo)), pt2(*pp.(face, lo)), 0.22, dn, fn(pt))
+      # callouts with a leader: label anchored at paper (bx, by)
+      lead = lambda do |t, x, y, bx, by, c = INK, right: false|
+        a = pp.(x, y)
+        line(a[0], a[1], bx, by, @l_sheet, w: 0.4, c: c)
+        circle(a[0], a[1], 0.035, @l_sheet)
+        Array(t).each_with_index { |s_, i| text(s_, bx + (right ? -0.04 : 0.04), by - 0.06 + i * 0.12, @l_sheet, size: 6.5, c: c, align: right ? :right : :left) }
+      end
+      cx_ = WX + 7.75
+      lead.(['45° MITRE - glued on site, no gap, no step;', 'no spline / biscuit / Clamex (see 2)'], (pb + face) / 2, (pb + face) / 2, cx_, WY + 0.55, glue)
+      lead.(['LONG POINT: edge eased ~1 x 45° by TM (Q11);', "#{fn(face)} past each surveyed wall face"], face, face, cx_, WY + 1.0, glue)
+      lead.("MALE D#{fn(md)} x #{fn(gap)} - nearest clip", -cd - 8, mb + gap / 2, px.(-62), py.(face) - 0.62, right: true)
+      lead.("FEMALE D#{fn(hd)} x #{fn(pd)} (A-210)", -cd - 12, pb + pd / 2, px.(-66), py.(face) - 0.36, right: true)
+      ly1 = py.(lo) + 0.62
+      vlabel(WX, ly1, 7.25, 1, code, 'EXTERNAL CORNER — PLAN SECTION', 'SCALE 1:1')
+      # ---- view 2: installation sequence, 1:4
+      k2 = MM / 4; x0 = WX + 8.6 + 80 * k2; y0 = WY + 1.55 + (face + 40) * k2
+      qx = ->(x) { x0 + x * k2 }; qy = ->(y) { y0 - y * k2 }
+      ql = ->(pts, **o) { poly(pts.map { |x, y| [qx.(x), qy.(y)] }, @l_sheet, **o) }
+      ql.([[-80, 0], [0, 0], [0, -80], [-80, -80]], fill: [214, 214, 214])
+      ql.([[-80, mb], [0, mb], [0, rv], [-80, rv]], fill: [236, 226, 204])
+      ql.([[rv, -80], [mb, -80], [mb, 0], [rv, 0]], fill: [236, 226, 204])
+      ql.([[-80, pb], [pb, pb], [face, face], [-80, face]], sw: 0.5, fill: [246, 246, 242])
+      sh_ = 34.0
+      ql.([[pb + sh_, -80], [face + sh_, -80], [face + sh_, face], [pb + sh_, pb]], sw: 0.5, dash: true)
+      arrow = lambda do |x1, y1, x2, y2, c = INK|
+        a = [qx.(x1), qy.(y1)]; b = [qx.(x2), qy.(y2)]
+        line(a[0], a[1], b[0], b[1], @l_sheet, w: 0.75, c: c)
+        dx = b[0] - a[0]; dy = b[1] - a[1]; l = Math.hypot(dx, dy); ux = dx / l; uy = dy / l; h = 0.07
+        poly([b, [b[0] - h * ux + h * 0.45 * uy, b[1] - h * uy - h * 0.45 * ux], [b[0] - h * ux - h * 0.45 * uy, b[1] - h * uy + h * 0.45 * ux]], @l_sheet, stroke: c, sw: 0.3, fill: c)
+      end
+      arrow.(-45, face + 38, -45, face + 4)
+      arrow.(face + sh_ + 30, -45, face + 6, -45)
+      bub(pt2(qx.(-45) + 0.2, qy.(face + 28)), '1', red: false, d: 0.24, size: 6.5)
+      bub(pt2(qx.(face + sh_ + 20), qy.(-45) - 0.2), '2', red: false, d: 0.24, size: 6.5)
+      text('panel 1 on its clips', qx.(-45) + 0.38, qy.(face + 28) - 0.07, @l_sheet, size: 6, c: INK2)
+      text('panel 2 pushed onto its clips -', qx.(face + sh_ + 30) + 0.08, qy.(-45) - 0.3, @l_sheet, size: 6, c: INK2)
+      text('the mitre closes at 45° to the push', qx.(face + sh_ + 30) + 0.08, qy.(-45) - 0.18, @l_sheet, size: 6, c: glue)
+      ly2 = qy.(-80) + 0.2
+      vlabel(WX + 7.6, ly2, WW - 7.6, 2, code, 'INSTALLATION SEQUENCE', 'SCALE 1:4')
+      seq = ['Frames set to the plane, male plates on (A-20x). Check that the two frame planes meet at 90°.',
+             'Panel 1: push straight onto its clips; set the face with the Würth spacers (A-210).',
+             'Panel 2: dry-fit, adjust the spacers until the mitre closes with no gap and no step; take it off.',
+             'Glue on both mitre faces (glue per TM for the finish); push panel 2 straight onto its clips - the mitre closes as it goes home; tape the corner until set, clean the squeeze-out.',
+             'No spline / biscuit: panel 2 moves at 45° to the joint and would hit it. No factory-glued L: its two clip sets push on at 90° to each other - it cannot be hung.']
+      ny = notes(WX + 7.6, ly2 + 0.55, WW - 7.6, seq, size: 6.8, step: 0.15)
+      # ---- corners on this job
+      ty = ny + 0.15
+      label('MITRED CORNERS ON THIS JOB', WX + 7.6, ty, @l_sheet)
+      line(WX + 7.6, ty + 0.17, WX + WW, ty + 0.17, @l_sheet, w: 1.0)
+      cols = [['CORNER', 1.15], ['PANELS', 1.45], ['CLIP FROM CORNER', 1.2], ['FROM LONG POINT', 1.065]]
+      trs = rows.map do |wa, wb, ia, ib, da, db|
+        ["#{wa} / #{wb}", "#{ia.join(' ')} / #{ib.join(' ')}", [da, db].map { |v| v ? fn(v) : '-' }.join(' / '), [da, db].map { |v| v ? fn(v + face) : '-' }.join(' / ')]
+      end
+      y3 = table(WX + 7.6, ty + 0.25, WW - 7.6, cols, trs, row_h: 0.22, size: 6.5)
+      notes(WX + 7.6, y3 + 0.15, WW - 7.6, (d['notes'] || []).map { |n| n.is_a?(Array) ? n : [n, false] }, size: 6.8, step: 0.15)
+    end
+
+    # ------------------------------------------------------------------ stone plinth schedule
+    # 2026-12-14 (AP MK v1.3, Andriy): the stone plinth (by others - the GC's / client's stone fabricator) as one schedule:
+    # every run per wall from @s['stone'] (= levels.stone_runs), what each end meets, the back cut in front of the door
+    # frames, and a strip elevation per wall with the panel joints (preferred stone joints). Data only, no viewport.
+    def self.stone_end(w, s, at)
+      l = w['L'].to_f
+      return 'mitre 45° - long point' if s < -1 || s > l + 1
+      ends = w['ends'] || []
+      return(ends[0].to_s =~ /free/ ? 'free end, 10 short = panel edge' : 'to the wall (inside corner)') if s.abs < 15
+      return(ends[1].to_s =~ /free/ ? 'free end, 10 short = panel edge' : 'to the wall (inside corner)') if (s - l).abs < 15
+      o = w['openings'].min_by { |x| [(x['s0'] - s).abs, (x['s1'] - s).abs].min }
+      return 'cut' unless o && [(o['s0'] - s).abs, (o['s1'] - s).abs].min < 80
+      case o['kind']
+      when 'door' then "10 from the #{o['id']} cladding"
+      when 'niche' then 'to the niche liner'
+      else "at #{o['id']}"
+      end
+    end
+
+    def self.wall_s(w, x, y)
+      (ox, oy), (tx, ty), = w['wf']
+      (x - ox) * tx + (y - oy) * ty
+    end
+
+    def self.page_stone(code, name, d)
+      next_page(name); header('SCHEDULE · DIMENSIONS IN MM'); sheet_code(code)
+      sl = lev['stone'] || {}; t = (sl['t'] || 20).to_f; nt = (sl['notch'] || 10).to_f; bc = (sl['back_cut'] || 9.5).to_f
+      top = lev['stone_top'].to_f; ffl = lev['ffl'].to_f; face = bu['face'].to_f
+      rows = []; n = 0; tot = 0.0
+      @s['walls'].each do |w|
+        (@s['stone'][w['id']] || []).each do |a, b|
+          n += 1
+          sa = stone_end(w, a, :start); sb = stone_end(w, b, :end)
+          back = (b - a) - [sa, sb].count { |e| e.start_with?('mitre') } * t
+          cuts = @s['doors'].select { |dr| dr['wall'] == w['id'] && dr['frame_x'] }.map do |dr|
+            f0, f1 = dr['frame_x'].map { |x| wall_s(w, x, dr['wall_face_y'].to_f) }.minmax
+            c0 = [a, f0].max; c1 = [b, f1].min
+            c1 > c0 + 0.5 ? "#{fn(c0 - a)}..#{fn(c1 - a)}" : nil
+          end.compact
+          tot += b - a
+          rows << [format('ST%02d', n), w['id'], "#{fn(a)} .. #{fn(b)}", fn(b - a), fn(back), sa, sb, cuts.empty? ? '-' : cuts.join(', ')]
+        end
+      end
+      rows << ['TOTAL', "#{n} runs", nil, "#{fn(tot)}", nil, nil, nil, nil]
+      cols = [['RUN', 0.55], ['WALL', 0.6], ['S ALONG THE WALL', 1.35], ['AT FACE', 0.75], ['AT BACK', 0.75], ['START', 2.2], ['END', 2.2], ['BACK CUT 9.5 (FROM START)', 1.9]]
+      label('STONE RUNS', WX, WY + 0.05, @l_sheet)
+      y = table(WX, WY + 0.3, 10.3, cols, rows, row_h: 0.25, size: 6.8)
+      # strip elevations: each wall's stone with the panel joints above it (preferred stone joints)
+      y += 0.35
+      label('STRIP ELEVATIONS - STONE (grey) AND THE PANEL JOINTS ABOVE (ticks = preferred stone joints)', WX, y, @l_sheet)
+      y += 0.3
+      kx = 10.3 / ([@s['walls'].map { |w| w['L'].to_f + 100 }.max, 1].max)
+      @s['walls'].each do |w|
+        x0 = WX + 0.6
+        text(w['id'], WX, y + 0.02, @l_sheet, size: 7, font: MONO)
+        line(x0 + 44.3 * kx, y + 0.18, x0 + (44.3 + w['L'].to_f) * kx, y + 0.18, @l_sheet, w: 0.35, c: INK2)
+        (@s['stone'][w['id']] || []).each { |a, b| rect(x0 + (a + 44.3) * kx, y + 0.08, (b - a) * kx, 0.1, @l_sheet, stroke: MINOR, sw: 0.4, fill: STONE) }
+        js = panels_of(w['id']).select { |p| (p['z0'] - top).abs < 0.5 }.flat_map { |p| [p['s0'], p['s1']] }.sort
+        js.each_cons(2).select { |p, q| q - p > 0.5 && q - p < 15 }.each do |p, q|
+          xm = x0 + ((p + q) / 2 + 44.3) * kx
+          line(xm, y + 0.02, xm, y + 0.08, @l_sheet, w: 0.5, c: RED)
+        end
+        y += 0.32
+      end
+      # notes
+      nl = ["Stone by others (GC / client stone fabricator) - Q12. Thickness #{fn(t)}; height FFL .. #{fn(top)} above the subfloor (#{fn(top - ffl)} above the finished floor at FFL +#{fn(ffl)} - VIF); face = panel face, #{fn(face)} from the surveyed wall face.",
+            "Notch #{fn(nt)} x #{fn(nt)} along the top front edge (shadow line under the panels), A-512. In front of the DK1 / DK2 door frames the stone back is cut to #{fn(bc)} (column BACK CUT, measured from the run start).",
+            'External corners mitred 45° on the same line as the panel mitre: length AT FACE to the long point, AT BACK = face - 20 per mitre (A-514). Free ends 10 short of the wall end, flush with the panel edge.',
+            'Lengths are survey values: the fabricator measures on site before cutting. Joints within a run are the fabricator\'s choice; where needed, put them under a panel joint (red ticks).'] + (d['notes'] || [])
+      notes(WX, y + 0.15, 10.3, nl.map { |x| x.is_a?(Array) ? x : [x, false] }, size: 7, step: 0.16)
+    end
+
     def self.page_detail(code, name, d)
       next_page(name); header('SCALE ~2:1 · DIMENSIONS IN MM · FOR APPROVAL'); sheet_code(code)
       fw = 8.3; fh = fw / d['aspect'][0]
@@ -1425,14 +1641,14 @@ module UCON
         @s['sheets'] = UCON::RoomSnapshot.resolve(UCON::RoomSnapshot.expand(@s['sheets'], @s), UCON::RoomSnapshot::Ctx.new(@s))
       end
       @data_dir = data_dir
-      @ndim = 0; @l_dm = nil; @l_q = nil; @dsty = nil; @l_vp = nil
+      @ndim = 0; @l_dm = nil; @l_q = nil; @dsty = nil; @l_vp = nil; @l_ov = nil
       @wall_no = @s['walls'].each_with_index.to_h { |w, i| [w['id'], i + 1] }
       ws = @s['walls']
       ds = drill_sheets
       plan = [['G-000', 'COVER', -> { page_cover(skp) }],
               ['G-001', title('G-001'), nil],
               ['G-002', title('G-002'), -> { page_g002('G-002', title('G-002')) }],
-              ['A-100', title('A-100'), -> { page_key('A-100', title('A-100')) }]]
+              ['A-100', title('A-100'), -> { page_key('A-100', title('A-100'), skp) }]]
       groups = sh['existing_groups'] || ws.map { |w| [w['id']] }
       @sheet_of = {}
       groups.each_with_index do |ids, gi|
@@ -1463,7 +1679,12 @@ module UCON
         plan << [c2, title('door_details', id: dr['id']), -> { page_door_details(skp, c2, title('door_details', id: dr['id']), dr) }]
       end
       (sh['details'] || []).each do |d|
-        f = d['kind'] == 'sections' ? -> { page_sections(skp, d['code'], d['name'], d) } : -> { page_detail(d['code'], d['name'], d) }
+        f = case d['kind']
+            when 'sections' then -> { page_sections(skp, d['code'], d['name'], d) }
+            when 'mitre' then -> { page_mitre(d['code'], d['name'], d) }
+            when 'stone' then -> { page_stone(d['code'], d['name'], d) }
+            else -> { page_detail(d['code'], d['name'], d) }
+            end
         plan << [d['code'], d['name'], f]
       end
       plan << ['A-601', title('A-601'), -> { page_3d(skp, 'A-601', title('A-601')) }]

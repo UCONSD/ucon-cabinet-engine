@@ -21,9 +21,23 @@ module UCON
                     'G' => [0x9A, 0x74, 0x00], 'M' => [0x2E, 0x7D, 0x32], 'B' => [0x6E, 0x6E, 0x6A] }.freeze
     MEP_TRADE_WHO = [['E', 'ELECTRICIAN'], ['L', 'LOW VOLTAGE'], ['P', 'PLUMBER'], ['G', 'GAS'], ['M', 'HVAC / DUCT'], ['B', 'GC FRAMING']].freeze
 
+    # SHEETS BY DISCIPLINE (2026-12-13, standard v1.1 p. 3.3): @mep_disc = the systems this sheet is for (E sheet:
+    # %w[E L]; P sheet: %w[P W G]; M / Framing: %w[M B]). The others stay on the sheet pale grey - symbol only, no ID,
+    # no dimension - so the trade sees what else is there without reading it. nil = all systems (old sets).
+    MEP_OFF_C = [0xB9, 0xB9, 0xB5].freeze
+    MEP_DISC = { e: %w[E L], p: %w[P W G], m: %w[M B] }.freeze
+
+    def mep_sys(p) = p.is_a?(Hash) ? p['sys'] : p
+    def mep_on?(p) = @mep_disc.nil? || @mep_disc.include?(mep_sys(p))
+    def zone_sys(zn) = zn['sys'] || (zn['tag'] ? 'E' : 'P')
+    def zone_on?(zn) = @mep_disc.nil? || @mep_disc.include?(zone_sys(zn))
+
+    # spacing follows the font scale (fsz): labels and ordinate texts step further apart - fk is in ucon_drawing_set.rb
+
     def mep_c(p)
+      return MEP_OFF_C unless mep_on?(p)
       return INK unless @mep_colors
-      MEP_TRADE_C[p.is_a?(Hash) ? p['sys'] : p] || INK
+      MEP_TRADE_C[mep_sys(p)] || INK
     end
 
     def mep_circle(x, y, d, layer, sw, c)
@@ -141,17 +155,18 @@ module UCON
         else
           mep_symbol(p['sys'], q.x, q.y, sym: p['sym'], dir: dir, c: mep_c(p))
         end
-        off = MEP_LAB_OFF
+        next unless mep_on?(p)
+        off = MEP_LAB_OFF * fk
         lx = ly = nil
         8.times do
           lx = q.x + dir[0] * off; ly = q.y + dir[1] * off
-          break if placed.none? { |px, py| (px - lx).abs < 0.80 && (py - ly).abs < 0.24 }
-          off += MEP_LAB_STEP
+          break if placed.none? { |px, py| (px - lx).abs < 0.80 * fk && (py - ly).abs < 0.24 * fk }
+          off += MEP_LAB_STEP * fk
         end
         placed << [lx, ly]
-        line(q.x + dir[0] * MEP_SYM_D / 2, q.y + dir[1] * MEP_SYM_D / 2, lx - dir[0] * 0.06, ly - dir[1] * 0.06, mep_layer, w: 0.35, c: INK2) if off > MEP_LAB_OFF
-        text(p['id'], lx, ly - 0.09, mep_layer, size: 7, font: MONO, c: mep_c(p), align: :center)
-        text(p['short'].to_s, lx, ly + 0.03, mep_layer, size: 5.5, font: MONO, c: INK2, align: :center) unless p['short'].to_s.empty?
+        line(q.x + dir[0] * MEP_SYM_D / 2, q.y + dir[1] * MEP_SYM_D / 2, lx - dir[0] * 0.06, ly - dir[1] * 0.06, mep_layer, w: 0.35, c: INK2) if off > MEP_LAB_OFF * fk
+        text(p['id'], lx, ly - 0.09 * fk, mep_layer, size: 7, font: MONO, c: mep_c(p), align: :center)
+        text(p['short'].to_s, lx, ly + 0.03 * fk, mep_layer, size: 5.5, font: MONO, c: INK2, align: :center) unless p['short'].to_s.empty?
       end
       placed.size
     end
@@ -218,8 +233,8 @@ module UCON
         moved = false
         (0...ts.size - 1).each do |k|
           d = ts[k + 1] - ts[k]
-          next if d >= MEP_ORD_GAP - 1e-6
-          push = (MEP_ORD_GAP - d) / 2; ts[k] -= push; ts[k + 1] += push; moved = true
+          next if d >= MEP_ORD_GAP * fk - 1e-6
+          push = (MEP_ORD_GAP * fk - d) / 2; ts[k] -= push; ts[k + 1] += push; moved = true
         end
         break unless moved
       end
@@ -385,12 +400,12 @@ module UCON
         k = mep_ordinate(base, u, n, feats, zero: [o, g[:zero]])
         @log << "plan ordinate #{g[:along]} @#{g[:at].round} from #{g[:ref].round}: #{k} ticks"
       end
-      locate.each { |a3, b3, t3, off| dim_toward(vp, a3, b3, off, t3) }
+      locate.each { |a3, b3, t3, off, du| dim_toward(vp, a3, b3, off, t3, dual: du) }
     ensure
       @l_dims = keep if keep
     end
 
-    def mep_page_plan(skp, code, title, scene, extent, pts, notes, render: :vector, dims: nil, after: nil, scale: nil, view_key: :half)
+    def mep_page_plan(skp, code, title, scene, extent, pts, notes, render: :vector, dims: nil, after: nil, scale: nil, view_key: :half, cts: [])
       next_page(title); header(@mep_scale || SCALE_HALF); sheet_code(code)
       zx, zy, zw, zh = work_zone
       xa, xb, ya, yb = extent
@@ -402,6 +417,7 @@ module UCON
       vp.transform!(Geom::Transformation2d.new([1, 0, 0, 1, zx + (zw - w) / 2 - [a.x, b.x].min, zy + (zh - h) / 2 - [a.y, b.y].min]))
       vp.render if vp.render_needed?
       n = mep_plan_marks(vp, pts)
+      mep_ct_plan(vp, cts) unless cts.empty?
       mep_plan_dims(vp, dims[:groups], dims[:locate]) if dims
       after.call(vp) if after
       notes.each { |txt, x, y| q = vp.model_to_paper_point(P.(x, y)); note_text(txt, q.x, q.y) }
@@ -455,13 +471,20 @@ module UCON
       # ducts to scale: { a: centre along, d: diameter, z0:, z1:, label: }
       Array(c[:ducts]).each do |du|
         u = vp.model_to_paper_point(p3.(du[:a] - du[:d] / 2.0, du[:z1])); v = vp.model_to_paper_point(p3.(du[:a] + du[:d] / 2.0, du[:z0]))
-        rect([u.x, v.x].min, [u.y, v.y].min, (u.x - v.x).abs, (u.y - v.y).abs, l, stroke: INK, sw: 0.75)
-        text(du[:label].sub(' DOWN TO ', " DOWN\nTO "), [u.x, v.x].max + 0.06, [u.y, v.y].max - 0.24, l, size: 6, font: MONO, c: INK2)
+        on = mep_on?('M')
+        rect([u.x, v.x].min, [u.y, v.y].min, (u.x - v.x).abs, (u.y - v.y).abs, l, stroke: on ? INK : MEP_OFF_C, sw: on ? 0.75 : 0.5)
+        text(du[:label].sub(' DOWN TO ', " DOWN\nTO "), [u.x, v.x].max + 0.06, [u.y, v.y].max - 0.24, l, size: 6, font: MONO, c: INK2) if on
       end
       Array(c[:notes]).each { |txt, am, zm| q = vp.model_to_paper_point(p3.(am, zm)); note_text(txt, q.x, q.y) }
       am_of = ->(p) { fr ? along_xy.(p['x'], p['y']) : (axis == :x ? p['x'] : p['y']) }
-      # blocking bands
+      # blocking bands (off the M / Framing sheet: a pale band, no id, no note, no height)
+      blk_on = mep_on?('B')
       c[:blocks].each do |b|
+        unless blk_on
+          u = vp.model_to_paper_point(p3.(b['a0'], b['cl'] + b['h'] / 2.0)); v = vp.model_to_paper_point(p3.(b['a1'], b['cl'] - b['h'] / 2.0))
+          rect([u.x, v.x].min, [u.y, v.y].min, (u.x - v.x).abs, (u.y - v.y).abs, lb || l, stroke: MEP_OFF_C, sw: 0.35, fill: [0xF2, 0xF2, 0xF0])
+          next
+        end
         u = vp.model_to_paper_point(p3.(b['a0'], b['cl'] + b['h'] / 2.0)); v = vp.model_to_paper_point(p3.(b['a1'], b['cl'] - b['h'] / 2.0))
         x = [u.x, v.x].min; y = [u.y, v.y].min; w = (u.x - v.x).abs; h = (u.y - v.y).abs
         rect(x, y, w, h, lb || l, stroke: INK2, sw: 0.5, fill: [0xE4, 0xE4, 0xE0])
@@ -478,7 +501,7 @@ module UCON
         ex = b['ext'].to_i > 0 ? (vp.model_to_paper_point(p3.(b['a0'] + b['ext'], 0)).x - vp.model_to_paper_point(p3.(b['a0'], 0)).x).abs : 0
         text(b['id'], ex > 0 ? x - ex / 2 : x + 0.12, y + h / 2 - 0.06, l, size: 6.5, font: MONO, c: INK, align: :center)
       end
-      unless c[:blocks].empty?
+      if !c[:blocks].empty? && blk_on
         bn = c[:blk_note_at] || [a0 + (a1 - a0) * 0.3, zmax - 250] # [along, z]: a cell may move it off the points
         q = vp.model_to_paper_point(p3.(bn[0], bn[1]))
         tail = c[:blocks].any? { |b| b['ext'].to_i > 0 } ? 'SOLID = BEHIND THE CABINET, DASHED = TO THE NEXT STUD' : 'WALL TO WALL (NICHE) - NO EXTENSION'
@@ -507,8 +530,9 @@ module UCON
       # (LV cable from the driver, the ice maker line)
       Array(c[:routes]).each do |ro|
         q = ro[:pts].map { |am, zm| vp.model_to_paper_point(p3.(am, zm)) }
-        q.each_cons(2) { |u, v| line(u.x, u.y, v.x, v.y, l, w: 0.6, c: ro[:c], dash: true) }
-        if ro[:label]
+        ron = mep_on?(ro[:sys] || 'L')
+        q.each_cons(2) { |u, v| line(u.x, u.y, v.x, v.y, l, w: ron ? 0.6 : 0.35, c: ron ? ro[:c] : MEP_OFF_C, dash: true) }
+        if ro[:label] && ron
           k = ro[:at] || 0; u = q[k]; v = q[k + 1]
           text(ro[:label], (u.x + v.x) / 2 + 0.05, (u.y + v.y) / 2 - 0.12, l, size: 5.5, font: MONO, c: ro[:c])
         end
@@ -516,15 +540,19 @@ module UCON
       # plumbing zones - and, since 2026-11-08 (Andriy, 1791 Bar), ELECTRICAL zones: the boxes inside a sink base are
       # mostly not ours (builder / client needs) and their exact place does not matter to us, so one rectangle with its
       # four edges dimensioned replaces a dimension per box. A zone may carry 'label' / 'tag' / 'color'; default = plumbing.
-      zones = Array(c[:zones])
-      zones.each do |zn|
+      all_zones = Array(c[:zones])
+      all_zones.each do |zn|
         za0, za1 = zone_span.(zn)
         u = vp.model_to_paper_point(p3.(za0, zn['z1'])); v = vp.model_to_paper_point(p3.(za1, zn['z0']))
         x = [u.x, v.x].min; y = [u.y, v.y].min
-        zc = zn['color'] || [0x1F, 0x5F, 0x9E]
-        rect(x, y, (u.x - v.x).abs, (u.y - v.y).abs, l, stroke: zc, sw: 0.75, dash: true)
-        text(zn['label'] || 'PLUMBING ZONE', x + 0.03, y + (u.y - v.y).abs + 0.02, l, size: 5.5, font: MONO, c: zc)
+        on = zone_on?(zn)
+        zc = on ? (zn['color'] || [0x1F, 0x5F, 0x9E]) : MEP_OFF_C
+        rect(x, y, (u.x - v.x).abs, (u.y - v.y).abs, l, stroke: zc, sw: on ? 0.75 : 0.4, dash: true)
+        text(zn['label'] || 'PLUMBING ZONE', x + 0.03, y + (u.y - v.y).abs + 0.02, l, size: 5.5, font: MONO, c: zc) if on
       end
+      zones = all_zones.select { |zn| zone_on?(zn) }
+      # critical zones (CT-#), standard v1.1 p. 7: on every sheet, they are about the substrate, not a trade
+      Array(c[:cts]).each { |ct| mep_ct_box(vp.model_to_paper_point(p3.(ct['a0'], ct['z1'])), vp.model_to_paper_point(p3.(ct['a1'], ct['z0'])), ct, l) }
       # reference line
       if (r = c[:ref])
         f = vp.model_to_paper_point(p3.(r[:at], 0)); t = vp.model_to_paper_point(p3.(r[:at], zmax))
@@ -540,27 +568,28 @@ module UCON
       pts.each do |p|
         q = vp.model_to_paper_point(p3.(am_of.(p), p['z']))
         mep_symbol(p['sys'], q.x, q.y, sym: p['sym'], dir: [0, -1], c: mep_c(p))
+        next unless mep_on?(p)
         # a box inside an electrical zone: the symbol and its ID beside it - no leader, no type line, no dimension
         if ez_ids.include?(p['id'])
           text(p['id'], q.x + MEP_SYM_D / 2 + 0.03, q.y - 0.05, l, size: 5.5, font: MONO, c: mep_c(p))
           next
         end
-        off = 0.27; lx = q.x; ly = nil
+        off = 0.27 * fk; lx = q.x; ly = nil
         8.times do
           ly = q.y - off
-          break if placed.none? { |px, py| (px - lx).abs < 0.80 && (py - ly).abs < 0.22 }
-          off += 0.23
+          break if placed.none? { |px, py| (px - lx).abs < 0.80 * fk && (py - ly).abs < 0.22 * fk }
+          off += 0.23 * fk
         end
         placed << [lx, ly]
-        line(q.x, q.y - MEP_SYM_D / 2, lx, ly + 0.17, l, w: 0.35, c: INK2) if off > 0.27
-        text(p['id'], lx, ly - 0.06, l, size: 6.5, font: MONO, c: mep_c(p), align: :center)
-        text(p['short'].to_s, lx, ly + 0.05, l, size: 5.5, font: MONO, c: INK2, align: :center) unless p['short'].to_s.empty?
+        line(q.x, q.y - MEP_SYM_D / 2, lx, ly + 0.17 * fk, l, w: 0.35, c: INK2) if off > 0.27 * fk
+        text(p['id'], lx, ly - 0.06 * fk, l, size: 6.5, font: MONO, c: mep_c(p), align: :center)
+        text(p['short'].to_s, lx, ly + 0.05 * fk, l, size: 5.5, font: MONO, c: INK2, align: :center) unless p['short'].to_s.empty?
       end
       # dimensions, ordinate (variant A, Andriy 2026-10-15): plumbing inside a zone is dimensioned by the zone,
       # everything else by itself. Along the wall: 0 at the reference line, cumulative to each side. Heights: 0 at the
       # finished floor, straight to the centre of each box / stub, zone edges and blocking axes - no cabinet heights.
       in_zone = zones.flat_map { |zn| zn['ids'] }
-      free = pts.reject { |p| in_zone.include?(p['id']) }
+      free = pts.reject { |p| in_zone.include?(p['id']) || !mep_on?(p) }
       zb = (c[:zmin] || 0).to_f
       ra = c[:ref] ? c[:ref][:at].to_f : a0
       o = vp.model_to_paper_point(p3.(ra, zb))
@@ -586,6 +615,7 @@ module UCON
       # in the ordinate row. conflicts: [{ a0:, a1:, z:, label:, t0:, t1: }] - a0 / a1 along the wall (t0 / t1 = names of
       # the two lines, e.g. CAB CL / SPOUT CL), z the height of the dimension line.
       Array(c[:conflicts]).each do |cf|
+        next unless mep_on?(cf[:sys] || (@mep_disc ? @mep_disc.first : 'E'))
         pa = vp.model_to_paper_point(p3.(cf[:a0], cf[:z])); pb = vp.model_to_paper_point(p3.(cf[:a1], cf[:z]))
         [[pa, cf[:t0]], [pb, cf[:t1]]].each_with_index do |(pp, tt), i|
           line(pp.x, pp.y - 0.22, pp.x, pp.y + 0.10, l, w: 0.5, c: RED, dash: true)
@@ -600,7 +630,7 @@ module UCON
       uv = mep_unit(re, vp.model_to_paper_point(p3.(right_end, 1000)))
       vf = free.reject { |p| p['sys'] == 'M' }.map { |p| [vp.model_to_paper_point(p3.(right_end, p['z'])), p['z'], p['id']] }
       zones.each { |zn| [zn['z0'], zn['z1']].each { |zz| vf << [vp.model_to_paper_point(p3.(right_end, zz)), zz, zn['tag'] || 'PZ'] } }
-      c[:blocks].each { |b| vf << [vp.model_to_paper_point(p3.(right_end, b['cl'])), b['cl'], "#{b['id']} CL"] }
+      c[:blocks].each { |b| vf << [vp.model_to_paper_point(p3.(right_end, b['cl'])), b['cl'], "#{b['id']} CL"] } if blk_on
       # levels (2026-11-16, Inessa): [[z, tag]] - soffit bottom, required top of the wall units, ceiling
       Array(c[:levels]).each { |zz, tg| vf << [vp.model_to_paper_point(p3.(right_end, zz)), zz, tg] }
       Array(c[:bars]).each { |br| zc = (br[:z0] + br[:z1]) / 2.0; vf << [vp.model_to_paper_point(p3.(right_end, zc)), zc, "#{br[:id]} CL"] }
@@ -625,6 +655,67 @@ module UCON
       @index << [code, title]
     end
 
+    # ---------------------------------------------------------------- critical zones (standard v1.1 p. 7)
+    # Cabinet critical zones CT-#: where the substrate (floor, wall, ceiling, soffit, window, niche) has to be truer than
+    # the building trades' tolerances. Teal, dash-dot outline, a tag box with the id. Neutral wording, no company name.
+    MEP_CT_C = [0x00, 0x7C, 0x89].freeze
+
+    def mep_ct_tag(x, y, id, l)
+      w = 0.10 + id.size * 0.062 * fk; h = 0.16 * fk
+      rect(x, y - h, w, h, l, stroke: MEP_CT_C, sw: 0.75, fill: [255, 255, 255])
+      text(id, x + w / 2, y - h + 0.02, l, size: 6.5, font: MONO, c: MEP_CT_C, bold: true, align: :center)
+    end
+
+    # u / v: paper corners (any order); ct: { 'id' => 'CT1', ... }
+    def mep_ct_box(u, v, ct, l)
+      x = [u.x, v.x].min; y = [u.y, v.y].min; w = (u.x - v.x).abs; h = (u.y - v.y).abs
+      rect(x, y, w, h, l, stroke: MEP_CT_C, sw: 0.75, dash: true) if w > 0.02 || h > 0.02
+      mep_ct_tag(x, y, ct['id'], l)
+    end
+
+    # plan: cts [{ 'id', 'x0', 'x1', 'y0', 'y1' }] model mm
+    def mep_ct_plan(vp, cts)
+      cts.each { |ct| mep_ct_box(vp.model_to_paper_point(P.(ct['x0'], ct['y1'])), vp.model_to_paper_point(P.(ct['x1'], ct['y0'])), ct, mep_layer) }
+    end
+
+    # the table of critical zones + the drawing notes (new / existing construction, floor level, references).
+    # rows: [[id, where, when critical, requirement, check]]; notes: [text]
+    def mep_page_ct(code, title, rows, notes)
+      next_page(title); header(NTS); sheet_code(code)
+      cols = [['ZONE', 0.7], ['WHERE', 2.4], ['WHY CRITICAL', 2.8], ['REQUIREMENT / TOLERANCE', 4.6], ['CHECK', 1.2]]
+      k = WW / cols.sum { |_, w| w }
+      widths = cols.map { |_, w| w * k }
+      xs = widths.each_with_index.map { |_, i| WX + widths[0, i].sum }
+      y = WY
+      label('CABINET CRITICAL ZONES (CT-#) - SUBSTRATE TOLERANCES', WX, y, @l_sheet)
+      y += 0.26
+      cols.each_with_index { |(h, _), i| text(h, xs[i] + 0.04, y, @l_sheet, size: 7, font: MONO, c: HEAD) }
+      y += 0.2 * fk
+      line(WX, y, WX + WW, y, @l_sheet, w: 1.0)
+      rh = 0.50 * fk
+      rows.each do |r|
+        r.each_with_index do |cell, i|
+          box_text(cell.to_s, xs[i] + 0.04, y + 0.04, widths[i] - 0.08, rh - 0.06, @l_sheet, size: 7, font: i.zero? ? MONO : SANS,
+                   c: i.zero? ? MEP_CT_C : INK_C)
+        end
+        y += rh
+        line(WX, y, WX + WW, y, @l_sheet, w: 0.5, c: ROWLINE)
+      end
+      y += 0.25
+      label('NOTES', WX, y, @l_sheet)
+      y += 0.22
+      line(WX, y, WX + WW, y, @l_sheet, w: 1.0)
+      y += 0.1
+      nh = [(WY + WH - y) / [notes.size, 1].max, 0.62 * fk].min
+      notes.each_with_index do |n, i|
+        text("#{i + 1}.", WX, y, @l_sheet, size: 7.5, font: MONO)
+        box_text(n, WX + 0.3, y, WW - 0.3, nh - 0.04, @l_sheet, size: 7.5)
+        y += nh
+      end
+      raise "STOP: #{code} does not fit - #{(y - WY - WH).round(2)} in over" if y > WY + WH + 0.01
+      @index << [code, title]
+    end
+
     # ---------------------------------------------------------------- tables
     # cols [[label, width]], rows [[cell, ...]]; cells wrap inside their column (FormattedText box), row_h fixed.
     # Pages are numbered from code0 ('M-601' -> 'M-602' ...). Returns the codes used.
@@ -635,7 +726,8 @@ module UCON
       per = ((WH - 0.55 - 0.24) / row_h).floor
       pages = rows.each_slice(per).to_a
       pages = [[]] if pages.empty?
-      pre, num_s = code0.split('-'); num = num_s.to_i
+      # split at the LAST dash: 'M-601' and set-prefixed 'RI-E-601' both number on (2026-12-13)
+      pre, num_s = code0.split(/-(?=[^-]*\z)/); num = num_s.to_i
       pages.each_with_index.map do |chunk, pi|
         code = format("%s-%0#{num_s.size}d", pre, num + pi)
         name = pages.size > 1 ? "#{title} #{pi + 1}/#{pages.size}" : title
@@ -676,18 +768,21 @@ module UCON
               ['G', 'Gas stub-out with accessible shut-off valve'],
               ['DUCT', 'Exhaust duct (drawn to scale on the plan)'],
               ['B', 'Blocking 2x6, band = 5 1/2" high, dashed line = its axis'],
-              ['Z', 'PLUMBING ZONE: stub-outs anywhere inside the dashed blue rectangle']]
+              ['Z', 'PLUMBING ZONE: stub-outs anywhere inside the dashed blue rectangle'],
+              ['CT', 'CABINET CRITICAL ZONE: substrate tolerance tighter than the trade standard - see the CT table']]
       yy = y + 0.40
       rows.each do |sym, txt|
         if sym == 'B'
           rect(x + 0.02, yy - 0.05, 0.36, 0.10, mep_layer, stroke: INK2, sw: 0.5, fill: [0xE4, 0xE4, 0xE0])
         elsif sym == 'Z'
           rect(x + 0.02, yy - 0.07, 0.36, 0.14, mep_layer, stroke: [0x1F, 0x5F, 0x9E], sw: 0.75, dash: true)
+        elsif sym == 'CT'
+          mep_ct_tag(x + 0.02, yy + 0.08, 'CT1', mep_layer)
         else
           mep_symbol(sym == 'HW' ? 'P' : 'E', x + 0.2, yy, sym: sym, dir: [0, -1])
         end
         text(txt, x + 0.5, yy - 0.07, @l_sheet, size: 8)
-        yy += 0.27
+        yy += 0.27 * fk
       end
       if @mep_colors
         label('COLOUR = TRADE', x, yy, @l_sheet)
