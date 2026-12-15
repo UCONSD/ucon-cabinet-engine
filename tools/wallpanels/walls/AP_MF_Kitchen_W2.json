@@ -61,10 +61,10 @@
       ],
       [
         10595.3,
-        11420
+        11410
       ]
     ],
-    "_stone_runs": "stone plinth by others as built in the model (v1.0): continuous runs, to the wall ends and the niche / door frames"
+    "_stone_runs": "stone plinth by others as built in the model (v1.0): continuous runs, to the wall ends and the niche / door frames; v1.3 (Andriy 2026-12-14): free ends 10 short like the panels, external corners mitred 45 to the long point"
   },
   "build_up": {
     "frame_t": 19.05,

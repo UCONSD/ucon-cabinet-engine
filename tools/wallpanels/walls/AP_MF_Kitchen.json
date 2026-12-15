@@ -25,22 +25,22 @@
       "Drafter": "AD",
       "CheckedBy": " ",
       "Issue": "For review",
-      "Revision": "1.3",
-      "IssueDate": "12.14.26",
+      "Revision": "1.4",
+      "IssueDate": "12.15.26",
       "Status": "FOR REVIEW",
       "StatusDesc": "Dimensions per UCON site survey. Wurth Minifitlock clips. Not for production until the open questions are answered and the drawings are reissued.",
-      "Rev1": "1.0",
-      "Rev1Desc": "Issued for review",
-      "Rev1Date": "10.09.26",
-      "Rev2": "1.1",
+      "Rev1": "1.1",
+      "Rev1Desc": "Reissued for review",
+      "Rev1Date": "10.17.26",
+      "Rev2": "1.2",
       "Rev2Desc": "Reissued for review",
       "Rev2Date": "10.17.26",
-      "Rev3": "1.2",
-      "Rev3Desc": "Reissued for review",
-      "Rev3Date": "10.17.26",
-      "Rev4": "1.3",
-      "Rev4Desc": "Minifitlock clips, plan positions",
-      "Rev4Date": "12.14.26"
+      "Rev3": "1.3",
+      "Rev3Desc": "Minifitlock clips, plan positions",
+      "Rev3Date": "12.14.26",
+      "Rev4": "1.4",
+      "Rev4Desc": "Stone plinth schedule A-515",
+      "Rev4Date": "12.15.26"
     },
     "cover_title": "MAIN KITCHEN + BREAKFAST · WALL PANELS, BACKING FRAMES, CLIPS, WINDOW / NICHE TRIM, DOORS DK1 DK2",
     "scenes": {
@@ -109,6 +109,12 @@
         "A-514 D-01..",
         "TM",
         "Mitred panels (45 deg external corners, detail A-514): (a) on the D-sheets the X of the clip holes is measured from the long point of the mitre at the panel face, as seen from the back - please confirm this suits your CNC, or tell us which reference you prefer; (b) please ease the long point of the mitre (we suggest approx. 1 x 45 deg) - tell us your standard for the lacquered edge; (c) each corner is assembled on site from two panels, each pushed onto its own clips and glued at the mitre, no spline - please confirm, and tell us which glue suits your finish."
+      ],
+      [
+        "Q12",
+        "A-515 A-512",
+        "GC / stone",
+        "Stone plinth (by others): schedule A-515 with every run, its ends, the mitred external corners, the 10 x 10 top notch and the 9.5 back cut in front of the door frames. Please pass it to the stone fabricator and confirm: who makes the stone, the delivery date (before the panels are installed), and that the fabricator measures on site before cutting."
       ]
     ],
     "questions_note": "Red number = open question, marked with the same red bubble on the sheet it belongs to. Q6 (stone window sills) is withdrawn - there are no stone sills. Please answer in the ANSWER column or by e-mail quoting the number. The drawings are reissued once all questions are answered.",
@@ -660,8 +666,15 @@
             "Corner reference for the factory: the long point of the mitre at the panel face. Widths on A-30x / A-701 and X on the D-sheets run to it. Edge, glue and on-site assembly: Q11.",
             true
           ],
-          "Behind the mitre is a void - no frame, no clip; the two clips nearest the corner are the only fixings of the mitre ends, the joint is held by the glue. Upper panels (P06 / P08 etc.) alike."
+          "Behind the mitre is a void - no frame, no clip; the two clips nearest the corner are the only fixings of the mitre ends, the joint is held by the glue. Upper panels (P06 / P08 etc.) alike.",
+          "Stone plinth below the panels: mitred on the same line, to the same long point (A-515)."
         ]
+      },
+      {
+        "code": "A-515",
+        "name": "STONE PLINTH — SCHEDULE",
+        "kind": "stone",
+        "notes": []
       }
     ],
     "cover_scale": 50,

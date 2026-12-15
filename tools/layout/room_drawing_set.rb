@@ -1272,6 +1272,78 @@ module UCON
       notes(WX + 7.6, y3 + 0.15, WW - 7.6, (d['notes'] || []).map { |n| n.is_a?(Array) ? n : [n, false] }, size: 6.8, step: 0.15)
     end
 
+    # ------------------------------------------------------------------ stone plinth schedule
+    # 2026-12-14 (AP MK v1.3, Andriy): the stone plinth (by others - the GC's / client's stone fabricator) as one schedule:
+    # every run per wall from @s['stone'] (= levels.stone_runs), what each end meets, the back cut in front of the door
+    # frames, and a strip elevation per wall with the panel joints (preferred stone joints). Data only, no viewport.
+    def self.stone_end(w, s, at)
+      l = w['L'].to_f
+      return 'mitre 45° - long point' if s < -1 || s > l + 1
+      ends = w['ends'] || []
+      return(ends[0].to_s =~ /free/ ? 'free end, 10 short = panel edge' : 'to the wall (inside corner)') if s.abs < 15
+      return(ends[1].to_s =~ /free/ ? 'free end, 10 short = panel edge' : 'to the wall (inside corner)') if (s - l).abs < 15
+      o = w['openings'].min_by { |x| [(x['s0'] - s).abs, (x['s1'] - s).abs].min }
+      return 'cut' unless o && [(o['s0'] - s).abs, (o['s1'] - s).abs].min < 80
+      case o['kind']
+      when 'door' then "10 from the #{o['id']} cladding"
+      when 'niche' then 'to the niche liner'
+      else "at #{o['id']}"
+      end
+    end
+
+    def self.wall_s(w, x, y)
+      (ox, oy), (tx, ty), = w['wf']
+      (x - ox) * tx + (y - oy) * ty
+    end
+
+    def self.page_stone(code, name, d)
+      next_page(name); header('SCHEDULE · DIMENSIONS IN MM'); sheet_code(code)
+      sl = lev['stone'] || {}; t = (sl['t'] || 20).to_f; nt = (sl['notch'] || 10).to_f; bc = (sl['back_cut'] || 9.5).to_f
+      top = lev['stone_top'].to_f; ffl = lev['ffl'].to_f; face = bu['face'].to_f
+      rows = []; n = 0; tot = 0.0
+      @s['walls'].each do |w|
+        (@s['stone'][w['id']] || []).each do |a, b|
+          n += 1
+          sa = stone_end(w, a, :start); sb = stone_end(w, b, :end)
+          back = (b - a) - [sa, sb].count { |e| e.start_with?('mitre') } * t
+          cuts = @s['doors'].select { |dr| dr['wall'] == w['id'] && dr['frame_x'] }.map do |dr|
+            f0, f1 = dr['frame_x'].map { |x| wall_s(w, x, dr['wall_face_y'].to_f) }.minmax
+            c0 = [a, f0].max; c1 = [b, f1].min
+            c1 > c0 + 0.5 ? "#{fn(c0 - a)}..#{fn(c1 - a)}" : nil
+          end.compact
+          tot += b - a
+          rows << [format('ST%02d', n), w['id'], "#{fn(a)} .. #{fn(b)}", fn(b - a), fn(back), sa, sb, cuts.empty? ? '-' : cuts.join(', ')]
+        end
+      end
+      rows << ['TOTAL', "#{n} runs", nil, "#{fn(tot)}", nil, nil, nil, nil]
+      cols = [['RUN', 0.55], ['WALL', 0.6], ['S ALONG THE WALL', 1.35], ['AT FACE', 0.75], ['AT BACK', 0.75], ['START', 2.2], ['END', 2.2], ['BACK CUT 9.5 (FROM START)', 1.9]]
+      label('STONE RUNS', WX, WY + 0.05, @l_sheet)
+      y = table(WX, WY + 0.3, 10.3, cols, rows, row_h: 0.25, size: 6.8)
+      # strip elevations: each wall's stone with the panel joints above it (preferred stone joints)
+      y += 0.35
+      label('STRIP ELEVATIONS - STONE (grey) AND THE PANEL JOINTS ABOVE (ticks = preferred stone joints)', WX, y, @l_sheet)
+      y += 0.3
+      kx = 10.3 / ([@s['walls'].map { |w| w['L'].to_f + 100 }.max, 1].max)
+      @s['walls'].each do |w|
+        x0 = WX + 0.6
+        text(w['id'], WX, y + 0.02, @l_sheet, size: 7, font: MONO)
+        line(x0 + 44.3 * kx, y + 0.18, x0 + (44.3 + w['L'].to_f) * kx, y + 0.18, @l_sheet, w: 0.35, c: INK2)
+        (@s['stone'][w['id']] || []).each { |a, b| rect(x0 + (a + 44.3) * kx, y + 0.08, (b - a) * kx, 0.1, @l_sheet, stroke: MINOR, sw: 0.4, fill: STONE) }
+        js = panels_of(w['id']).select { |p| (p['z0'] - top).abs < 0.5 }.flat_map { |p| [p['s0'], p['s1']] }.sort
+        js.each_cons(2).select { |p, q| q - p > 0.5 && q - p < 15 }.each do |p, q|
+          xm = x0 + ((p + q) / 2 + 44.3) * kx
+          line(xm, y + 0.02, xm, y + 0.08, @l_sheet, w: 0.5, c: RED)
+        end
+        y += 0.32
+      end
+      # notes
+      nl = ["Stone by others (GC / client stone fabricator) - Q12. Thickness #{fn(t)}; height FFL .. #{fn(top)} above the subfloor (#{fn(top - ffl)} above the finished floor at FFL +#{fn(ffl)} - VIF); face = panel face, #{fn(face)} from the surveyed wall face.",
+            "Notch #{fn(nt)} x #{fn(nt)} along the top front edge (shadow line under the panels), A-512. In front of the DK1 / DK2 door frames the stone back is cut to #{fn(bc)} (column BACK CUT, measured from the run start).",
+            'External corners mitred 45° on the same line as the panel mitre: length AT FACE to the long point, AT BACK = face - 20 per mitre (A-514). Free ends 10 short of the wall end, flush with the panel edge.',
+            'Lengths are survey values: the fabricator measures on site before cutting. Joints within a run are the fabricator\'s choice; where needed, put them under a panel joint (red ticks).'] + (d['notes'] || [])
+      notes(WX, y + 0.15, 10.3, nl.map { |x| x.is_a?(Array) ? x : [x, false] }, size: 7, step: 0.16)
+    end
+
     def self.page_detail(code, name, d)
       next_page(name); header('SCALE ~2:1 · DIMENSIONS IN MM · FOR APPROVAL'); sheet_code(code)
       fw = 8.3; fh = fw / d['aspect'][0]
@@ -1610,6 +1682,7 @@ module UCON
         f = case d['kind']
             when 'sections' then -> { page_sections(skp, d['code'], d['name'], d) }
             when 'mitre' then -> { page_mitre(d['code'], d['name'], d) }
+            when 'stone' then -> { page_stone(d['code'], d['name'], d) }
             else -> { page_detail(d['code'], d['name'], d) }
             end
         plan << [d['code'], d['name'], f]
