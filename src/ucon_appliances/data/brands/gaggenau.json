@@ -5,7 +5,1179 @@
  "generated": "2026-09-24",
  "units": "mm, measured from the finished floor",
  "rule": "a value appears here only if it is printed in the manufacturer's own document (design guide, planning guide or specification sheet), with that document named on the value",
- "note": "Gaggenau: empty on purpose. The catalogue grows only as real projects need a model (decisions-2026-09-24-appliance-brands.md). No prices here - prices are checked when a proposal is made.",
- "sources": [],
- "appliances": []
+ "note": "Gaggenau: empty until 2026-12-17. First models for 150 Vista Del Sol, kitchen 203 (Andriy 2026-12-17: Gaggenau in the kitchen, gas on the island with the Gaggenau downdraft, the dishwasher only if it fits under gola on a 60 plinth). Every value from a Gaggenau US spec sheet or planning note, read FROM THE TEXT LAYER (WebFetch, 2026-12-17) - the PDFs are not on disk yet and the drawing callouts are unlabelled in the text, so every model is trust PRELIMINARY: verify on the page image before an order. No prices here.",
+ "sources": [
+  {
+   "brand": "Gaggenau",
+   "file": "Gaggenau-GO470720-Expressive-specification-sheet.pdf",
+   "status": "not downloaded yet - read online 2026-12-17"
+  },
+  {
+   "brand": "Gaggenau",
+   "file": "GS471720_Specifications-Sheet (Gaggenau GS 470/471 Expressive)",
+   "status": "not downloaded yet - read online 2026-12-17"
+  },
+  {
+   "brand": "Gaggenau",
+   "file": "27056497_Gaggenau-GM450720-Expressive-specification-sheet.pdf",
+   "status": "not downloaded yet - read online 2026-12-17"
+  },
+  {
+   "brand": "Gaggenau",
+   "file": "Gaggenau-GC461720-Expressive-specification-sheet_2025.pdf",
+   "status": "not downloaded yet - read online 2026-12-17"
+  },
+  {
+   "brand": "Gaggenau",
+   "file": "Gaggenau-GW451720-Expressive-specification-sheet.pdf",
+   "status": "not downloaded yet - read online 2026-12-17"
+  },
+  {
+   "brand": "Gaggenau",
+   "file": "Gaggenau_Expressive_Planning_2025_RZ19.pdf",
+   "status": "not downloaded yet - read online 2026-12-17"
+  },
+  {
+   "brand": "Gaggenau",
+   "file": "Gaggenau_RVC497790-cooling-specification-sheet_2026.pdf",
+   "status": "not downloaded yet - read online 2026-12-17"
+  },
+  {
+   "brand": "Gaggenau",
+   "file": "Gaggenau_RVF467790-cooling-specification-sheet.pdf",
+   "status": "not downloaded yet - read online 2026-12-17"
+  },
+  {
+   "brand": "Gaggenau",
+   "file": "Gaggenau-RVW467770-cooling-specification-sheet.pdf",
+   "status": "not downloaded yet - read online 2026-12-17"
+  },
+  {
+   "brand": "Gaggenau",
+   "file": "New-Generation-of-Cooling-Planning-Notes.pdf",
+   "status": "not downloaded yet - read online 2026-12-17"
+  },
+  {
+   "brand": "Gaggenau",
+   "file": "13280383_DF480763F-Gaggenau-specification-sheet.pdf",
+   "status": "not downloaded yet - read online 2026-12-17"
+  },
+  {
+   "brand": "Gaggenau",
+   "file": "VG491210CA specsheet (media3.gaggenau.com/Documents/specsheet/en-US/VG491210CA.pdf)",
+   "status": "not downloaded yet - read online 2026-12-17"
+  },
+  {
+   "brand": "Gaggenau",
+   "file": "AL400792 specsheet (media3.bsh-group.com/Documents/specsheet/en-US/AL400792.pdf)",
+   "status": "not downloaded yet - read online 2026-12-17"
+  },
+  {
+   "brand": "Gaggenau",
+   "file": "20856897_Gaggenau-AL400722-ventilation-specification-sheet.pdf",
+   "status": "not downloaded yet - read online 2026-12-17"
+  }
+ ],
+ "appliances": [
+  {
+   "model": "GO471720",
+   "brand": "Gaggenau",
+   "series": "Expressive",
+   "type": "oven",
+   "install_class": "cabinet_slot",
+   "finish": "stainless_behind_glass",
+   "nominal_w_in": 24,
+   "product_name": "24\" Expressive series oven, left-hinged",
+   "door_hinge": "left",
+   "trust": "PRELIMINARY",
+   "installations": {
+    "standard": {
+     "w": 560,
+     "h": 590,
+     "d": 585,
+     "source": "Gaggenau-GO470720-Expressive-specification-sheet.pdf p.2 - cutout width 22 1/16 in +5/16 (560 +8); height 590; inset depth >= 23 1/16 in (585) for combined appliances (Gaggenau_Expressive_Planning_2025_RZ19.pdf p.4) (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+    }
+   },
+   "services": [
+    {
+     "service": "power",
+     "datum_x": "none",
+     "spec": "120/208-240 V, 60 Hz, 4-wire; 3,000 W (208 V) / 4,000 W (240 V); 16.7 A; 20 A double-pole breaker; 67 in cable, hardwired",
+     "note": "the electrical box must be accessible and outside the built-in cutout",
+     "source": "Gaggenau-GO470720-Expressive-specification-sheet.pdf p.1"
+    }
+   ],
+   "ada_variant": null,
+   "notes": [
+    "under a cooktop: cooktop underside to the oven cavity top >= 9/16 in (15) (p.1)",
+    "plan the cutout without back wall; door hinge not reversible (spec sheet p.1)",
+    "protrusion from the appliance front to the cabinet 1 5/8 in (42) (spec sheet p.1)",
+    "PRELIMINARY: the drawing callouts are not labelled in the text layer - face height and body size are read as the most likely labels; confirm with the installation instructions"
+   ],
+   "body": {
+    "host": "niche",
+    "envelope": {
+     "w": 594,
+     "h": 590,
+     "d": 574,
+     "source": "Gaggenau-GO470720-Expressive-specification-sheet.pdf p.2 - face 23 3/8 in (594) x 590, body 21 in (532) behind the fronts + 1 5/8 in (42) proud (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+    },
+    "anchor": {
+     "x": "center",
+     "z": "niche_bottom",
+     "z_at_body_mm": 0,
+     "y": "fronts",
+     "y_from": "back",
+     "y_at_body_mm": 532,
+     "source": "Gaggenau-GO470720-Expressive-specification-sheet.pdf p.1-2 - the 532 body goes into the cutout, the face stands 42 proud of the cabinet face"
+    },
+    "planning": {
+     "source": "parametric",
+     "parts": [
+      {
+       "name": "face",
+       "material": "APPLIANCE_GLASS_BLACK",
+       "x": 0,
+       "y": 0,
+       "z": 0,
+       "w": 594,
+       "d": 42,
+       "h": 590,
+       "source": "Gaggenau-GO470720-Expressive-specification-sheet.pdf p.2 - face 594 x 590; 42 = protrusion p.1 (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+      },
+      {
+       "name": "body",
+       "material": "APPLIANCE_DARK",
+       "x": 17,
+       "y": 42,
+       "z": 5,
+       "w": 560,
+       "d": 532,
+       "h": 580,
+       "source": "Gaggenau-GO470720-Expressive-specification-sheet.pdf p.2 - body 580 high, 532 deep, drawn as the 560 cutout it fills; centred on the face (representation) (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+      }
+     ]
+    },
+    "vendor": null,
+    "vendor_absent": "the manufacturer publishes design files (CAD / Revit / SketchUp) on resources.gaggenau.com (GO 471) - not downloaded yet; planning box until then"
+   },
+   "documents": {
+    "spec_sheet": {
+     "file": null,
+     "status": "not downloaded yet",
+     "url": "https://resources.gaggenau.com/wp-content/uploads/Gaggenau-GO470720-Expressive-specification-sheet.pdf"
+    },
+    "cad_archive": {
+     "file": null,
+     "status": "Design files (CAD / Revit / SketchUp) published on resources.gaggenau.com (GO 471) - not downloaded yet"
+    },
+    "design_guide": {
+     "file": null,
+     "status": "Gaggenau publishes planning notes, not a design guide; the values here are from the spec sheet"
+    }
+   }
+  },
+  {
+   "model": "GS471720",
+   "brand": "Gaggenau",
+   "series": "Expressive",
+   "type": "oven_combi_steam",
+   "install_class": "cabinet_slot",
+   "finish": "stainless_behind_glass",
+   "nominal_w_in": 24,
+   "product_name": "24\" Expressive series combi-steam oven, plumbed, left-hinged",
+   "door_hinge": "left",
+   "trust": "PRELIMINARY",
+   "installations": {
+    "standard": {
+     "w": 560,
+     "h": 450,
+     "d": 585,
+     "source": "GS471720_Specifications-Sheet (Gaggenau GS 470/471 Expressive) p.2 - cutout width 22 1/16 in +5/16 (560 +8); height 450; inset depth >= 23 1/16 in (585) for combined appliances (Gaggenau_Expressive_Planning_2025_RZ19.pdf p.4) (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+    }
+   },
+   "services": [
+    {
+     "service": "power",
+     "datum_x": "none",
+     "spec": "120/208-240 V, 60 Hz, 3-wire; 2,550 W (208 V) / 3,450 W (240 V); 14.4 A; 15 A double-pole breaker; 63 in cable, hardwired",
+     "note": "the electrical box must be accessible and outside the built-in cutout",
+     "source": "GS471720_Specifications-Sheet (Gaggenau GS 470/471 Expressive) p.1"
+    }
+   ],
+   "ada_variant": null,
+   "notes": [
+    "NO OTHER ELECTRICAL APPLIANCE ABOVE THE GS (p.1) - it is the top unit of a stack",
+    "plumbed: cold water 3/4 in, drain 1 in min, hoses 118 in (3.0 m); outlet hose at least 4 in (100) below the appliance outlet (p.1)",
+    "plan the cutout without back wall; door hinge not reversible (spec sheet p.1)",
+    "protrusion from the appliance front to the cabinet 1 5/8 in (42) (spec sheet p.1)",
+    "PRELIMINARY: the drawing callouts are not labelled in the text layer - face height and body size are read as the most likely labels; confirm with the installation instructions"
+   ],
+   "body": {
+    "host": "niche",
+    "envelope": {
+     "w": 594,
+     "h": 456,
+     "d": 574,
+     "source": "GS471720_Specifications-Sheet (Gaggenau GS 470/471 Expressive) p.2 - face 23 3/8 in (594) x 456, body 21 in (532) behind the fronts + 1 5/8 in (42) proud (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+    },
+    "anchor": {
+     "x": "center",
+     "z": "niche_bottom",
+     "z_at_body_mm": 0,
+     "y": "fronts",
+     "y_from": "back",
+     "y_at_body_mm": 532,
+     "source": "GS471720_Specifications-Sheet (Gaggenau GS 470/471 Expressive) p.1-2 - the 532 body goes into the cutout, the face stands 42 proud of the cabinet face"
+    },
+    "planning": {
+     "source": "parametric",
+     "parts": [
+      {
+       "name": "face",
+       "material": "APPLIANCE_GLASS_BLACK",
+       "x": 0,
+       "y": 0,
+       "z": 0,
+       "w": 594,
+       "d": 42,
+       "h": 456,
+       "source": "GS471720_Specifications-Sheet (Gaggenau GS 470/471 Expressive) p.2 - face 594 x 456; 42 = protrusion p.1 (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+      },
+      {
+       "name": "body",
+       "material": "APPLIANCE_DARK",
+       "x": 17,
+       "y": 42,
+       "z": 5,
+       "w": 560,
+       "d": 532,
+       "h": 440,
+       "source": "GS471720_Specifications-Sheet (Gaggenau GS 470/471 Expressive) p.2 - body 440 high, 532 deep, drawn as the 560 cutout it fills; centred on the face (representation) (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+      }
+     ]
+    },
+    "vendor": null,
+    "vendor_absent": "the manufacturer publishes design files (CAD / Revit / SketchUp) on resources.gaggenau.com (GS 471) - not downloaded yet; planning box until then"
+   },
+   "documents": {
+    "spec_sheet": {
+     "file": null,
+     "status": "not downloaded yet",
+     "url": "https://static.pcrichard.com/docs/GS471720_Specifications-Sheet_01.pdf"
+    },
+    "cad_archive": {
+     "file": null,
+     "status": "Design files (CAD / Revit / SketchUp) published on resources.gaggenau.com (GS 471) - not downloaded yet"
+    },
+    "design_guide": {
+     "file": null,
+     "status": "Gaggenau publishes planning notes, not a design guide; the values here are from the spec sheet"
+    }
+   }
+  },
+  {
+   "model": "GM450720",
+   "brand": "Gaggenau",
+   "series": "Expressive",
+   "type": "oven_combi_microwave",
+   "install_class": "cabinet_slot",
+   "finish": "stainless_behind_glass",
+   "nominal_w_in": 24,
+   "product_name": "24\" Expressive series combi-microwave oven, right-hinged",
+   "door_hinge": "right",
+   "trust": "PRELIMINARY",
+   "installations": {
+    "standard": {
+     "w": 560,
+     "h": 450,
+     "d": 585,
+     "source": "27056497_Gaggenau-GM450720-Expressive-specification-sheet.pdf p.2 - cutout width 22 1/16 in +5/16 (560 +8); height 450; inset depth >= 23 1/16 in (585) for combined appliances (Gaggenau_Expressive_Planning_2025_RZ19.pdf p.4) (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+    }
+   },
+   "services": [
+    {
+     "service": "power",
+     "datum_x": "none",
+     "spec": "120/208-240 V, 60 Hz, 4-wire; 2,300 W (208 V) / 2,900 W (240 V); 12.1 A; 20 A double-pole breaker",
+     "note": "the electrical box must be accessible and outside the built-in cutout",
+     "source": "27056497_Gaggenau-GM450720-Expressive-specification-sheet.pdf p.1"
+    }
+   ],
+   "ada_variant": null,
+   "notes": [
+    "UL/CSA: the upper edge of the front >= 31 in (787) above the floor (p.1)",
+    "a GC espresso machine above a GM needs a standard wood cabinet shelf, not GA 601 010 (p.1)",
+    "plan the cutout without back wall; door hinge not reversible (spec sheet p.1)",
+    "protrusion from the appliance front to the cabinet 1 5/8 in (42) (spec sheet p.1)",
+    "PRELIMINARY: the drawing callouts are not labelled in the text layer - face height and body size are read as the most likely labels; confirm with the installation instructions"
+   ],
+   "body": {
+    "host": "niche",
+    "envelope": {
+     "w": 594,
+     "h": 456,
+     "d": 574,
+     "source": "27056497_Gaggenau-GM450720-Expressive-specification-sheet.pdf p.2 - face 23 3/8 in (594) x 456, body 21 in (532) behind the fronts + 1 5/8 in (42) proud (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+    },
+    "anchor": {
+     "x": "center",
+     "z": "niche_bottom",
+     "z_at_body_mm": 0,
+     "y": "fronts",
+     "y_from": "back",
+     "y_at_body_mm": 532,
+     "source": "27056497_Gaggenau-GM450720-Expressive-specification-sheet.pdf p.1-2 - the 532 body goes into the cutout, the face stands 42 proud of the cabinet face"
+    },
+    "planning": {
+     "source": "parametric",
+     "parts": [
+      {
+       "name": "face",
+       "material": "APPLIANCE_GLASS_BLACK",
+       "x": 0,
+       "y": 0,
+       "z": 0,
+       "w": 594,
+       "d": 42,
+       "h": 456,
+       "source": "27056497_Gaggenau-GM450720-Expressive-specification-sheet.pdf p.2 - face 594 x 456; 42 = protrusion p.1 (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+      },
+      {
+       "name": "body",
+       "material": "APPLIANCE_DARK",
+       "x": 17,
+       "y": 42,
+       "z": 5,
+       "w": 560,
+       "d": 532,
+       "h": 440,
+       "source": "27056497_Gaggenau-GM450720-Expressive-specification-sheet.pdf p.2 - body 440 high, 532 deep, drawn as the 560 cutout it fills; centred on the face (representation) (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+      }
+     ]
+    },
+    "vendor": null,
+    "vendor_absent": "the manufacturer publishes design files (CAD / Revit / SketchUp) on resources.gaggenau.com (GM 450) - not downloaded yet; planning box until then"
+   },
+   "documents": {
+    "spec_sheet": {
+     "file": null,
+     "status": "not downloaded yet",
+     "url": "https://media3.bsh-group.com/Documents/27056497_Gaggenau-GM450720-Expressive-specification-sheet.pdf"
+    },
+    "cad_archive": {
+     "file": null,
+     "status": "Design files (CAD / Revit / SketchUp) published on resources.gaggenau.com (GM 450) - not downloaded yet"
+    },
+    "design_guide": {
+     "file": null,
+     "status": "Gaggenau publishes planning notes, not a design guide; the values here are from the spec sheet"
+    }
+   }
+  },
+  {
+   "model": "GC461720",
+   "brand": "Gaggenau",
+   "series": "Expressive",
+   "type": "coffee_machine",
+   "install_class": "cabinet_slot",
+   "finish": "stainless_behind_glass",
+   "nominal_w_in": 24,
+   "product_name": "24\" Expressive series fully automatic espresso machine, plumbed (left-hinged only)",
+   "door_hinge": "left",
+   "trust": "PRELIMINARY",
+   "installations": {
+    "standard": {
+     "w": 560,
+     "h": 450,
+     "d": 585,
+     "source": "Gaggenau-GC461720-Expressive-specification-sheet_2025.pdf p.2 - cutout width 22 1/16 in +5/16 (560 +8); height 450; inset depth >= 23 1/16 in (585) for combined appliances (Gaggenau_Expressive_Planning_2025_RZ19.pdf p.4) (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+    }
+   },
+   "services": [
+    {
+     "service": "power",
+     "datum_x": "none",
+     "spec": "120 V, 60 Hz; 1,500 W; 12.5 A; 15 A; plug NEMA 5-15P",
+     "note": "the electrical box must be accessible and outside the built-in cutout",
+     "source": "Gaggenau-GC461720-Expressive-specification-sheet_2025.pdf p.1"
+    }
+   ],
+   "ada_variant": null,
+   "notes": [
+    "cutout height >= 17 3/4 in (450) +3/32 (2) (p.2)",
+    "plumbed, water line required (p.1)",
+    "installation directly above a warming drawer possible; above a GM only on a standard wood shelf (p.1)",
+    "plan the cutout without back wall; door hinge not reversible (spec sheet p.1)",
+    "protrusion from the appliance front to the cabinet 1 5/8 in (42) (spec sheet p.1)",
+    "PRELIMINARY: the drawing callouts are not labelled in the text layer - face height and body size are read as the most likely labels; confirm with the installation instructions"
+   ],
+   "body": {
+    "host": "niche",
+    "envelope": {
+     "w": 594,
+     "h": 456,
+     "d": 574,
+     "source": "Gaggenau-GC461720-Expressive-specification-sheet_2025.pdf p.2 - face 23 3/8 in (594) x 456, body 21 in (532) behind the fronts + 1 5/8 in (42) proud (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+    },
+    "anchor": {
+     "x": "center",
+     "z": "niche_bottom",
+     "z_at_body_mm": 0,
+     "y": "fronts",
+     "y_from": "back",
+     "y_at_body_mm": 532,
+     "source": "Gaggenau-GC461720-Expressive-specification-sheet_2025.pdf p.1-2 - the 532 body goes into the cutout, the face stands 42 proud of the cabinet face"
+    },
+    "planning": {
+     "source": "parametric",
+     "parts": [
+      {
+       "name": "face",
+       "material": "APPLIANCE_GLASS_BLACK",
+       "x": 0,
+       "y": 0,
+       "z": 0,
+       "w": 594,
+       "d": 42,
+       "h": 456,
+       "source": "Gaggenau-GC461720-Expressive-specification-sheet_2025.pdf p.2 - face 594 x 456; 42 = protrusion p.1 (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+      },
+      {
+       "name": "body",
+       "material": "APPLIANCE_DARK",
+       "x": 17,
+       "y": 42,
+       "z": 5,
+       "w": 560,
+       "d": 532,
+       "h": 449,
+       "source": "Gaggenau-GC461720-Expressive-specification-sheet_2025.pdf p.2 - body 449 high, 532 deep, drawn as the 560 cutout it fills; centred on the face (representation) (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+      }
+     ]
+    },
+    "vendor": null,
+    "vendor_absent": "the manufacturer publishes design files (CAD / Revit / SketchUp) on resources.gaggenau.com (GC 461) - not downloaded yet; planning box until then"
+   },
+   "documents": {
+    "spec_sheet": {
+     "file": null,
+     "status": "not downloaded yet",
+     "url": "https://resources.gaggenau.com/wp-content/uploads/Gaggenau-GC461720-Expressive-specification-sheet_2025.pdf"
+    },
+    "cad_archive": {
+     "file": null,
+     "status": "Design files (CAD / Revit / SketchUp) published on resources.gaggenau.com (GC 461) - not downloaded yet"
+    },
+    "design_guide": {
+     "file": null,
+     "status": "Gaggenau publishes planning notes, not a design guide; the values here are from the spec sheet"
+    }
+   }
+  },
+  {
+   "model": "GW451720",
+   "brand": "Gaggenau",
+   "series": "Expressive",
+   "type": "warming_drawer",
+   "install_class": "cabinet_slot",
+   "finish": "stainless_behind_glass",
+   "nominal_w_in": 24,
+   "product_name": "24\" Expressive series culinary warming drawer, 14 cm, push-to-open",
+   "trust": "PRELIMINARY",
+   "installations": {
+    "standard": {
+     "w": 560,
+     "h": 140,
+     "d": 585,
+     "source": "Gaggenau-GW451720-Expressive-specification-sheet.pdf p.2 - cutout width 22 1/16 in +5/16 (560 +8); height 140; inset depth >= 23 1/16 in (585) for combined appliances (Gaggenau_Expressive_Planning_2025_RZ19.pdf p.4) (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+    }
+   },
+   "services": [
+    {
+     "service": "power",
+     "datum_x": "none",
+     "spec": "electrical rating not transcribed yet",
+     "note": "the electrical box must be accessible and outside the built-in cutout",
+     "source": "Gaggenau-GW451720-Expressive-specification-sheet.pdf p.1"
+    }
+   ],
+   "ada_variant": null,
+   "notes": [
+    "GO / GS / GM / GC directly above the drawer without an intermediate shelf; not directly above a dishwasher (p.1)",
+    "with a GS / GM / GC (45 cm) it gives the same total front height as a 24 in (60 cm) oven (Gaggenau_Expressive_Planning_2025_RZ19.pdf p.4)",
+    "plan the cutout without back wall; door hinge not reversible (spec sheet p.1)",
+    "protrusion from the appliance front to the cabinet 1 5/8 in (42) (spec sheet p.1)",
+    "PRELIMINARY: the drawing callouts are not labelled in the text layer - face height and body size are read as the most likely labels; confirm with the installation instructions"
+   ],
+   "body": {
+    "host": "niche",
+    "envelope": {
+     "w": 594,
+     "h": 140,
+     "d": 574,
+     "source": "Gaggenau-GW451720-Expressive-specification-sheet.pdf p.2 - face 23 3/8 in (594) x 140, body 21 in (532) behind the fronts + 1 5/8 in (42) proud (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+    },
+    "anchor": {
+     "x": "center",
+     "z": "niche_bottom",
+     "z_at_body_mm": 0,
+     "y": "fronts",
+     "y_from": "back",
+     "y_at_body_mm": 532,
+     "source": "Gaggenau-GW451720-Expressive-specification-sheet.pdf p.1-2 - the 532 body goes into the cutout, the face stands 42 proud of the cabinet face"
+    },
+    "planning": {
+     "source": "parametric",
+     "parts": [
+      {
+       "name": "face",
+       "material": "APPLIANCE_GLASS_BLACK",
+       "x": 0,
+       "y": 0,
+       "z": 0,
+       "w": 594,
+       "d": 42,
+       "h": 140,
+       "source": "Gaggenau-GW451720-Expressive-specification-sheet.pdf p.2 - face 594 x 140; 42 = protrusion p.1 (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+      },
+      {
+       "name": "body",
+       "material": "APPLIANCE_DARK",
+       "x": 17,
+       "y": 42,
+       "z": 5,
+       "w": 560,
+       "d": 532,
+       "h": 130,
+       "source": "Gaggenau-GW451720-Expressive-specification-sheet.pdf p.2 - body 130 high, 532 deep, drawn as the 560 cutout it fills; centred on the face (representation) (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+      }
+     ]
+    },
+    "vendor": null,
+    "vendor_absent": "the manufacturer publishes design files (CAD / Revit / SketchUp) on resources.gaggenau.com (GW 451) - not downloaded yet; planning box until then"
+   },
+   "documents": {
+    "spec_sheet": {
+     "file": null,
+     "status": "not downloaded yet",
+     "url": "https://resources.gaggenau.com/wp-content/uploads/Gaggenau-GW451720-Expressive-specification-sheet.pdf"
+    },
+    "cad_archive": {
+     "file": null,
+     "status": "Design files (CAD / Revit / SketchUp) published on resources.gaggenau.com (GW 451) - not downloaded yet"
+    },
+    "design_guide": {
+     "file": null,
+     "status": "Gaggenau publishes planning notes, not a design guide; the values here are from the spec sheet"
+    }
+   }
+  },
+  {
+   "model": "RVC497790",
+   "brand": "Gaggenau",
+   "series": "Vario cooling Expressive",
+   "type": "refrigeration_tall",
+   "install_class": "tall_opening",
+   "finish": "panel_ready",
+   "nominal_w_in": 36,
+   "product_name": "36\" Vario cooling Expressive refrigerator, panel ready, internal water dispenser",
+   "trust": "PRELIMINARY",
+   "installations": {
+    "standard": {
+     "w": 900,
+     "h": 2134,
+     "d": 610,
+     "source": "Gaggenau_RVC497790-cooling-specification-sheet_2026.pdf p.1 - cut out width 900, cut out height 84 in (2134); depth >= 24 in (610) in the drawing p.2 (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+    }
+   },
+   "services": [
+    {
+     "service": "power",
+     "datum_x": "none",
+     "spec": "120 V / 60 Hz, 10 A; cable 118 in (3.0 m), detachable; outlet 6 in above the floor at the lower left corner",
+     "note": "",
+     "source": "Gaggenau_RVC497790-cooling-specification-sheet_2026.pdf p.1"
+    },
+    {
+     "service": "water",
+     "datum_x": "none",
+     "spec": "potable water, supply hose 70 7/8 in (1.8 m), 1/4 in female compression; 29-116 psi; shut-off valve next to the appliance, accessible",
+     "note": "",
+     "source": "Gaggenau_RVC497790-cooling-specification-sheet_2026.pdf p.1"
+    }
+   ],
+   "ada_variant": null,
+   "notes": [
+    "CUT OUT 35 1/2 in (900), not 36: in a 36 in (914) Cesar US-fridge housing (CH9900) order RVA 460 910 'accessory for replacement in single unmodified cut out' (p.1)",
+    "side by side with another Expressive column: RVA 460 000 (p.1)",
+    "Expressive appliances stand on the floor; the cut out is a space in the line of cabinets (GAG_US_Vario_cooling_Expressive_Planning_Notes.pdf p.1)",
+    "the toe kick can be reduced to 2 in (50) - a Cesar 60 or 100 plinth both work (spec sheet p.2)",
+    "custom panel 3/4 in (19) on the page; the Cesar front is 22 mm - check the clearances to neighbours at the 115 deg door angle",
+    "max door panel weight not transcribed (p.1)"
+   ],
+   "body": {
+    "host": "niche",
+    "envelope": {
+     "w": 894,
+     "h": 2130,
+     "d": 608,
+     "source": "Gaggenau_RVC497790-cooling-specification-sheet_2026.pdf p.2 - appliance width 894 (New-Generation-of-Cooling-Planning-Notes.pdf p.1 for 894), depth 23 15/16 in (608), height read as (2130 +41) in the drawing (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+    },
+    "anchor": {
+     "x": "center",
+     "z": "floor",
+     "z_at_body_mm": 0,
+     "y": "carcass_front",
+     "y_from": "front",
+     "y_at_body_mm": 0,
+     "source": "panel-ready: the Cesar front IS the custom panel, so the machine's own front stands on the carcass front plane behind it; datum floor (appliance-rules-decided.md section 1); appliance size Gaggenau_RVC497790-cooling-specification-sheet_2026.pdf p.2"
+    },
+    "planning": {
+     "source": "parametric",
+     "parts": [
+      {
+       "name": "carcass",
+       "material": "APPLIANCE_DARK",
+       "x": 0,
+       "y": 0,
+       "z": 0,
+       "w": 894,
+       "d": 608,
+       "h": 2130,
+       "source": "Gaggenau_RVC497790-cooling-specification-sheet_2026.pdf p.2 - appliance 894 x 608 x 2130 (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+      }
+     ]
+    },
+    "vendor": null,
+    "vendor_absent": "the manufacturer publishes design files on resources.gaggenau.com (RVC 497) - not downloaded yet; planning box until then",
+    "notes": [
+     "no panel part: the panel is the Cesar front the engine draws"
+    ]
+   },
+   "documents": {
+    "spec_sheet": {
+     "file": null,
+     "status": "not downloaded yet",
+     "url": "https://resources.gaggenau.com/wp-content/uploads/Gaggenau_RVC497790-cooling-specification-sheet_2026.pdf"
+    },
+    "cad_archive": {
+     "file": null,
+     "status": "Design files (CAD / Revit / SketchUp) published on resources.gaggenau.com (RVC 497) - not downloaded yet"
+    },
+    "design_guide": {
+     "file": null,
+     "status": "Gaggenau publishes planning notes, not a design guide; the values here are from the spec sheet"
+    }
+   }
+  },
+  {
+   "model": "RVF467790",
+   "brand": "Gaggenau",
+   "series": "Vario cooling Expressive",
+   "type": "refrigeration_tall",
+   "install_class": "tall_opening",
+   "finish": "panel_ready",
+   "nominal_w_in": 24,
+   "product_name": "24\" Vario cooling Expressive freezer, panel ready, ice maker",
+   "trust": "PRELIMINARY",
+   "installations": {
+    "standard": {
+     "w": 610,
+     "h": 2134,
+     "d": 610,
+     "source": "Gaggenau_RVF467790-cooling-specification-sheet.pdf p.1 - cut out width 610, cut out height 84 in (2134); depth >= 24 in (610) in the drawing p.2 (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+    }
+   },
+   "services": [
+    {
+     "service": "power",
+     "datum_x": "none",
+     "spec": "120 V / 60 Hz, 10 A; cable 118 in (3.0 m), detachable; outlet 6 in above the floor at the lower left corner",
+     "note": "",
+     "source": "Gaggenau_RVF467790-cooling-specification-sheet.pdf p.1"
+    },
+    {
+     "service": "water",
+     "datum_x": "none",
+     "spec": "potable water, supply hose 70 7/8 in (1.8 m), 1/4 in female compression; 29-116 psi; shut-off valve next to the appliance, accessible",
+     "note": "",
+     "source": "Gaggenau_RVF467790-cooling-specification-sheet.pdf p.1"
+    }
+   ],
+   "ada_variant": null,
+   "notes": [
+    "available for delivery June 2026 (p.1)",
+    "side by side: RVA 460 000 (p.1)",
+    "Expressive appliances stand on the floor; the cut out is a space in the line of cabinets (GAG_US_Vario_cooling_Expressive_Planning_Notes.pdf p.1)",
+    "the toe kick can be reduced to 2 in (50) - a Cesar 60 or 100 plinth both work (spec sheet p.2)",
+    "custom panel 3/4 in (19) on the page; the Cesar front is 22 mm - check the clearances to neighbours at the 115 deg door angle",
+    "max door panel weight 86 lbs (39 kg) (p.1)"
+   ],
+   "body": {
+    "host": "niche",
+    "envelope": {
+     "w": 603,
+     "h": 2130,
+     "d": 608,
+     "source": "Gaggenau_RVF467790-cooling-specification-sheet.pdf p.2 - appliance width 603 (New-Generation-of-Cooling-Planning-Notes.pdf p.1 for 894), depth 23 15/16 in (608), height read as (2130 +41) in the drawing (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+    },
+    "anchor": {
+     "x": "center",
+     "z": "floor",
+     "z_at_body_mm": 0,
+     "y": "carcass_front",
+     "y_from": "front",
+     "y_at_body_mm": 0,
+     "source": "panel-ready: the Cesar front IS the custom panel, so the machine's own front stands on the carcass front plane behind it; datum floor (appliance-rules-decided.md section 1); appliance size Gaggenau_RVF467790-cooling-specification-sheet.pdf p.2"
+    },
+    "planning": {
+     "source": "parametric",
+     "parts": [
+      {
+       "name": "carcass",
+       "material": "APPLIANCE_DARK",
+       "x": 0,
+       "y": 0,
+       "z": 0,
+       "w": 603,
+       "d": 608,
+       "h": 2130,
+       "source": "Gaggenau_RVF467790-cooling-specification-sheet.pdf p.2 - appliance 603 x 608 x 2130 (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+      }
+     ]
+    },
+    "vendor": null,
+    "vendor_absent": "the manufacturer publishes design files on resources.gaggenau.com (RVF 467) - not downloaded yet; planning box until then",
+    "notes": [
+     "no panel part: the panel is the Cesar front the engine draws"
+    ]
+   },
+   "documents": {
+    "spec_sheet": {
+     "file": null,
+     "status": "not downloaded yet",
+     "url": "https://resources.gaggenau.com/wp-content/uploads/Gaggenau_RVF467790-cooling-specification-sheet.pdf"
+    },
+    "cad_archive": {
+     "file": null,
+     "status": "Design files (CAD / Revit / SketchUp) published on resources.gaggenau.com (RVF 467) - not downloaded yet"
+    },
+    "design_guide": {
+     "file": null,
+     "status": "Gaggenau publishes planning notes, not a design guide; the values here are from the spec sheet"
+    }
+   }
+  },
+  {
+   "model": "RVW467770",
+   "brand": "Gaggenau",
+   "series": "Vario cooling Expressive",
+   "type": "refrigeration_tall",
+   "install_class": "tall_opening",
+   "finish": "panel_ready",
+   "nominal_w_in": 24,
+   "product_name": "24\" Vario cooling Expressive wine climate cabinet, panel ready, glass door",
+   "trust": "PRELIMINARY",
+   "installations": {
+    "standard": {
+     "w": 610,
+     "h": 2134,
+     "d": 610,
+     "source": "Gaggenau-RVW467770-cooling-specification-sheet.pdf p.1 - cut out width 610, cut out height 84 in (2134); depth >= 24 in (610) in the drawing p.2 (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+    }
+   },
+   "services": [
+    {
+     "service": "power",
+     "datum_x": "none",
+     "spec": "120 V / 60 Hz, 10 A; cable 118 in (3.0 m), detachable; outlet 6 in above the floor at the lower left corner",
+     "note": "",
+     "source": "Gaggenau-RVW467770-cooling-specification-sheet.pdf p.1"
+    }
+   ],
+   "ada_variant": null,
+   "notes": [
+    "glass door: the custom panel is a door panel FRAME around the glass (p.1) - Cesar CH4651 wine door, its cutout to be matched to Gaggenau (Elda)",
+    "Expressive appliances stand on the floor; the cut out is a space in the line of cabinets (GAG_US_Vario_cooling_Expressive_Planning_Notes.pdf p.1)",
+    "the toe kick can be reduced to 2 in (50) - a Cesar 60 or 100 plinth both work (spec sheet p.2)",
+    "custom panel 3/4 in (19) on the page; the Cesar front is 22 mm - check the clearances to neighbours at the 115 deg door angle",
+    "max door panel weight 156 lbs (71 kg) for the door panel FRAME (p.1)"
+   ],
+   "body": {
+    "host": "niche",
+    "envelope": {
+     "w": 603,
+     "h": 2130,
+     "d": 608,
+     "source": "Gaggenau-RVW467770-cooling-specification-sheet.pdf p.2 - appliance width 603 (New-Generation-of-Cooling-Planning-Notes.pdf p.1 for 894), depth 23 15/16 in (608), height read as (2130 +41) in the drawing (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+    },
+    "anchor": {
+     "x": "center",
+     "z": "floor",
+     "z_at_body_mm": 0,
+     "y": "carcass_front",
+     "y_from": "front",
+     "y_at_body_mm": 0,
+     "source": "panel-ready: the Cesar front IS the custom panel, so the machine's own front stands on the carcass front plane behind it; datum floor (appliance-rules-decided.md section 1); appliance size Gaggenau-RVW467770-cooling-specification-sheet.pdf p.2"
+    },
+    "planning": {
+     "source": "parametric",
+     "parts": [
+      {
+       "name": "carcass",
+       "material": "APPLIANCE_DARK",
+       "x": 0,
+       "y": 0,
+       "z": 0,
+       "w": 603,
+       "d": 608,
+       "h": 2130,
+       "source": "Gaggenau-RVW467770-cooling-specification-sheet.pdf p.2 - appliance 603 x 608 x 2130 (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+      }
+     ]
+    },
+    "vendor": null,
+    "vendor_absent": "the manufacturer publishes design files on resources.gaggenau.com (RVW 467) - not downloaded yet; planning box until then",
+    "notes": [
+     "no panel part: the panel is the Cesar front the engine draws"
+    ]
+   },
+   "documents": {
+    "spec_sheet": {
+     "file": null,
+     "status": "not downloaded yet",
+     "url": "https://resources.gaggenau.com/wp-content/uploads/Gaggenau-RVW467770-cooling-specification-sheet.pdf"
+    },
+    "cad_archive": {
+     "file": null,
+     "status": "Design files (CAD / Revit / SketchUp) published on resources.gaggenau.com (RVW 467) - not downloaded yet"
+    },
+    "design_guide": {
+     "file": null,
+     "status": "Gaggenau publishes planning notes, not a design guide; the values here are from the spec sheet"
+    }
+   }
+  },
+  {
+   "model": "DF480701F",
+   "brand": "Gaggenau",
+   "series": "400 series",
+   "type": "dishwasher",
+   "install_class": "undercounter",
+   "finish": "panel_ready",
+   "nominal_w_in": 24,
+   "product_name": "24\" 400 series dishwasher, Euro tub, FLEXIBLE HINGE, fully integrated, ADA compliant",
+   "trust": "PRELIMINARY",
+   "ada_height": true,
+   "flexible_hinge": true,
+   "installations": {
+    "standard": {
+     "w": 600,
+     "h": 817,
+     "d": 550,
+     "source": "13280383_DF480763F-Gaggenau-specification-sheet.pdf p.2 - niche 23 5/8 in (600), height 32 3/16-34 9/16 in (817-877), depth >= 21 5/8 in (550) (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+    }
+   },
+   "services": [
+    {
+     "service": "power",
+     "datum_x": "none",
+     "spec": "120 V / 60 Hz, 1.4 kW, 12 A; 47 1/4 in cable with three-prong plug",
+     "note": "",
+     "source": "13280383_DF480763F-Gaggenau-specification-sheet.pdf p.1"
+    }
+   ],
+   "ada_variant": null,
+   "notes": [
+    "UNDER GOLA: 817 min fits the 843 niche under a continuous gola profile in an Cesar H.84 run (the tall tub DF 481, 867 min, does not)",
+    "FLEXIBLE HINGE: toe kick from 1 15/16 in (50) - the Cesar 60 plinth works without a sliding mechanism; toe kick range 50-220 (p.2)",
+    "push-to-open for handleless fronts (p.1); door panel 5/8-7/8 in (16-22) thick, up to 24 lbs (11 kg) (p.1-2) - the Cesar VL0640 22 mm front is at the maximum thickness",
+    "door panel height depends on the toe kick (p.1) - NOT TABULATED on the sheet: read it from the installation instructions before the order",
+    "150 Vista Del Sol (Andriy 2026-12-17): Gaggenau in the kitchen if a dishwasher fits under gola on a 60 plinth - this is the candidate; Dacor DDW24G9000AP stays until the panel height is confirmed"
+   ],
+   "body": {
+    "host": "niche",
+    "envelope": {
+     "w": 598,
+     "h": 817,
+     "d": 550,
+     "source": "13280383_DF480763F-Gaggenau-specification-sheet.pdf p.2 - appliance 23 9/16 in (598), height 32 3/16 in (817), depth drawn as the 550 niche (appliance depth not legible) (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+    },
+    "anchor": {
+     "x": "center",
+     "z": "floor",
+     "z_at_body_mm": 0,
+     "y": "carcass_front",
+     "y_from": "front",
+     "y_at_body_mm": 0,
+     "source": "panel-ready: the Cesar front IS the custom panel, the machine's front stands on the carcass front plane; datum floor; 13280383_DF480763F-Gaggenau-specification-sheet.pdf p.2"
+    },
+    "planning": {
+     "source": "parametric",
+     "parts": [
+      {
+       "name": "carcass",
+       "material": "APPLIANCE_DARK",
+       "x": 0,
+       "y": 0,
+       "z": 0,
+       "w": 598,
+       "d": 550,
+       "h": 817,
+       "source": "13280383_DF480763F-Gaggenau-specification-sheet.pdf p.2 - 598 x 817, 550 deep (niche) (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+      }
+     ]
+    },
+    "vendor": null,
+    "vendor_absent": "the manufacturer publishes design files on resources.gaggenau.com - not downloaded yet; planning box until then"
+   },
+   "documents": {
+    "spec_sheet": {
+     "file": null,
+     "status": "not downloaded yet",
+     "url": "https://media3.bsh-group.com/Documents/13280383_DF480763F-Gaggenau-specification-sheet.pdf"
+    },
+    "cad_archive": {
+     "file": null,
+     "status": "Design files (CAD / Revit / SketchUp) published on resources.gaggenau.com (DF 480) - not downloaded yet"
+    },
+    "design_guide": {
+     "file": null,
+     "status": "Gaggenau publishes planning notes, not a design guide; the values here are from the spec sheet"
+    }
+   }
+  },
+  {
+   "model": "VG491211CA",
+   "brand": "Gaggenau",
+   "series": "Vario 400 series",
+   "type": "cooktop_gas",
+   "install_class": "countertop_cutout",
+   "finish": "stainless",
+   "nominal_w_in": 36,
+   "product_name": "36\" Vario 400 series gas cooktop, 5 burners, natural gas",
+   "installations": {
+    "standard": {
+     "w": 887,
+     "h": null,
+     "d": 492,
+     "below_top": 132,
+     "source": "VG491210CA specsheet (media3.gaggenau.com/Documents/specsheet/en-US/VG491210CA.pdf) p.2 - required cutout size (HxWxD) 132 x 887 x 492 mm; gaggenau.com product page: 5 1/4 x 34 15/16 x 19 3/8 in"
+    }
+   },
+   "services": [
+    {
+     "service": "gas",
+     "datum_x": "none",
+     "spec": "natural gas, total 59,700 BTU (17.5 kW); LP needs kit part 10004447",
+     "note": "",
+     "source": "Gaggenau-VG491211CA-vario-cooktops-specification-sheet.pdf p.1"
+    },
+    {
+     "service": "power",
+     "datum_x": "none",
+     "spec": "120 V / 60 Hz, 0.2 A; 55 in cable with plug",
+     "note": "",
+     "source": "VG491211CA product specifications (2017-10-31) p.2"
+    }
+   ],
+   "ada_variant": null,
+   "notes": [
+    "59,700 BTU total - under the 60,000 BTU the AL 400 792 downdraft accepts (AL400792 spec p.1)",
+    "overall 132 x 908 x 520 mm (HxWxD) (p.2); the part above the worktop is not printed - the body is drawn below it",
+    "in a Vario combination connecting strips VA 420 are required (p.1)",
+    "150 Vista Del Sol (Andriy 2026-12-17): gas on the island with the Gaggenau downdraft, because Gaggenau has a gas cooktop"
+   ],
+   "body": {
+    "host": "worktop",
+    "envelope": {
+     "w": 908,
+     "h": 132,
+     "d": 520,
+     "source": "VG491210CA specsheet (media3.gaggenau.com/Documents/specsheet/en-US/VG491210CA.pdf) p.2 - overall 132 x 908 x 520 mm"
+    },
+    "anchor": {
+     "x": "center",
+     "z": "worktop",
+     "z_at_body_mm": 132,
+     "y": "worktop_front",
+     "y_from": "front",
+     "y_at_body_mm": -50,
+     "source": "VG491210CA specsheet (media3.gaggenau.com/Documents/specsheet/en-US/VG491210CA.pdf) p.2 - 132 below the worktop as the cutout height; the 50 setback of the top from the worktop front edge is a REPRESENTATION (not printed)"
+    },
+    "planning": {
+     "source": "parametric",
+     "parts": [
+      {
+       "name": "top",
+       "material": "APPLIANCE_STEEL",
+       "x": 0,
+       "y": 0,
+       "z": 132,
+       "w": 908,
+       "d": 520,
+       "h": 0,
+       "source": "VG491210CA specsheet (media3.gaggenau.com/Documents/specsheet/en-US/VG491210CA.pdf) p.2 - 908 x 520, drawn as a FACE on the worktop plane"
+      },
+      {
+       "name": "body",
+       "material": "APPLIANCE_DARK",
+       "x": 10.5,
+       "y": 14,
+       "z": 0,
+       "w": 887,
+       "d": 492,
+       "h": 132,
+       "source": "VG491210CA specsheet (media3.gaggenau.com/Documents/specsheet/en-US/VG491210CA.pdf) p.2 - drawn as the 887 x 492 x 132 cutout it fills, centred under the top (representation)"
+      }
+     ]
+    },
+    "vendor": null,
+    "vendor_absent": "the manufacturer publishes design files (VG 491) on resources.gaggenau.com - not downloaded yet; planning box until then"
+   },
+   "documents": {
+    "spec_sheet": {
+     "file": null,
+     "status": "not downloaded yet",
+     "url": "https://resources.gaggenau.com/us/wp-content/uploads/Gaggenau-VG491211CA-vario-cooktops-specification-sheet.pdf"
+    },
+    "cad_archive": {
+     "file": null,
+     "status": "Design files (CAD / Revit / SketchUp) published on resources.gaggenau.com (VG 491) - not downloaded yet"
+    },
+    "design_guide": {
+     "file": null,
+     "status": "Gaggenau publishes planning notes, not a design guide; the values here are from the spec sheet"
+    }
+   }
+  },
+  {
+   "model": "AL400792",
+   "brand": "Gaggenau",
+   "series": "400 series",
+   "type": "downdraft",
+   "install_class": "countertop_cutout",
+   "finish": "stainless",
+   "nominal_w_in": 36,
+   "product_name": "36\" 400 series retractable downdraft with LED light, blower sold separately",
+   "trust": "PRELIMINARY",
+   "installations": {
+    "standard": {
+     "w": 881,
+     "h": null,
+     "d": 130,
+     "below_top": null,
+     "source": "20856897_Gaggenau-AL400722-ventilation-specification-sheet.pdf p.2 - cutout 34 11/16 in (881) for AL 400 792 / 45 9/16 (1157) for AL 400 722, depth 5 1/8 in (130) (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+    }
+   },
+   "services": [
+    {
+     "service": "power",
+     "datum_x": "none",
+     "spec": "100-120 V, 60 Hz, 65 W, 10 A; 60 in cable with plug",
+     "note": "the electronic control unit must be accessible, fixed to a cabinet panel clear of flooding",
+     "source": "AL400792 specsheet (media3.bsh-group.com/Documents/specsheet/en-US/AL400792.pdf) p.1"
+    },
+    {
+     "service": "duct",
+     "datum_x": "none",
+     "spec": "6 in (DN150) flat duct to the AR 403 722 blower; 8 in (DN200) round to the outside, customer supplied",
+     "note": "connection bottom / front / back depending on the blower",
+     "source": "60100008286244-AL400792_CX492_AR403722-island-V2.pdf p.1"
+    }
+   ],
+   "ada_variant": null,
+   "companions": {
+    "blower_required": true,
+    "blowers": [
+     "AR403722",
+     "AR400742",
+     "AR401742",
+     "AR410710",
+     "AR413722"
+    ],
+    "blower_roles": {
+     "AR403722": "extraction, in the base cabinet",
+     "AR400742": "extraction, remote",
+     "AR401742": "extraction, remote",
+     "AR410710": "recirculation",
+     "AR413722": "recirculation"
+    },
+    "note": "comes without blower",
+    "source": "AL400792 specsheet (media3.bsh-group.com/Documents/specsheet/en-US/AL400792.pdf) p.1",
+    "pairs_with": {
+     "only_types": [
+      "cooktop_gas",
+      "cooktop_induction"
+     ],
+     "never_types": [
+      "range",
+      "rangetop"
+     ],
+     "max_cooktop_w_in": 36,
+     "max_cooktop_btu": 60000,
+     "rule": "combinable with all Gaggenau Vario 400 / 400 / 200 series cooktops up to 36 in (90 cm) and 60,000 BTU; its own cutout, not against the cooktop, >= 50 mm of worktop between the cutouts",
+     "source": "AL400792 specsheet (media3.bsh-group.com/Documents/specsheet/en-US/AL400792.pdf) p.1"
+    }
+   },
+   "notes": [
+    "min work (worktop) depth with AR 403 722 extraction 35 7/16 in (900) (60100008286244-AL400792_CX492_AR403722-island-V2.pdf p.1)",
+    "its own countertop cutout; >= 50 mm of worktop between it and the cooktop cutout (p.1)",
+    "PRELIMINARY: the depth below the worktop and the raised height are not legible in the text layer - the planning body is the retracted trim only",
+    "the base under it is made deeper and the unit behind it shallower (Andriy 2026-12-17, the downdraft rule)"
+   ],
+   "body": {
+    "host": "worktop",
+    "envelope": {
+     "w": 881,
+     "h": 10,
+     "d": 130,
+     "source": "20856897_Gaggenau-AL400722-ventilation-specification-sheet.pdf p.2 - the cutout 881 x 130; the body below the worktop is not legible (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+    },
+    "anchor": {
+     "x": "center",
+     "z": "worktop",
+     "z_at_body_mm": 0,
+     "y": "cabinet_back",
+     "y_from": "back",
+     "y_at_body_mm": -16,
+     "source": "AL400792 specsheet (media3.bsh-group.com/Documents/specsheet/en-US/AL400792.pdf) p.1 - behind the cooktop with its own cutout; held 16 in front of the cabinet back like the Thermador downdraft (REPRESENTATION until the Gaggenau drawing is read)"
+    },
+    "planning": {
+     "source": "parametric",
+     "parts": [
+      {
+       "name": "trim (retracted)",
+       "material": "APPLIANCE_STEEL",
+       "x": 0,
+       "y": 0,
+       "z": 0,
+       "w": 881,
+       "d": 130,
+       "h": 10,
+       "source": "20856897_Gaggenau-AL400722-ventilation-specification-sheet.pdf p.2 - cutout 881 x 130; 10 high is a REPRESENTATION of the trim (text layer of the PDF - VERIFY on the page image before an order; skill rule: sizes from the page picture)"
+      }
+     ]
+    },
+    "vendor": null,
+    "vendor_absent": "the manufacturer publishes design files (AL 400) on resources.gaggenau.com - not downloaded yet; planning box until then"
+   },
+   "documents": {
+    "spec_sheet": {
+     "file": null,
+     "status": "not downloaded yet",
+     "url": "https://media3.bsh-group.com/Documents/specsheet/en-US/AL400792.pdf"
+    },
+    "cad_archive": {
+     "file": null,
+     "status": "Design files (CAD / Revit / SketchUp) published on resources.gaggenau.com (AL 400) - not downloaded yet"
+    },
+    "design_guide": {
+     "file": null,
+     "status": "Gaggenau publishes planning notes, not a design guide; the values here are from the spec sheet"
+    }
+   }
+  }
+ ]
 }

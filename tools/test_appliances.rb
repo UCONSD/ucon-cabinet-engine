@@ -673,7 +673,7 @@ check('every appliance is a brand of its own family') do
 end
 
 check('an empty brand is a normal state: no rows, no problem') do
-  %w[gaggenau miele].all? { |k| A.for_brand(k) == [] } && A.load_problems.empty?
+  %w[miele].all? { |k| A.for_brand(k) == [] } && A.load_problems.empty?
 end
 
 check('an unknown brand key gives an empty list, not an error') do
@@ -1913,6 +1913,59 @@ check('A7: a 590 niche refuses it on width, with the p.1 page in the words') do
            'bottom_mm' => 0, 'top_mm' => 840 }
   f = A.body_fit(host, 'DDW24G9000AP')
   !f['fits'] && A.fit_words(f).any? { |w| w.start_with?('width') && w.include?('p.1') }
+end
+
+# ---------------------------------------------------------------- Gaggenau
+#
+# 2026-12-17, 150 Vista Del Sol kitchen 203 (Andriy): Gaggenau in the kitchen, gas on
+# the island with the Gaggenau downdraft, the dishwasher only if it fits under gola on
+# a 60 plinth. Every value read from the TEXT LAYER of the Gaggenau US spec sheets - the
+# PDFs are not on disk yet - so every row is PRELIMINARY until checked on the page image.
+GG_150VDS = %w[GO471720 GS471720 GM450720 GC461720 GW451720 RVC497790 RVF467790 RVW467770
+               DF480701F VG491211CA AL400792].freeze
+
+check('Gaggenau: the 150 Vista Del Sol models are in the Gaggenau catalogue and nowhere else') do
+  A.for_brand('gaggenau').map { |a| a['model'] }.sort == GG_150VDS.sort &&
+    GG_150VDS.all? { |m| A.brand_key_of(m) == 'gaggenau' }
+end
+
+check('Gaggenau: every model has a clean body, a planning box, documents, and the reason it has no vendor body') do
+  GG_150VDS.all? do |m|
+    b = A.body(m)
+    A.body_problems(m).empty? && A.document_problems(m).empty? && b['vendor'].nil? &&
+      b['vendor_absent'].include?('resources.gaggenau.com')
+  end
+end
+
+check('Gaggenau: nothing is CONFIRMED - the rows read from a text layer say PRELIMINARY') do
+  A.for_brand('gaggenau').reject { |a| a['type'] == 'cooktop_gas' }.all? { |a| a['trust'] == 'PRELIMINARY' } &&
+    A.find('GO471720')['installations']['standard']['source'].include?('VERIFY on the page image')
+end
+
+check('Gaggenau: DF 480 701F sits under gola as it is (Euro tub 817, flexible hinge), the tall tub would not') do
+  f = A.for_front_system('DF480701F', 'gola')
+  f['ok'] && !f['substituted'] && A.find('DF480701F')['flexible_hinge'] == true &&
+    A.opening('DF480701F')['h'] == 817
+end
+
+check('Gaggenau: the downdraft pairs with the gas cooktop and refuses a rangetop') do
+  A.pairing_problems(%w[AL400792 VG491211CA]).empty? &&
+    A.pairing_problems(%w[AL400792 PCG366W]).any? { |p| p.include?('rangetop') } &&
+    A.find('AL400792')['companions']['pairs_with']['max_cooktop_btu'] == 60_000 &&
+    A.find('VG491211CA')['services'].any? { |s| s['spec'].include?('59,700 BTU') }
+end
+
+check('Gaggenau: the 36 in refrigerator cuts out 900, and the note says what a 914 Cesar housing needs') do
+  a = A.find('RVC497790')
+  a['installations']['standard']['w'] == 900 && a['installations']['standard']['h'] == 2134 &&
+    a['notes'].any? { |n| n.include?('RVA 460 910') }
+end
+
+check('Gaggenau: a 24 in oven fits a Cesar 600 x 600 column opening; a combi-steam leaves a gap, not a refusal') do
+  host = { 'kind' => 'column_opening', 'width_mm' => 600, 'height_mm' => 600, 'depth_mm' => 620, 'bottom_mm' => 540 }
+  f1 = A.body_fit(host, 'GO471720')
+  f2 = A.body_fit(host, 'GS471720')
+  f1['checked'] && f1['fits'] && f2['checked'] && f2['fits'] && f2['mismatches'].empty?
 end
 
 puts "#{$checks} checks, #{$fails.size} failures"
