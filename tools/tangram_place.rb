@@ -11,17 +11,26 @@
 # from its family (H.84 on 60, or H.138). Move it into place.
 #
 # WHY A TOOL AND NOT THE ENGINE: the engine's builder makes boxes, and a box is
-# the wrong shape for a curve. The curve now exists as data -
-# registry/cesar/tangram_h84.json -> unit_types -> plan_geometry - MEASURED
-# FROM THE BROCHURE'S VECTOR PLAN (trust stated there, about +/-10 mm). This
-# draws that plan, marks itself PRELIMINARY, and writes no Contract attribute,
-# so nothing downstream mistakes it for a confirmed cabinet.
+# the wrong shape for a curve. The curve exists as data -
+# registry/cesar/tangram_h84.json -> unit_types -> plan_geometry - and since
+# 2026-12-17 it is METRON'S: read from the Metron 2X Cesar graphics (door SAT,
+# cesar.inc), trust CONTROL, about +/-3 mm. The brochure plan it replaced
+# (2026-09-26, +/-10) is kept beside it as superseded_2026_09_26. The module
+# marks itself PRELIMINARY: the codes wait for Elda.
 #
 # THE OUTLINE IS THE CARCASS. Drawn the way the box builder draws a cabinet:
-# the 22 mm front 3 mm off the curved face, the plinth an 18 mm board 45 mm
-# behind it following the curve, the engine's materials, black edges, and
-# the arc's facet edges softened so the curve reads as a surface.
-# Door height = carcass height (840); gola is not cut here.
+# the 22 mm front 3 mm off the curved face, the engine's materials, black
+# edges, and the arc's facet edges softened so the curve reads as a surface.
+# THE PLINTH IS TANGRAM'S OWN (Metron, 2026-12-17): a 12 mm board, its face
+# 56 behind the carcass front, concentric with the curve, 60 high (100 on
+# request) - not the straight run's 18 / 45. The DOOR is 837 (H.138: 1377),
+# the carcass less 3 (registry front_height_mm).
+#
+# GROOVE (2026-12-17, Andriy: geometry, not a texture). The door's outer face
+# is drawn with its grooves cut in - half-round channels R4 (8 wide, 4 deep),
+# each a 4-segment half circle, at the factory's own spacing: an irregular
+# 12 / 17 mm rhythm read from Metron's SAT, a groove centred on each door
+# edge (registry unit_types -> groove). About 200-250 faces a door.
 #
 # THE OPENING is drawn by the engine's rule, on the engine's three dashed
 # tags, so the palette's plan / front / door / off buttons switch it with
@@ -66,6 +75,8 @@ module UCON
                              'family' => doc['family'], 'description' => t['description'],
                              'width' => c['width_mm'], 'depth' => c['depth_mm'],
                              'plinth_code' => t['plinth_code'],
+                             'front_height' => fam['front_height_mm'] || fam['height_mm'],
+                             'groove' => t['groove'],
                              'source_ref' => "CESAR - 2 Kitchen System.pdf #{t['source_ref']}; " \
                                              "plan: #{g['source']}" }
           end
@@ -148,6 +159,7 @@ module UCON
 
     def reload!
       @catalogue = nil
+      @plinth_spec = nil
       catalogue
     end
 
@@ -158,8 +170,14 @@ module UCON
     # them to the Standards so the two cannot drift.
     FRONT_T_MM        = 22.0 # FRONT_T_MM
     FRONT_GAP_MM      = 3.0  # FRONT_GAP_MM
-    PLINTH_T_MM       = 18.0 # PLINTH_T_MM
-    PLINTH_SETBACK_MM = 45.0 # PLINTH_SETBACK_MM, behind the carcass front
+    # THE TANGRAM PLINTH IS NOT THE STRAIGHT RUN'S (Metron globali_azienda.inc,
+    # 2026-12-17): a 12 mm board, its face 56 behind the carcass front. Read
+    # from the registry (data -> tangram_plinth); these are the fallbacks, and
+    # the suite pins them to it. Until 2026-12-17 this tool copied the box
+    # builder's 18 / 45.
+    TANGRAM_PLINTH_T_MM       = 12.0
+    TANGRAM_PLINTH_SETBACK_MM = 56.0
+    PLINTH_HEIGHTS_MM         = [60, 100].freeze # H.6 (default) / H.10
 
     # THE TANGRAM GRIP EDGING, AND HOW IT IS DRAWN.
     #
@@ -178,8 +196,18 @@ module UCON
 
     def front_t;   FRONT_T_MM;        end
     def front_gap; FRONT_GAP_MM;      end
-    def plinth_t;  PLINTH_T_MM;       end
-    def setback;   PLINTH_SETBACK_MM; end
+
+    def plinth_spec
+      @plinth_spec ||= (JSON.parse(File.read(File.join(DIR, FILES.first)))['data']['tangram_plinth'] || {})
+    end
+
+    def plinth_t
+      (plinth_spec['thickness_mm'] || TANGRAM_PLINTH_T_MM).to_f
+    end
+
+    def setback
+      (plinth_spec['front_setback_from_carcass_front_mm'] || TANGRAM_PLINTH_SETBACK_MM).to_f
+    end
 
     def material(model, name, rgb)
       model.materials[name] || model.materials.add(name).tap { |m| m.color = Sketchup::Color.new(*rgb) }
@@ -384,11 +412,80 @@ module UCON
         ang = ((-v[1] * ln[0] + v[0] * ln[1]) > 0 ? 1 : -1) * DOOR_OPEN_DEG * Math::PI / 180
         band_pts = inner + outer.reverse
         acc = arc_lengths(proud)
-        { hinge: h, band: band_pts, pivot: piv, free: free, angle: ang,
+        { hinge: h, band: band_pts, pivot: piv, free: free, angle: ang, inner: inner, outer: outer,
           open_band: band_pts.map { |p| rotate(p, piv, ang) },
           radius: Math.hypot(v[0], v[1]),
           proud: proud, proud_s: acc.map { |l| l / acc.last } }
       end
+    end
+
+    # ---- Groove (2026-12-17) ------------------------------------------------
+    # Pure: the outer face of one leaf with its grooves cut in. The registry's
+    # spacings run from one end of the door (from_end) to the other, a groove
+    # centred on each edge; they are stretched by the ratio of this face's
+    # length to theirs (under 1 % - Metron's doors stop 1.5 short of the side
+    # for the 3 mm joint, ours run to the side plane).
+    GROOVE_R_MM  = 4.0
+    GROOVE_SEGS  = 4
+
+    def groove_positions(spacing, length)
+      cum = spacing.each_with_object([0.0]) { |v, a| a << a.last + v.to_f }
+      k = length / cum.last
+      cum.map { |v| v * k }
+    end
+
+    # outer, inner: the leaf's faces as door_leaves gives them (same order).
+    # start_first: the registry's from_end is outer.first. Returns the outer
+    # face, grooved, in the order of outer.
+    def grooved_face(outer, inner, spacing, start_first)
+      line = start_first ? outer : outer.reverse
+      acc = arc_lengths(line)
+      len = acc.last
+      at = lambda do |sv|
+        i = (1...line.size).find { |j| acc[j] >= sv - 1e-9 } || line.size - 1
+        a = line[i - 1]
+        b = line[i]
+        l = acc[i] - acc[i - 1]
+        f = l.zero? ? 0.0 : ((sv - acc[i - 1]) / l).clamp(0.0, 1.0)
+        tx = (b[0] - a[0]) / l
+        ty = (b[1] - a[1]) / l
+        [[a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], [tx, ty]]
+      end
+      r = GROOVE_R_MM
+      pos = groove_positions(spacing, len)
+      pts = []
+      line.each_with_index do |v, i|
+        # a vertex a hair outside a groove would sit on the groove's own lip -
+        # SketchUp merges points closer than ~0.03 mm and refuses the face
+        pts << [acc[i], v] unless pos.any? { |g| (acc[i] - g).abs < r + 0.1 }
+      end
+      pos.each do |g|
+        pnt, t = at.(g)
+        nrm = [-t[1], t[0]]
+        near = inner.min_by { |q| Math.hypot(q[0] - pnt[0], q[1] - pnt[1]) }
+        nrm = nrm.map(&:-@) if (near[0] - pnt[0]) * nrm[0] + (near[1] - pnt[1]) * nrm[1] < 0
+        (0..GROOVE_SEGS).each do |k|
+          th = Math::PI * (1.0 - k.to_f / GROOVE_SEGS) # 180 -> 0 degrees
+          off = r * Math.cos(th)
+          next if g + off < -1e-6 || g + off > len + 1e-6 # an edge groove is a half channel
+
+          dep = r * Math.sin(th)
+          pts << [g + off, [pnt[0] + t[0] * off + nrm[0] * dep, pnt[1] + t[1] * off + nrm[1] * dep]]
+        end
+      end
+      out = pts.sort_by.with_index { |(sv, _), i| [sv, i] }.map(&:last)
+      out = out.each_with_object([]) { |q, a| a << q unless a.last && Math.hypot(q[0] - a.last[0], q[1] - a.last[1]) < 0.1 }
+      start_first ? out : out.reverse
+    end
+
+    # Which end of a leaf's outer face the registry's spacings start from.
+    def groove_start_first(leaf, groove, rec, mirrored, doors)
+      return false if groove['from_end'] == 'joint' && doors == 2 # hinge first, joint last
+
+      w = rec['outline'].map(&:first).max.to_f
+      x = groove['from_end'] == 'x_0' ? 0.0 : w
+      x = w - x if mirrored
+      (leaf[:outer].first[0] - x).abs < (leaf[:outer].last[0] - x).abs
     end
 
     # ---- the joints (2026-09-27) --------------------------------------------
@@ -478,7 +575,7 @@ module UCON
           a['hardware_source'] = hardware_source == 'client' ? 'client' : 'factory'
           a['hardware_ref'] = hardware_ref if a['hardware_source'] == 'factory' && !hardware_ref.to_s.empty?
         end
-        a['front_height_mm'] = rec['height'].to_i - (l_grip ? L_GRIP_DOOR_CUT_MM.to_i : 0)
+        a['front_height_mm'] = (rec['front_height'] || rec['height']).to_i - (l_grip ? L_GRIP_DOOR_CUT_MM.to_i : 0)
         a['hinge_side'] = hinge if rec['doors'] == 1
       end
       a
@@ -497,7 +594,10 @@ module UCON
       opening = payload['opening'].to_s
       opening = 'push_to_open' if opening == 'l_grip' && rec['height'].to_i != 840
       grip = opening == 'l_grip' ? 'l_grip' : 'none'
+      plinth = payload['plinth_mm'].to_i
       { hinge: hinge, mirrored: mirrored, grip: grip,
+        groove: !rec['fixed'] && rec['groove'] && %w[yes groove true].include?(payload['groove'].to_s),
+        plinth_mm: PLINTH_HEIGHTS_MM.include?(plinth) ? plinth : nil,
         opening: rec['fixed'] ? nil : opening,
         hardware_ref: payload['hardware_ref'].to_s, hardware_source: payload['hardware_mode'].to_s }
     end
@@ -507,13 +607,16 @@ module UCON
     # validator. Called by the panel inside ITS operation.
     def redraw(defn, code, payload, contract)
       rec = catalogue[code] or raise ArgumentError, "#{code}: no Tangram plan"
-      c = choice(rec, payload)
+      # the panel does not ask for the finish or the plinth: keep what is drawn
+      kept = { 'groove' => defn.get_attribute(DICT, 'groove'), 'plinth_mm' => defn.get_attribute(DICT, 'plinth_mm') }
+      c = choice(rec, kept.merge(payload.reject { |_, v| v.nil? }))
       defn.entities.clear!
-      draw_into(defn.entities, rec, c[:mirrored], c[:hinge], c[:grip])
+      draw_into(defn.entities, rec, c[:mirrored], c[:hinge], c[:grip], c[:groove], c[:plinth_mm])
       contract.write!(defn, contract_attrs(rec['fixed'] ? nil : code, rec, c[:hinge], c[:grip],
                                            contract::SCHEMA_VERSION, c[:opening],
                                            c[:hardware_ref], c[:hardware_source]))
       { 'hand' => c[:mirrored] ? 'mirrored' : 'as drawn', 'grip' => c[:grip],
+        'groove' => c[:groove] ? 'yes' : 'no', 'plinth_mm' => (c[:plinth_mm] || rec['plinth']).to_i,
         'hinge' => !rec['fixed'] && rec['doors'] == 1 ? c[:hinge] : '' }
         .each { |k, v| defn.set_attribute(DICT, k, v) }
       c
@@ -630,6 +733,22 @@ module UCON
       end
     end
 
+    # GROOVE EDGES (1240d, the axo read as a black slab): every vertical edge
+    # of the grooved face is softened - the channels read by their shading, as
+    # on the real door - but the door's four corners keep their lines.
+    def soften_grooves(g, corners_xy)
+      tol = 0.2
+      g.entities.grep(Sketchup::Edge).each do |e|
+        a = e.start.position
+        v = e.end.position - a
+        next unless v.x.abs < 0.01 && v.y.abs < 0.01 && v.z.abs > 0.01 && e.faces.size == 2
+        next if corners_xy.any? { |x, y| (a.x.to_mm - x).abs < tol && (a.y.to_mm - y).abs < tol }
+
+        e.soft = true
+        e.smooth = true
+      end
+    end
+
     def hide_vertical_edges(g)
       g.entities.grep(Sketchup::Edge).each do |e|
         v = e.end.position - e.start.position
@@ -637,14 +756,16 @@ module UCON
       end
     end
 
-    def place(code, mirrored, hinge = 'lh', grip = 'l_grip')
+    def place(code, mirrored, hinge = 'lh', grip = 'l_grip', groove: false, plinth_mm: nil)
       rec = catalogue[code] or return UI.messagebox("#{code} has no plan in the registry.")
       model = Sketchup.active_model
       # one door: the hinge side IS the hand - it decides the mirror
       mirrored = mirror_for(rec['outline'], hinge) if !rec['fixed'] && rec['doors'] == 1
       model.start_operation("Tangram #{code}", true)
       defn = model.definitions.add("Tangram #{code}")
-      draw_into(defn.entities, rec, mirrored, hinge, grip)
+      groove = groove && !rec['fixed'] && !rec['groove'].nil?
+      plinth_mm = nil unless PLINTH_HEIGHTS_MM.include?(plinth_mm.to_i)
+      draw_into(defn.entities, rec, mirrored, hinge, grip, groove, plinth_mm)
       # THE CONTRACT, through the engine's own validator, when the engine is
       # loaded - which it always is in SketchUp. Written on the DEFINITION, as
       # Contract v2 §2 asks, so a copy made by hand carries it.
@@ -657,6 +778,7 @@ module UCON
       l_grip = grip == 'l_grip' && rec['height'].to_i == 840
       { 'code' => code, 'hand' => mirrored ? 'mirrored' : 'as drawn',
         'grip' => l_grip ? 'l_grip' : 'none', 'hinge' => rec['doors'] == 1 && !rec['fixed'] ? hinge : '',
+        'groove' => groove ? 'yes' : 'no', 'plinth_mm' => (plinth_mm || rec['plinth']).to_i,
         'trust' => rec['geometry']['trust'], 'source' => rec['geometry']['source'] }
         .each { |k, v| defn.set_attribute(DICT, k, v) }
       # BESIDE THE SELECTED UNIT, by the engine's rule (Andriy, 2026-08-24):
@@ -679,7 +801,8 @@ module UCON
       model.commit_operation
       model.selection.clear
       model.selection.add(inst)
-      puts "Tangram: placed #{code} (#{rec['label']}), #{rec['height']} on #{rec['plinth']}#{mirrored ? ', mirrored' : ''}."
+      puts "Tangram: placed #{code} (#{rec['label']}), #{rec['height']} on #{plinth_mm || rec['plinth']}" \
+           "#{mirrored ? ', mirrored' : ''}#{groove ? ', Groove' : ''}."
       inst
     rescue StandardError => e
       model&.abort_operation
@@ -689,11 +812,12 @@ module UCON
 
     # Everything the module is made of, drawn into ents. Used by place, and
     # by the panel when it redraws a module after a change.
-    def draw_into(ents, rec, mirrored, hinge, grip)
+    def draw_into(ents, rec, mirrored, hinge, grip, groove = false, plinth_mm = nil)
       model = ents.model
       parts = rec['fixed'] ? fixed_parts(rec, mirrored) : plan_parts(rec['outline'], mirrored)
-      pl = rec['plinth'].to_f
+      pl = (plinth_mm || rec['plinth']).to_f
       h  = rec['height'].to_f
+      fh = (rec['front_height'] || h).to_f
       plinth = prism(ents, 'PLINTH', parts[:plinth], 0, pl,
                      material(model, 'UCON_Plinth_White', [245, 245, 245]))
       hide_vertical_edges(plinth)
@@ -702,7 +826,9 @@ module UCON
       # another (PG p.115: carcass 135, door 134) and is not drawn here
       l_grip = grip == 'l_grip' && h == 840
       # the drawing rule: the carcass keeps the family height, the fronts drop
-      front_h = l_grip ? h - L_GRIP_DOOR_CUT_MM : h
+      # (the factory's GOLATNG rule - carcass -30, panel H60 - is recorded in
+      # the registry, l_grip_factory, and not drawn: Andriy 2026-12-17)
+      front_h = l_grip ? fh - L_GRIP_DOOR_CUT_MM : fh
       carcass = prism(ents, 'CARCASS', parts[:carcass], pl, h,
                       material(model, 'UCON_Carcass_Light_Gray', [220, 220, 216]))
       # the joint in the grip zone reads as one line, like the plinth's: the
@@ -715,7 +841,16 @@ module UCON
       end
       leaves = rec['fixed'] ? [] : door_leaves(parts, rec['doors'], hinge)
       leaves.each_with_index do |lf, i|
-        prism(ents, leaves.size > 1 ? "FRONT_#{i + 1}_OF_#{leaves.size}" : 'FRONT', lf[:band], pl, front_h, m_front)
+        band = lf[:band]
+        if groove && rec['groove']
+          g = rec['groove']
+          face = grooved_face(lf[:outer], lf[:inner], g['spacing_mm'],
+                              groove_start_first(lf, g, rec, mirrored, rec['doors']))
+          band = lf[:inner] + face.reverse
+        end
+        name = leaves.size > 1 ? "FRONT_#{i + 1}_OF_#{leaves.size}" : 'FRONT'
+        g = prism(ents, groove ? "#{name} (Groove)" : name, band, pl, front_h, m_front)
+        soften_grooves(g, [band.first, band.last, band[lf[:inner].size - 1], band[lf[:inner].size]]) if groove && rec['groove']
       end
       draw_symbols(ents, leaves, pl, front_h)
       leaves
@@ -724,14 +859,16 @@ module UCON
     def ask
       codes = catalogue.keys
       labels = codes.map { |c| "#{c}  #{catalogue[c]['label']}" }
-      res = UI.inputbox(['Module', 'Hand (C and F)', 'Hinge (one-door modules: mirrors the module)', 'Grip'],
-                        [labels.first, 'as drawn', 'left', 'L grip edging (door 81)'],
-                        [labels.join('|'), 'as drawn|mirrored', 'left|right', 'L grip edging (door 81)|none (door 84)'],
+      res = UI.inputbox(['Module', 'Hand (C and F)', 'Hinge (one-door modules: mirrors the module)', 'Grip',
+                         'Door', 'Plinth'],
+                        [labels.first, 'as drawn', 'left', 'L grip edging (door 807)', 'smooth', '60'],
+                        [labels.join('|'), 'as drawn|mirrored', 'left|right', 'L grip edging (door 807)|none (door 837)',
+                         'smooth|Groove', '60|100'],
                         'UCON Tangram - place module')
       return unless res
 
       place(codes[labels.index(res[0])], res[1] == 'mirrored', res[2] == 'right' ? 'rh' : 'lh',
-            res[3].start_with?('L') ? 'l_grip' : 'none')
+            res[3].start_with?('L') ? 'l_grip' : 'none', groove: res[4] == 'Groove', plinth_mm: res[5].to_i)
     end
 
     if defined?(Sketchup) && !defined?(@loaded)

@@ -1,0 +1,466 @@
+{
+  "section": "Tangram module T (2026) - HELD",
+  "status": "HELD",
+  "buildable": false,
+  "why_not_in_registry": "NOT IN THE PRINTED CATALOG: 0 points in price lists 8 and 9, in_catalog = 0 (Metron DB on JULIAIAPTOP, BK030T / C2030T / PE030T read with get_article). registry/cesar holds what the Kitchen System prints (domain rule 1), so these codes live here, as data, and nothing builds or prices them.",
+  "note_ru": "0 баллов, вне каталога - заказ только через Элду.",
+  "width_mm": 300,
+  "geometry": {
+    "door_corner_radius_mm": {
+      "face": 180,
+      "back": 158
+    },
+    "carcass_corner_radius_mm": "~155 (door - 3), NOT checked against the code",
+    "graphics": "Groove only (FrontaleTerminaleCurvo_Groove_*); no smooth door in the graphics",
+    "source": "raw/sat/FrontaleTerminaleCurvo_Groove_300_840.sat (2026-07-22): цилиндры R180/R158, центр (180,-180); ScoccaT_BaseTerminaleCurva 'Base Terminale Curva - Modulo T' (X 300, Y 780, Z 620); правки 'Claudio 09/09/2026 mantis 0047890', 22/07/2026 'mantis 0047554'"
+  },
+  "codes": [
+    {
+      "code": "BK030T",
+      "class": "base",
+      "width_mm": 300,
+      "height_mm": 840,
+      "depth_mm": 350,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "BL030T",
+      "class": "base",
+      "width_mm": 300,
+      "height_mm": 840,
+      "depth_mm": 620,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "BM030T",
+      "class": "base",
+      "width_mm": 300,
+      "height_mm": 840,
+      "depth_mm": 670,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "B7030T",
+      "class": "base",
+      "width_mm": 300,
+      "height_mm": 780,
+      "depth_mm": 350,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "B8030T",
+      "class": "base",
+      "width_mm": 300,
+      "height_mm": 780,
+      "depth_mm": 620,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "B9030T",
+      "class": "base",
+      "width_mm": 300,
+      "height_mm": 780,
+      "depth_mm": 670,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "B4030T",
+      "class": "base",
+      "width_mm": 300,
+      "height_mm": 585,
+      "depth_mm": 620,
+      "note": "подвесная/ванная",
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "B6030T",
+      "class": "base",
+      "width_mm": 300,
+      "height_mm": 585,
+      "depth_mm": 470,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "BD030T",
+      "class": "base",
+      "width_mm": 300,
+      "height_mm": 480,
+      "depth_mm": 620,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "BQ030T",
+      "class": "base",
+      "width_mm": 300,
+      "height_mm": 480,
+      "depth_mm": 470,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "BL03TC",
+      "class": "base",
+      "width_mm": 300,
+      "height_mm": 840,
+      "depth_mm": 620,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "C1030T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 1380,
+      "depth_mm": 350,
+      "note": "138+84",
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "C2030T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 1380,
+      "depth_mm": 620,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "C203TC",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 1380,
+      "depth_mm": 620,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "C7030T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 1980,
+      "depth_mm": 350,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "C8030T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 1980,
+      "depth_mm": 620,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "CE030T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 1980,
+      "depth_mm": 350,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "CF030T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 1980,
+      "depth_mm": 620,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "C5030T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 2100,
+      "depth_mm": 350,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "C6030T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 2100,
+      "depth_mm": 620,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "CQ030T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 2100,
+      "depth_mm": 350,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "CQ031T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 2100,
+      "depth_mm": 350,
+      "note": "126+84",
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "CR030T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 2100,
+      "depth_mm": 620,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "CR031T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 2100,
+      "depth_mm": 620,
+      "note": "126+84",
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "C3030T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 2220,
+      "depth_mm": 350,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "C4030T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 2220,
+      "depth_mm": 620,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "CG030T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 2220,
+      "depth_mm": 350,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "CH030T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 2220,
+      "depth_mm": 620,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "CI030T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 2220,
+      "depth_mm": 350,
+      "note": "138+84",
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "CK030T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 2220,
+      "depth_mm": 620,
+      "note": "138+84",
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "C0030T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 2340,
+      "depth_mm": 350,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "C0031T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 2340,
+      "depth_mm": 350,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "C9030T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 2340,
+      "depth_mm": 620,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "C9031T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 2340,
+      "depth_mm": 620,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "CW030T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 2340,
+      "depth_mm": 350,
+      "note": "150+84",
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "CX030T",
+      "class": "tall",
+      "width_mm": 300,
+      "height_mm": 2340,
+      "depth_mm": 620,
+      "note": "150+84",
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "PC030T",
+      "class": "wall",
+      "width_mm": 300,
+      "height_mm": 480,
+      "depth_mm": 350,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "PD030T",
+      "class": "wall",
+      "width_mm": 300,
+      "height_mm": 600,
+      "depth_mm": 350,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "PE030T",
+      "class": "wall",
+      "width_mm": 300,
+      "height_mm": 720,
+      "depth_mm": 350,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "PG030T",
+      "class": "wall",
+      "width_mm": 300,
+      "height_mm": 840,
+      "depth_mm": 350,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "PF030T",
+      "class": "wall",
+      "width_mm": 300,
+      "height_mm": 960,
+      "depth_mm": 350,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "PJ030T",
+      "class": "wall",
+      "width_mm": 300,
+      "height_mm": 1200,
+      "depth_mm": 350,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "SB030T",
+      "class": "top_over_tall",
+      "width_mm": 300,
+      "height_mm": 360,
+      "depth_mm": 620,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "SC030T",
+      "class": "top_over_tall",
+      "width_mm": 300,
+      "height_mm": 480,
+      "depth_mm": 620,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "SD030T",
+      "class": "top_over_tall",
+      "width_mm": 300,
+      "height_mm": 600,
+      "depth_mm": 620,
+      "buildable": false,
+      "status": "HELD"
+    },
+    {
+      "code": "SE030T",
+      "class": "top_over_tall",
+      "width_mm": 300,
+      "height_mm": 720,
+      "depth_mm": 620,
+      "buildable": false,
+      "status": "HELD"
+    }
+  ],
+  "fronts": [
+    "FRN22TXE",
+    "FRN22TXL",
+    "FRN22TXN",
+    "FRN22TGXE",
+    "FRN22TGXL",
+    "FRN00357MODT … FRN02337MODT (H.357–2337)"
+  ],
+  "plinths": [
+    "ZOCCT0T (H.6)",
+    "ZOCCT1T (H.10)",
+    "ZCLDT",
+    "ZCLL08T",
+    "ZCLTP01",
+    "ZOCC00T",
+    "ZOCC01T",
+    "FZCLM05"
+  ],
+  "hinges": [
+    "KCRNZ12 (модуль T)",
+    "KCRNZ11 (угол Tangram)"
+  ],
+  "source": "Metron 2026-12-17: ~/Downloads/tangram_geometry_2026-12-17/json/TNGRM_T_2026.json; claude/report-2026-12-17-tangram-geometry-metron.md section 6",
+  "trust": "CONTROL (Metron DB + graphics), not printed; ask Elda before quoting",
+  "recorded_on": "2026-12-17"
+}

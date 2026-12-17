@@ -10269,9 +10269,12 @@ check('Tangram: six base codes at H.84 on 6, and the sideboard at H.138') do
   side = Registry.lookup('C1030A')
   raise side.inspect unless side['height_mm'] == 1380 && side['width_mm'] == 350
 end
-check('Tangram: the printed footprints, in printed order') do
+check('Tangram: the footprints - printed order, D turned to the DB\'s 350 x 620') do
+  # 2026-12-17: D is 350 along the back x 620 deep - Metron code (X 350, Z 620),
+  # the DB (BK060D LAR 350, PRF 620, terminal modules) and Metron's plinth
+  # picture. The brochure reading 620 x 350 was the plan turned. Andriy: by Metron.
   want = { 'BK030A' => [350, 350], 'BK060B' => [600, 400], 'BL060C' => [620, 620],
-           'BK060D' => [620, 350], 'BL060E' => [600, 400], 'BK060P' => [600, 130] }
+           'BK060D' => [350, 620], 'BL060E' => [600, 400], 'BK060P' => [600, 130] }
   want.each do |c, (w, d)|
     u = Registry.lookup(c)
     raise "#{c}: #{u['width_mm']} x #{u['depth_mm']}" unless u['width_mm'] == w && u['depth_mm'] == d
@@ -10300,18 +10303,25 @@ check('Tangram: the map holds both sections as partial, apart from Maxima H.84')
   raise 'Maxima H.84 must be its own section' unless max84 && max84['family'] == 'H.84'
 end
 
-puts "\nTangram plan geometry, measured from the brochure vector plan 2026-09-26"
+puts "\nTangram plan geometry - Metron graphics 2026-12-17 (CONTROL), the brochure plan 2026-09-26 superseded"
 # width, depth at the left end, depth at the right end - a quarter circle comes
 # down to nothing at one end.
 TANGRAM_PLAN = { 'BK030A' => [350, 0, 350], 'BK060B' => [600, 400, 130], 'BL060C' => [620, 0, 620],
-                 'BK060D' => [620, 0, 350], 'BL060E' => [600, 400, 570], 'BK060P' => [600, 130, 130],
+                 'BK060D' => [350, 0, 620], 'BL060E' => [600, 400, 570], 'BK060P' => [600, 130, 130],
                  'C1030A' => [350, 0, 350] }.freeze
 check('Tangram: every module carries a plan, and says how far to trust it') do
   TANGRAM_PLAN.each_key do |c|
     g = Registry.lookup(c)['plan_geometry']
     raise "#{c}: no plan" unless g && g['outline_mm'].is_a?(Array) && g['outline_mm'].size >= 4
-    raise "#{c}: trust not stated" unless g['trust'].to_s.include?('ILLUSTRATION')
-    raise "#{c}: source" unless g['source'].to_s.include?('folder-kitchen-planning-2026')
+    # the straight spice rack keeps its brochure plan; every curve is Metron's
+    if c == 'BK060P'
+      raise "#{c}: trust not stated" unless g['trust'].to_s.include?('ILLUSTRATION')
+      raise "#{c}: source" unless g['source'].to_s.include?('folder-kitchen-planning-2026')
+    else
+      raise "#{c}: trust not stated" unless g['trust'].to_s.start_with?('CONTROL') && g['metron_hand_as_drawn']
+      raise "#{c}: source" unless g['source'].to_s.include?('Metron') && g['measured_on'] == '2026-12-17'
+      raise "#{c}: the old plan is kept" unless g['superseded_2026_09_26'].is_a?(Hash)
+    end
   end
 end
 check('Tangram: the plan keeps the PRINTED width and end depths') do
@@ -10321,14 +10331,22 @@ check('Tangram: the plan keeps the PRINTED width and end depths') do
     raise "#{c}: width #{wx} vs printed #{w}" unless wx == w
     l = pts.select { |x, _| x.zero? }.map(&:last).max
     r = pts.select { |x, _| x == w }.map(&:last).max
-    raise "#{c}: ends #{l}/#{r} vs #{left}/#{right}" unless (l - left).abs <= 1 && (r - right).abs <= 1
+    # B's shallow end: 132.8 by Metron's arc against the printed 13 - the
+    # CONTROL +/-3, stated in the plan (right_end_nominal_mm)
+    tol = c == 'BK060B' ? 3 : 1
+    raise "#{c}: ends #{l}/#{r} vs #{left}/#{right}" unless (l - left).abs <= tol && (r - right).abs <= tol
   end
 end
-check('Tangram: B nests against C - the same radius, concave against convex') do
+check('Tangram (Metron): B an inclined straight then a concave R600, C a convex R620, D R721, E R1138') do
+  # 2026-12-17: the brochure had B on C's radius (620); Metron's door says 600.
   b = Registry.lookup('BK060B')['plan_geometry']
   c = Registry.lookup('BL060C')['plan_geometry']
-  raise 'radius' unless b['params']['radius_mm'] == c['params']['radius_mm'] &&
-                        b['kind'] == 'line_then_concave_arc' && c['kind'] == 'quarter_circle'
+  raise 'B' unless b['kind'] == 'line_then_concave_arc' && b['params']['radius_mm'] == 600.0 &&
+                   (b['params']['line_angle_to_back_deg'] - 32).abs <= 0.5
+  raise 'C' unless c['kind'] == 'quarter_circle' && c['params']['radius_mm'] == 620.0
+  raise 'D' unless (Registry.lookup('BK060D')['plan_geometry']['params']['radius_mm'] - 721.3).abs < 0.05
+  raise 'E' unless Registry.lookup('BL060E')['plan_geometry']['params']['radius_mm'] == 1138.0
+  raise 'A' unless Registry.lookup('BK030A')['plan_geometry']['params']['radius_mm'] == 350.0
 end
 check('Tangram: a plan does NOT make a curve buildable by the box builder') do
   curved = TANGRAM_PLAN.keys - ['BK060P']
@@ -10404,8 +10422,15 @@ check('Tangram: the placer draws the engine\'s front and plinth, off the curve')
   load File.expand_path('../tools/tangram_place.rb', __dir__)
   tp = UCON::TangramPlace
   s = Standards
-  pin = [tp::FRONT_T_MM, tp::FRONT_GAP_MM, tp::PLINTH_T_MM, tp::PLINTH_SETBACK_MM]
-  raise pin.inspect unless pin == [s::FRONT_T_MM, s::FRONT_GAP_MM, s::PLINTH_T_MM, s::PLINTH_SETBACK_MM].map(&:to_f)
+  pin = [tp::FRONT_T_MM, tp::FRONT_GAP_MM]
+  raise pin.inspect unless pin == [s::FRONT_T_MM, s::FRONT_GAP_MM].map(&:to_f)
+  # 2026-12-17: the Tangram plinth is its own - 12 thick, face 56 behind the
+  # carcass (Metron) - read from the registry, the fallbacks pinned to it
+  spec = Registry.section('Tangram base units H. 84')['tangram_plinth'] rescue nil
+  spec ||= JSON.parse(File.read(File.expand_path('../registry/cesar/tangram_h84.json', __dir__)))['data']['tangram_plinth']
+  raise spec.inspect unless spec['thickness_mm'] == 12 && spec['front_setback_from_carcass_front_mm'] == 56
+  raise 'plinth' unless [tp.plinth_t, tp.setback] == [12.0, 56.0] &&
+                        [tp::TANGRAM_PLINTH_T_MM, tp::TANGRAM_PLINTH_SETBACK_MM] == [12.0, 56.0]
   dist = lambda do |p, poly|
     poly.each_with_index.map do |a, i|
       b = poly[(i + 1) % poly.size]
@@ -10446,8 +10471,8 @@ check('Tangram: the placer draws the engine\'s front and plinth, off the curve')
       end
       out = pp[:plinth].reject { |q| inside.(q, pp[:carcass]) }
       raise "#{c}: plinth outside the carcass #{out.first(2).inspect}" unless out.empty?
-      raise "#{c}: plinth face #{face.minmax}" unless face.all? { |d| (d - 45).abs < 3 }
-      raise "#{c}: plinth rear #{rear.minmax}" unless rear.all? { |d| (d - 63).abs < 3 }
+      raise "#{c}: plinth face #{face.minmax}" unless face.all? { |d| (d - 56).abs < 3 }
+      raise "#{c}: plinth rear #{rear.minmax}" unless rear.all? { |d| (d - 68).abs < 3 }
     end
   end
 end
@@ -10542,7 +10567,7 @@ check('Tangram F: fixed, no code, kept out of the registry, drawn with a plinth 
   end
 end
 
-check('Tangram L grip edging: drawn like every gola unit - door 81, carcass 84') do
+check('Tangram L grip edging: drawn like every gola unit - door 837 - 30, carcass 840') do
   # The book builds carcass 81 + a 6 cm MDF panel, 93 (Project Guidelines
   # printed p.112, 114). The DRAWING follows one rule for every unit (Andriy,
   # 2026-09-27): the door drops 30, the carcass keeps the family height.
@@ -10550,12 +10575,16 @@ check('Tangram L grip edging: drawn like every gola unit - door 81, carcass 84')
   tp = UCON::TangramPlace
   raise 'cut' unless tp::L_GRIP_DOOR_CUT_MM == 30.0 && !tp.const_defined?(:L_GRIP_PANEL_MM)
   a = tp.contract_attrs('BL060C', tp.catalogue['BL060C'], 'lh', 'l_grip', Contract::SCHEMA_VERSION)
-  raise a.inspect unless a['opening_method'] == 'gola' && a['front_height_mm'] == 810 && a['height_mm'] == 840
+  # 2026-12-17: the door is 837 (Metron SAT, the carcass less 3); the drawing
+  # rule still drops it 30. The factory's GOLATNG rule is recorded, not drawn.
+  raise a.inspect unless a['opening_method'] == 'gola' && a['front_height_mm'] == 807 && a['height_mm'] == 840
   b = tp.contract_attrs('BL060C', tp.catalogue['BL060C'], 'lh', 'none', Contract::SCHEMA_VERSION)
-  raise b.inspect unless b['front_height_mm'] == 840
+  raise b.inspect unless b['front_height_mm'] == 837
+  lg = JSON.parse(File.read(File.expand_path('../registry/cesar/tangram_h84.json', __dir__)))['data']['l_grip_factory']
+  raise lg.inspect unless lg['code'] == 'GOLATNG' && lg['buildable'] == false && lg['rule']['carcass_height_change_mm'] == -30
   # the sideboard has no L grip of this system: its front stays whole
   sb = tp.contract_attrs('C1030A', tp.catalogue['C1030A'], 'lh', 'l_grip', Contract::SCHEMA_VERSION)
-  raise sb.inspect unless sb['front_height_mm'] == 1380 && sb['opening_method'] == 'push_to_open'
+  raise sb.inspect unless sb['front_height_mm'] == 1377 && sb['opening_method'] == 'push_to_open'
   tool = File.read(File.expand_path('../tools/tangram_place.rb', __dir__))
   raise 'no grip panel is drawn any more' if tool.include?("prism(ents, 'GRIP_PANEL")
 end
@@ -10687,12 +10716,61 @@ check('Tangram joints: every end states its depth, slope and door corner - and w
   raise 'A 35 + Maxima d.35' unless v.(ends['BK030A']['x_w'], tp.straight_end(350))[:clean]
   raise 'C 62 + Maxima d.62' unless v.(ends['BL060C']['x_w'], tp.straight_end(620))[:clean]
   raise 'E 57 + Maxima d.57' unless v.(ends['BL060E']['x_w'], tp.straight_end(570))[:clean]
-  raise 'B 13 + P' unless v.(ends['BK060B']['x_w'], ends['BK060P']['x_0'])[:clean]
+  # 2026-12-17: Metron's arc lands B's shallow end at 132.8 (FCT side 130), so
+  # B | P reads a 2.8 mm step - inside CONTROL's +/-3, flagged in the plan
+  bp = v.(ends['BK060B']['x_w'], ends['BK060P']['x_0'])
+  raise bp.inspect unless (bp[:carcass_step_mm] - 2.8).abs <= 0.1 &&
+                          ends['BK060B']['x_w']['mates_note'].to_s.include?('2.8')
   raise 'E 40 + E 40' unless v.(ends['BL060E']['x_0'], ends['BL060E']['x_0'])[:clean]
   raise 'B 40 + E 40' unless v.(ends['BK060B']['x_0'], ends['BL060E']['x_0'])[:clean]
   bad = v.(ends['BK060B']['x_0'], tp.straight_end(400))
-  raise bad.inspect if bad[:clean] || (bad[:door_step_mm] - 4.8).abs > 0.2 || !bad[:text].include?('Q29')
+  raise bad.inspect if bad[:clean] || (bad[:door_step_mm] - 4.5).abs > 0.2 || !bad[:text].include?('Q29')
   raise 'different depths are not clean' if v.(ends['BK060B']['x_0'], tp.straight_end(620))[:clean]
+end
+
+check('Tangram Groove (2026-12-17): the factory rhythm, cut into the outer face') do
+  # Andriy 2026-12-17: Groove as geometry. Metron's SAT: half-round R4 channels,
+  # 12 / 17 mm apart in a fixed irregular order, one centred on each door edge.
+  load File.expand_path('../tools/tangram_place.rb', __dir__)
+  tp = UCON::TangramPlace
+  want = { 'BK030A' => 41, 'BK060B' => 47, 'BL060C' => 37, 'BK060D' => 54, 'BL060E' => 44, 'C1030A' => 41 }
+  want.each do |c, n|
+    rec = tp.catalogue[c]
+    g = rec['groove']
+    got = g['count'] || g['count_per_door']
+    raise "#{c}: #{got} grooves" unless got == n && g['spacing_mm'].size == n - 1
+    # 12 or 17 between, the odd step where the rhythm meets an edge or the joint
+    odd = g['spacing_mm'][1..-2].reject { |d| (d - 12).abs < 0.3 || (d - 17).abs < 0.3 }
+    raise "#{c}: steps #{odd}" unless odd.size <= 2
+    [false, true].each do |mir|
+      pp = tp.plan_parts(rec['outline'], mir)
+      tp.door_leaves(pp, rec['doors'], 'lh').each do |lf|
+        sf = tp.groove_start_first(lf, g, rec, mir, rec['doors'])
+        face = tp.grooved_face(lf[:outer], lf[:inner], g['spacing_mm'], sf)
+        # every groove bottom 4 in from the face; the count is the registry's
+        deep = face.count do |q|
+          d = lf[:outer].each_cons(2).map do |a, b|
+            dx = b[0] - a[0]
+            dy = b[1] - a[1]
+            t = (((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0)
+            Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy)
+          end.min
+          (d - 4).abs < 0.3
+        end
+        raise "#{c} #{mir}: #{deep} groove bottoms vs #{n}" unless deep == n
+        # the face starts and ends on the door's own edges
+        raise "#{c}: edges" unless Math.hypot(face.first[0] - lf[:outer].first[0], face.first[1] - lf[:outer].first[1]) < 4.5 &&
+                                   Math.hypot(face.last[0] - lf[:outer].last[0], face.last[1] - lf[:outer].last[1]) < 4.5
+      end
+    end
+  end
+  c = tp.catalogue['BL060C']['groove']
+  raise 'C: two doors, from the joint' unless c['doors'] == 2 && c['from_end'] == 'joint'
+  raise 'plinth heights' unless tp::PLINTH_HEIGHTS_MM == [60, 100]
+  ch = tp.choice(tp.catalogue['BL060C'], 'hand' => 'as drawn', 'groove' => 'yes', 'plinth_mm' => 100)
+  raise ch.inspect unless ch[:groove] && ch[:plinth_mm] == 100
+  ch = tp.choice(tp.catalogue['BL060C'], 'hand' => 'as drawn', 'plinth_mm' => 80)
+  raise ch.inspect if ch[:groove] || ch[:plinth_mm]
 end
 
 check('placement: a Tangram beside the run - right, else left - seated at the joint, front to front') do

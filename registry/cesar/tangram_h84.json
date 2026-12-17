@@ -51,137 +51,337 @@
           "Tangram Groove door"
         ],
         "buildable": false,
-        "not_buildable_reason": "CURVED, and THE ENGINE DOES NOT DRAW CURVES YET: its builder makes boxes, and a box at this footprint would be a wrong shape that looks settled. The plan now exists - plan_geometry, measured from the brochure vector plan (trust stated there) - and tools/tangram_place.rb draws it as a planning volume. Factory confirmation of the curve (a Cesar SKP or Elda) is still owed before an order.",
+        "not_buildable_reason": "CURVED: the engine's box builder makes boxes, and a box at this footprint would be a wrong shape that looks settled. tools/tangram_place.rb draws plan_geometry - CONTROL, from Metron graphics 2026-12-17, about +/-3 mm. Codes PRELIMINARY until Elda / Cesar confirms the order.",
         "notes": "Footprint 35 x 35 on printed p.58. THE CODE READS 030 AND THE PAGE DIMENSIONS 35 - explicit rows are the authority, as the manifest warns for B80400.",
         "wall_hung": false,
         "wall_hung_note": "SWEPT 2026-09-26 on the renders of printed p.58-61: no 'Hung version' glyph beside any Tangram position. A curved unit stands on its own curved plinth article (ZOCCT0x), so false is also the only reading that fits the page.",
         "plan_geometry": {
           "kind": "quarter_circle",
           "params": {
-            "radius_mm": 350,
+            "radius_mm": 350.0,
+            "centre_mm": [
+              350.0,
+              0.0
+            ],
             "centre": "back-right corner",
-            "radius_measured_cm": [
-              35.3,
-              35.5
+            "door_radii_mm": [
+              353.0,
+              375.0
             ]
           },
           "outline_mm": [
             [
-              350,
-              0
+              350.0,
+              0.0
             ],
             [
-              350,
-              350
+              350.0,
+              350.0
             ],
             [
-              327,
-              349
+              348.0,
+              349.99
             ],
             [
-              304,
-              347
+              342.57,
+              349.92
             ],
             [
-              282,
-              343
+              335.15,
+              349.68
             ],
             [
-              259,
-              338
+              327.73,
+              349.29
             ],
             [
-              237,
-              331
+              320.32,
+              348.74
             ],
             [
-              216,
-              323
+              312.92,
+              348.03
             ],
             [
-              195,
-              314
+              305.54,
+              347.17
             ],
             [
-              175,
-              303
+              298.19,
+              346.14
             ],
             [
-              156,
-              291
+              290.85,
+              344.97
             ],
             [
-              137,
-              278
+              283.54,
+              343.63
             ],
             [
-              119,
-              263
+              276.26,
+              342.14
             ],
             [
-              103,
-              247
+              269.02,
+              340.5
             ],
             [
-              87,
-              231
+              261.81,
+              338.71
             ],
             [
-              72,
-              213
+              254.64,
+              336.76
             ],
             [
-              59,
-              194
+              247.51,
+              334.66
             ],
             [
-              47,
-              175
+              240.43,
+              332.41
             ],
             [
-              36,
-              155
+              233.4,
+              330.01
             ],
             [
-              27,
-              134
+              226.42,
+              327.46
             ],
             [
-              19,
-              113
+              219.5,
+              324.76
             ],
             [
-              12,
-              91
+              212.64,
+              321.92
             ],
             [
-              7,
-              68
+              205.83,
+              318.93
             ],
             [
-              3,
-              46
+              199.1,
+              315.8
             ],
             [
-              1,
-              23
+              192.43,
+              312.52
             ],
             [
-              0,
-              0
+              185.83,
+              309.11
+            ],
+            [
+              179.31,
+              305.55
+            ],
+            [
+              172.86,
+              301.86
+            ],
+            [
+              166.49,
+              298.04
+            ],
+            [
+              160.21,
+              294.07
+            ],
+            [
+              154.01,
+              289.98
+            ],
+            [
+              147.9,
+              285.75
+            ],
+            [
+              141.88,
+              281.4
+            ],
+            [
+              135.95,
+              276.92
+            ],
+            [
+              130.12,
+              272.31
+            ],
+            [
+              124.39,
+              267.58
+            ],
+            [
+              118.76,
+              262.74
+            ],
+            [
+              113.24,
+              257.77
+            ],
+            [
+              107.82,
+              252.68
+            ],
+            [
+              102.51,
+              247.49
+            ],
+            [
+              97.32,
+              242.18
+            ],
+            [
+              92.23,
+              236.76
+            ],
+            [
+              87.26,
+              231.24
+            ],
+            [
+              82.42,
+              225.61
+            ],
+            [
+              77.69,
+              219.88
+            ],
+            [
+              73.08,
+              214.05
+            ],
+            [
+              68.6,
+              208.12
+            ],
+            [
+              64.25,
+              202.1
+            ],
+            [
+              60.02,
+              195.99
+            ],
+            [
+              55.93,
+              189.79
+            ],
+            [
+              51.96,
+              183.51
+            ],
+            [
+              48.14,
+              177.14
+            ],
+            [
+              44.45,
+              170.69
+            ],
+            [
+              40.89,
+              164.17
+            ],
+            [
+              37.48,
+              157.57
+            ],
+            [
+              34.2,
+              150.9
+            ],
+            [
+              31.07,
+              144.17
+            ],
+            [
+              28.08,
+              137.36
+            ],
+            [
+              25.24,
+              130.5
+            ],
+            [
+              22.54,
+              123.58
+            ],
+            [
+              19.99,
+              116.6
+            ],
+            [
+              17.59,
+              109.57
+            ],
+            [
+              15.34,
+              102.49
+            ],
+            [
+              13.24,
+              95.36
+            ],
+            [
+              11.29,
+              88.19
+            ],
+            [
+              9.5,
+              80.98
+            ],
+            [
+              7.86,
+              73.74
+            ],
+            [
+              6.37,
+              66.46
+            ],
+            [
+              5.03,
+              59.15
+            ],
+            [
+              3.86,
+              51.81
+            ],
+            [
+              2.83,
+              44.46
+            ],
+            [
+              1.97,
+              37.08
+            ],
+            [
+              1.26,
+              29.68
+            ],
+            [
+              0.71,
+              22.27
+            ],
+            [
+              0.0,
+              0.0
             ]
           ],
-          "frame": "x along the straight back from the left end as the brochure draws it, y from the back toward the front; mirror for the other hand (all modules are rh/lh, brochure PDF p.6)",
-          "trust": "MEASURED FROM AN ILLUSTRATION - not a printed dimension. About +/-10 mm; enough for a preliminary presentation model, not for an order or a worktop template.",
-          "hausdorff_to_brochure_outline_mm": 6,
-          "source": "sources/factory/folder-kitchen-planning-2026_iten-_1.pdf PDF p.6 (Tangram modularity, plan view) - VECTOR paths, not a picture",
-          "method": "Printed dimensions (printed p.58) fix the widths and end depths; the curve radius is MEASURED from the brochure's vector plan on PDF p.6 by fitting circles to its Bezier curves, at a scale confirmed on every module with a printed size (0,855 pt per cm, within ~1 %). The resulting carcass outline was checked against the brochure outline: they differ by the 22 mm front plus drawing artifacts (Hausdorff distance given per module). The outline is the CARCASS; the 22 mm front stands outside it.",
-          "measured_on": "2026-09-26",
+          "frame": "x along the straight back from the left end, y from the back toward the front; the CARCASS line. Mirror x -> w - x for the other hand. Metron's hand of this frame: SX.",
+          "metron_hand_as_drawn": "SX",
+          "trust": "CONTROL - Metron 2X Cesar graphics on JULIAIAPTOP (BDM cesar.inc 2026-11-02, GEMO 9.01.36.01), read 2026-12-17: door radii from the ACIS SAT to 0.01 mm, carcass = door inner face - 3 mm, which equals the code's Raggio exactly on A, C and E. About +/-3 mm where the two disagree (D: bottom code 724.14 vs door-3 721.3; B: shallow end 132.8 by the arc vs 130 nominal). NOT a factory DWG: enough for drawings and estimates, codes stay PRELIMINARY until Elda confirms (Andriy 2026-12-17).",
+          "source": "Metron, ~/Downloads/tangram_geometry_2026-12-17 (Drive: UCON Jobs/BID - 150 Vista Del Sol/05_Metron/tangram_geometry, zip MD5 361bed24f3655ccb7bfaf80107057f59): json/BK030A.json, raw/sat/Modulo_A_*.SAT, raw/bdm/cesar.inc + forme.inc; claude/report-2026-12-17-tangram-geometry-metron.md",
+          "method": "Door radii read from the SAT cylinders (inner / outer face); carcass = inner face - 3 (the 3 mm gap, exact against Raggio on A, C, E); centres moved from the door frame to the carcass frame as for A and C. Outline sampled with a chord sag <= 0.02 mm and a point 2 mm in from each end, rounded to 0.01 mm.",
+          "measured_on": "2026-12-17",
           "ends": [
             {
               "at": "x_0",
               "depth_mm": 0,
-              "front_slope_deg": 87.5,
+              "front_slope_deg": 90.0,
               "door_corner_depth_mm": 0.0,
               "mates": [
                 "back: against the wall, or back to back with another A - the round end of an island"
@@ -190,8 +390,8 @@
             },
             {
               "at": "x_w",
-              "depth_mm": 350,
-              "front_slope_deg": 2.5,
+              "depth_mm": 350.0,
+              "front_slope_deg": 0.0,
               "door_corner_depth_mm": 375.0,
               "mates": [
                 "Maxima d.35"
@@ -199,7 +399,69 @@
               "mates_source": "PG printed p.117: sideboard A H.138 + Maxima H.138 D.35 + A"
             }
           ],
-          "ends_note": "THE JOINTS, 2026-09-27. At each end of the plan: its depth, the angle the front meets the side at, and where the door's outer corner lands (carcass 3 + 22 door). A joint is clean when both sides put that corner in the same place - within 2 mm - which carcasses aligned front to front give wherever the depths match and the fronts are parallel to the back. The two 40 ends (B and E) meet the side at ~30 degrees: their door corner stands ~4-5 mm proud of a straight door, and no Maxima depth is 40 - they are made to meet EACH OTHER, which the brochure and PG examples show. Depth, slope and corner are computed from the plan above; 'mates' is what the printed examples put there, cited per end."
+          "ends_note": "THE JOINTS, recomputed 2026-12-17 from the Metron plan above - analytically: the depth, the angle of the front to the back line at the end, and where the door's outer face (carcass 3 + 22) meets the side plane. A back end (depth 0) keeps corner 0 by convention. A joint is clean when both sides put the door corner within 2 mm and the carcasses meet at the same depth. 'mates' is what the printed examples put there.",
+          "superseded_2026_09_26": {
+            "kind": "quarter_circle",
+            "params": {
+              "radius_mm": 350,
+              "centre": "back-right corner",
+              "radius_measured_cm": [
+                35.3,
+                35.5
+              ]
+            },
+            "trust": "ILLUSTRATION - brochure vector plan (folder-kitchen-planning-2026 PDF p.6), about +/-10 mm",
+            "replaced_because": "Metron graphics, CONTROL"
+          }
+        },
+        "geometry_trust": "CONTROL",
+        "code_status": "PRELIMINARY",
+        "groove": {
+          "from_end": "x_w",
+          "count": 41,
+          "spacing_mm": [
+            12.51,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            12.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            12.5
+          ],
+          "source": "raw/sat/Modulo_A_Groove_SX_REV01.SAT (Metron) - groove centres, chord along the door's outer face"
         }
       },
       "tangram_module_b": {
@@ -229,7 +491,7 @@
           "Tangram Groove door"
         ],
         "buildable": false,
-        "not_buildable_reason": "CURVED, and THE ENGINE DOES NOT DRAW CURVES YET: its builder makes boxes, and a box at this footprint would be a wrong shape that looks settled. The plan now exists - plan_geometry, measured from the brochure vector plan (trust stated there) - and tools/tangram_place.rb draws it as a planning volume. Factory confirmation of the curve (a Cesar SKP or Elda) is still owed before an order.",
+        "not_buildable_reason": "CURVED: the engine's box builder makes boxes, and a box at this footprint would be a wrong shape that looks settled. tools/tangram_place.rb draws plan_geometry - CONTROL, from Metron graphics 2026-12-17, about +/-3 mm. Codes PRELIMINARY until Elda / Cesar confirms the order.",
         "notes": "Printed p.58 dimensions the top edges 60 and 40 and a third value, 13, at the foot of one end - read as the depth the curve comes down to at that end; the page does not say so in words. Which edge is width and which is depth is NOT stated for a curved unit: width_mm/depth_mm carry the two numbers in printed order. 13 read 2026-09-26 as the depth of the shallow end (plan_geometry).",
         "wall_hung": false,
         "wall_hung_note": "SWEPT 2026-09-26 on the renders of printed p.58-61: no 'Hung version' glyph beside any Tangram position. A curved unit stands on its own curved plinth article (ZOCCT0x), so false is also the only reading that fits the page.",
@@ -237,140 +499,206 @@
           "kind": "line_then_concave_arc",
           "params": {
             "left_end_depth_mm": 400,
-            "right_end_depth_mm": 130,
-            "radius_mm": 620,
-            "radius_measured_cm": [
-              63.4,
-              63.5
+            "right_end_depth_mm": 132.8,
+            "right_end_nominal_mm": 130,
+            "line_from_mm": [
+              0,
+              400
             ],
-            "note": "a straight run from the deep end, tangent to a CONCAVE arc that lands flat on the shallow end - the same radius as C, which is why B nests against C"
+            "line_to_mm": [
+              282.33,
+              223.8
+            ],
+            "line_angle_to_back_deg": 32.0,
+            "radius_mm": 600.0,
+            "centre_mm": [
+              600.0,
+              732.8
+            ],
+            "door_radii_mm": [
+              597,
+              575
+            ],
+            "note": "the straight is INCLINED (32 deg to the back), tangent to a CONCAVE arc; the arc lands level on the shallow end at 132.8 (the side panel FCT is 130 - the 2.8 is the CONTROL tolerance). B no longer shares C's radius (600 vs 620)."
           },
           "outline_mm": [
             [
-              0,
-              0
+              0.0,
+              0.0
             ],
             [
-              600,
-              0
+              600.0,
+              0.0
             ],
             [
-              600,
-              130
+              600.0,
+              132.8
             ],
             [
-              585,
-              130
+              598.0,
+              132.8
             ],
             [
-              570,
-              131
+              590.44,
+              132.88
             ],
             [
-              555,
-              132
+              580.87,
+              133.1
             ],
             [
-              541,
-              133
+              571.32,
+              133.49
             ],
             [
-              526,
-              134
+              561.77,
+              134.02
             ],
             [
-              511,
-              136
+              552.23,
+              134.71
             ],
             [
-              497,
-              139
+              542.7,
+              135.54
             ],
             [
-              482,
-              141
+              533.18,
+              136.53
             ],
             [
-              467,
-              144
+              523.69,
+              137.67
             ],
             [
-              453,
-              148
+              514.21,
+              138.96
             ],
             [
-              439,
-              151
+              504.75,
+              140.41
             ],
             [
-              424,
-              155
+              495.32,
+              142.0
             ],
             [
-              410,
-              160
+              485.92,
+              143.75
             ],
             [
-              396,
-              165
+              476.54,
+              145.64
             ],
             [
-              382,
-              170
+              467.2,
+              147.68
             ],
             [
-              368,
-              175
+              457.89,
+              149.87
             ],
             [
-              354,
-              181
+              448.61,
+              152.21
             ],
             [
-              341,
-              187
+              439.38,
+              154.7
             ],
             [
-              327,
-              193
+              430.18,
+              157.33
             ],
             [
-              314,
-              200
+              421.03,
+              160.11
             ],
             [
-              301,
-              207
+              411.93,
+              163.04
             ],
             [
-              288,
-              214
+              402.87,
+              166.11
             ],
             [
-              275,
-              222
+              393.86,
+              169.32
             ],
             [
-              263,
-              230
+              384.9,
+              172.68
             ],
             [
-              0,
-              400
+              376.0,
+              176.18
+            ],
+            [
+              367.16,
+              179.82
+            ],
+            [
+              358.37,
+              183.6
+            ],
+            [
+              349.65,
+              187.53
+            ],
+            [
+              340.99,
+              191.59
+            ],
+            [
+              332.39,
+              195.78
+            ],
+            [
+              323.87,
+              200.12
+            ],
+            [
+              315.41,
+              204.59
+            ],
+            [
+              307.02,
+              209.19
+            ],
+            [
+              298.72,
+              213.93
+            ],
+            [
+              290.48,
+              218.8
+            ],
+            [
+              284.03,
+              222.74
+            ],
+            [
+              282.33,
+              223.8
+            ],
+            [
+              0.0,
+              400.0
             ]
           ],
-          "frame": "x along the straight back from the left end as the brochure draws it, y from the back toward the front; mirror for the other hand (all modules are rh/lh, brochure PDF p.6)",
-          "trust": "MEASURED FROM AN ILLUSTRATION - not a printed dimension. About +/-10 mm; enough for a preliminary presentation model, not for an order or a worktop template.",
-          "hausdorff_to_brochure_outline_mm": 22,
-          "source": "sources/factory/folder-kitchen-planning-2026_iten-_1.pdf PDF p.6 (Tangram modularity, plan view) - VECTOR paths, not a picture",
-          "method": "Printed dimensions (printed p.58) fix the widths and end depths; the curve radius is MEASURED from the brochure's vector plan on PDF p.6 by fitting circles to its Bezier curves, at a scale confirmed on every module with a printed size (0,855 pt per cm, within ~1 %). The resulting carcass outline was checked against the brochure outline: they differ by the 22 mm front plus drawing artifacts (Hausdorff distance given per module). The outline is the CARCASS; the 22 mm front stands outside it.",
-          "measured_on": "2026-09-26",
+          "frame": "x along the straight back from the left end, y from the back toward the front; the CARCASS line. Mirror x -> w - x for the other hand. Metron's hand of this frame: DX (B is drawn here as Metron draws DX; A, C, D, E as Metron SX).",
+          "metron_hand_as_drawn": "DX",
+          "trust": "CONTROL - Metron 2X Cesar graphics on JULIAIAPTOP (BDM cesar.inc 2026-11-02, GEMO 9.01.36.01), read 2026-12-17: door radii from the ACIS SAT to 0.01 mm, carcass = door inner face - 3 mm, which equals the code's Raggio exactly on A, C and E. About +/-3 mm where the two disagree (D: bottom code 724.14 vs door-3 721.3; B: shallow end 132.8 by the arc vs 130 nominal). NOT a factory DWG: enough for drawings and estimates, codes stay PRELIMINARY until Elda confirms (Andriy 2026-12-17).",
+          "source": "Metron, ~/Downloads/tangram_geometry_2026-12-17 (Drive: UCON Jobs/BID - 150 Vista Del Sol/05_Metron/tangram_geometry, zip MD5 361bed24f3655ccb7bfaf80107057f59): json/BK060B.json, raw/sat/Modulo_B_*.SAT, raw/bdm/cesar.inc + forme.inc; claude/report-2026-12-17-tangram-geometry-metron.md",
+          "method": "Door radii read from the SAT cylinders (inner / outer face); carcass = inner face - 3 (the 3 mm gap, exact against Raggio on A, C, E); centres moved from the door frame to the carcass frame as for A and C. Outline sampled with a chord sag <= 0.02 mm and a point 2 mm in from each end, rounded to 0.01 mm.",
+          "measured_on": "2026-12-17",
           "ends": [
             {
               "at": "x_0",
               "depth_mm": 400,
-              "front_slope_deg": 32.9,
-              "door_corner_depth_mm": 429.8,
+              "front_slope_deg": 32.0,
+              "door_corner_depth_mm": 429.5,
               "mates": [
                 "E, its 400 end, mirrored - the ends meet in a ridge"
               ],
@@ -378,17 +706,88 @@
             },
             {
               "at": "x_w",
-              "depth_mm": 130,
+              "depth_mm": 132.8,
               "front_slope_deg": 0.0,
-              "door_corner_depth_mm": 155.0,
+              "door_corner_depth_mm": 157.8,
               "mates": [
                 "P (spice rack)",
                 "B, mirrored"
               ],
-              "mates_source": "brochure PDF p.5 (B | P) and PG printed p.117 (B + spice rack)"
+              "mates_source": "brochure PDF p.5 (B | P) and PG printed p.117 (B + spice rack)",
+              "mates_note": "2026-12-17: by the Metron arc the door corner is 157.8 against P's 155 - a 2.8 mm step, inside the CONTROL +/-3 (the side panel FCT is 130). Still the printed joint; ask Elda before treating the step as real."
             }
           ],
-          "ends_note": "THE JOINTS, 2026-09-27. At each end of the plan: its depth, the angle the front meets the side at, and where the door's outer corner lands (carcass 3 + 22 door). A joint is clean when both sides put that corner in the same place - within 2 mm - which carcasses aligned front to front give wherever the depths match and the fronts are parallel to the back. The two 40 ends (B and E) meet the side at ~30 degrees: their door corner stands ~4-5 mm proud of a straight door, and no Maxima depth is 40 - they are made to meet EACH OTHER, which the brochure and PG examples show. Depth, slope and corner are computed from the plan above; 'mates' is what the printed examples put there, cited per end."
+          "ends_note": "THE JOINTS, recomputed 2026-12-17 from the Metron plan above - analytically: the depth, the angle of the front to the back line at the end, and where the door's outer face (carcass 3 + 22) meets the side plane. A back end (depth 0) keeps corner 0 by convention. A joint is clean when both sides put the door corner within 2 mm and the carcasses meet at the same depth. 'mates' is what the printed examples put there.",
+          "superseded_2026_09_26": {
+            "kind": "line_then_concave_arc",
+            "params": {
+              "left_end_depth_mm": 400,
+              "right_end_depth_mm": 130,
+              "radius_mm": 620,
+              "radius_measured_cm": [
+                63.4,
+                63.5
+              ],
+              "note": "a straight run from the deep end, tangent to a CONCAVE arc that lands flat on the shallow end - the same radius as C, which is why B nests against C"
+            },
+            "trust": "ILLUSTRATION - brochure vector plan (folder-kitchen-planning-2026 PDF p.6), about +/-10 mm",
+            "replaced_because": "Metron graphics, CONTROL"
+          }
+        },
+        "geometry_trust": "CONTROL",
+        "code_status": "PRELIMINARY",
+        "groove": {
+          "from_end": "x_w",
+          "count": 47,
+          "spacing_mm": [
+            12.5,
+            15.39,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            12.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            12.0,
+            17.0,
+            12.5
+          ],
+          "source": "raw/sat/Modulo_B_Groove_DX_REV01.SAT (Metron) - groove centres, chord along the door's outer face"
         }
       },
       "tangram_module_c": {
@@ -418,137 +817,433 @@
           "Tangram Groove door"
         ],
         "buildable": false,
-        "not_buildable_reason": "CURVED, and THE ENGINE DOES NOT DRAW CURVES YET: its builder makes boxes, and a box at this footprint would be a wrong shape that looks settled. The plan now exists - plan_geometry, measured from the brochure vector plan (trust stated there) - and tools/tangram_place.rb draws it as a planning volume. Factory confirmation of the curve (a Cesar SKP or Elda) is still owed before an order.",
+        "not_buildable_reason": "CURVED: the engine's box builder makes boxes, and a box at this footprint would be a wrong shape that looks settled. tools/tangram_place.rb draws plan_geometry - CONTROL, from Metron graphics 2026-12-17, about +/-3 mm. Codes PRELIMINARY until Elda / Cesar confirms the order.",
         "notes": "Footprint 62 x 62. Two C modules make the half-round end of a 124-deep island (brochure kitchen planning 2026, PDF 5).",
         "wall_hung": false,
         "wall_hung_note": "SWEPT 2026-09-26 on the renders of printed p.58-61: no 'Hung version' glyph beside any Tangram position. A curved unit stands on its own curved plinth article (ZOCCT0x), so false is also the only reading that fits the page.",
         "plan_geometry": {
           "kind": "quarter_circle",
           "params": {
-            "radius_mm": 620,
+            "radius_mm": 620.0,
+            "centre_mm": [
+              620.0,
+              0.0
+            ],
             "centre": "back-right corner",
-            "radius_measured_cm": [
-              61.5,
-              63.9
+            "door_radii_mm": [
+              623.0,
+              645.0
             ]
           },
           "outline_mm": [
             [
-              620,
-              0
+              620.0,
+              0.0
             ],
             [
-              620,
-              620
+              620.0,
+              620.0
             ],
             [
-              579,
-              619
+              618.0,
+              620.0
             ],
             [
-              539,
-              615
+              610.06,
+              619.92
             ],
             [
-              499,
-              608
+              600.13,
+              619.68
             ],
             [
-              460,
-              599
+              590.2,
+              619.28
             ],
             [
-              421,
-              587
+              580.28,
+              618.73
             ],
             [
-              383,
-              573
+              570.36,
+              618.01
             ],
             [
-              346,
-              556
+              560.47,
+              617.14
             ],
             [
-              310,
-              537
+              550.58,
+              616.1
             ],
             [
-              276,
-              516
+              540.72,
+              614.91
             ],
             [
-              243,
-              492
+              530.87,
+              613.56
             ],
             [
-              211,
-              466
+              521.05,
+              612.05
             ],
             [
-              182,
-              438
+              511.25,
+              610.39
             ],
             [
-              154,
-              409
+              501.48,
+              608.57
             ],
             [
-              128,
-              377
+              491.74,
+              606.59
             ],
             [
-              104,
-              344
+              482.04,
+              604.46
             ],
             [
-              83,
-              310
+              472.37,
+              602.17
             ],
             [
-              64,
-              274
+              462.73,
+              599.72
             ],
             [
-              47,
-              237
+              453.14,
+              597.13
             ],
             [
-              33,
-              199
+              443.59,
+              594.37
             ],
             [
-              21,
-              160
+              434.09,
+              591.47
             ],
             [
-              12,
-              121
+              424.63,
+              588.41
             ],
             [
-              5,
-              81
+              415.23,
+              585.21
             ],
             [
-              1,
-              41
+              405.87,
+              581.85
             ],
             [
-              0,
-              0
+              396.58,
+              578.34
+            ],
+            [
+              387.33,
+              574.69
+            ],
+            [
+              378.15,
+              570.89
+            ],
+            [
+              369.03,
+              566.94
+            ],
+            [
+              359.98,
+              562.84
+            ],
+            [
+              350.99,
+              558.6
+            ],
+            [
+              342.07,
+              554.22
+            ],
+            [
+              333.23,
+              549.69
+            ],
+            [
+              324.45,
+              545.02
+            ],
+            [
+              315.76,
+              540.22
+            ],
+            [
+              307.14,
+              535.27
+            ],
+            [
+              298.6,
+              530.19
+            ],
+            [
+              290.14,
+              524.97
+            ],
+            [
+              281.77,
+              519.61
+            ],
+            [
+              273.48,
+              514.13
+            ],
+            [
+              265.29,
+              508.51
+            ],
+            [
+              257.18,
+              502.76
+            ],
+            [
+              249.17,
+              496.88
+            ],
+            [
+              241.26,
+              490.87
+            ],
+            [
+              233.44,
+              484.74
+            ],
+            [
+              225.72,
+              478.48
+            ],
+            [
+              218.1,
+              472.1
+            ],
+            [
+              210.58,
+              465.59
+            ],
+            [
+              203.17,
+              458.97
+            ],
+            [
+              195.87,
+              452.23
+            ],
+            [
+              188.68,
+              445.38
+            ],
+            [
+              181.59,
+              438.41
+            ],
+            [
+              174.62,
+              431.32
+            ],
+            [
+              167.77,
+              424.13
+            ],
+            [
+              161.03,
+              416.83
+            ],
+            [
+              154.41,
+              409.42
+            ],
+            [
+              147.9,
+              401.9
+            ],
+            [
+              141.52,
+              394.28
+            ],
+            [
+              135.26,
+              386.56
+            ],
+            [
+              129.13,
+              378.74
+            ],
+            [
+              123.12,
+              370.83
+            ],
+            [
+              117.24,
+              362.82
+            ],
+            [
+              111.49,
+              354.71
+            ],
+            [
+              105.87,
+              346.52
+            ],
+            [
+              100.39,
+              338.23
+            ],
+            [
+              95.03,
+              329.86
+            ],
+            [
+              89.81,
+              321.4
+            ],
+            [
+              84.73,
+              312.86
+            ],
+            [
+              79.78,
+              304.24
+            ],
+            [
+              74.98,
+              295.55
+            ],
+            [
+              70.31,
+              286.77
+            ],
+            [
+              65.78,
+              277.93
+            ],
+            [
+              61.4,
+              269.01
+            ],
+            [
+              57.16,
+              260.02
+            ],
+            [
+              53.06,
+              250.97
+            ],
+            [
+              49.11,
+              241.85
+            ],
+            [
+              45.31,
+              232.67
+            ],
+            [
+              41.66,
+              223.42
+            ],
+            [
+              38.15,
+              214.13
+            ],
+            [
+              34.79,
+              204.77
+            ],
+            [
+              31.59,
+              195.37
+            ],
+            [
+              28.53,
+              185.91
+            ],
+            [
+              25.63,
+              176.41
+            ],
+            [
+              22.87,
+              166.86
+            ],
+            [
+              20.28,
+              157.27
+            ],
+            [
+              17.83,
+              147.63
+            ],
+            [
+              15.54,
+              137.96
+            ],
+            [
+              13.41,
+              128.26
+            ],
+            [
+              11.43,
+              118.52
+            ],
+            [
+              9.61,
+              108.75
+            ],
+            [
+              7.95,
+              98.95
+            ],
+            [
+              6.44,
+              89.13
+            ],
+            [
+              5.09,
+              79.28
+            ],
+            [
+              3.9,
+              69.42
+            ],
+            [
+              2.86,
+              59.53
+            ],
+            [
+              1.99,
+              49.64
+            ],
+            [
+              1.27,
+              39.72
+            ],
+            [
+              0.72,
+              29.8
+            ],
+            [
+              0.0,
+              0.0
             ]
           ],
-          "frame": "x along the straight back from the left end as the brochure draws it, y from the back toward the front; mirror for the other hand (all modules are rh/lh, brochure PDF p.6)",
-          "trust": "MEASURED FROM AN ILLUSTRATION - not a printed dimension. About +/-10 mm; enough for a preliminary presentation model, not for an order or a worktop template.",
-          "hausdorff_to_brochure_outline_mm": 25,
-          "source": "sources/factory/folder-kitchen-planning-2026_iten-_1.pdf PDF p.6 (Tangram modularity, plan view) - VECTOR paths, not a picture",
-          "method": "Printed dimensions (printed p.58) fix the widths and end depths; the curve radius is MEASURED from the brochure's vector plan on PDF p.6 by fitting circles to its Bezier curves, at a scale confirmed on every module with a printed size (0,855 pt per cm, within ~1 %). The resulting carcass outline was checked against the brochure outline: they differ by the 22 mm front plus drawing artifacts (Hausdorff distance given per module). The outline is the CARCASS; the 22 mm front stands outside it.",
-          "measured_on": "2026-09-26",
+          "frame": "x along the straight back from the left end, y from the back toward the front; the CARCASS line. Mirror x -> w - x for the other hand. Metron's hand of this frame: SX.",
+          "metron_hand_as_drawn": "SX",
+          "trust": "CONTROL - Metron 2X Cesar graphics on JULIAIAPTOP (BDM cesar.inc 2026-11-02, GEMO 9.01.36.01), read 2026-12-17: door radii from the ACIS SAT to 0.01 mm, carcass = door inner face - 3 mm, which equals the code's Raggio exactly on A, C and E. About +/-3 mm where the two disagree (D: bottom code 724.14 vs door-3 721.3; B: shallow end 132.8 by the arc vs 130 nominal). NOT a factory DWG: enough for drawings and estimates, codes stay PRELIMINARY until Elda confirms (Andriy 2026-12-17).",
+          "source": "Metron, ~/Downloads/tangram_geometry_2026-12-17 (Drive: UCON Jobs/BID - 150 Vista Del Sol/05_Metron/tangram_geometry, zip MD5 361bed24f3655ccb7bfaf80107057f59): json/BL060C.json, raw/sat/Modulo_C_*.SAT, raw/bdm/cesar.inc + forme.inc; claude/report-2026-12-17-tangram-geometry-metron.md",
+          "method": "Door radii read from the SAT cylinders (inner / outer face); carcass = inner face - 3 (the 3 mm gap, exact against Raggio on A, C, E); centres moved from the door frame to the carcass frame as for A and C. Outline sampled with a chord sag <= 0.02 mm and a point 2 mm in from each end, rounded to 0.01 mm.",
+          "measured_on": "2026-12-17",
           "ends": [
             {
               "at": "x_0",
               "depth_mm": 0,
-              "front_slope_deg": 88.6,
+              "front_slope_deg": 90.0,
               "door_corner_depth_mm": 0.0,
               "mates": [
                 "back: against the wall, or back to back with another C"
@@ -557,8 +1252,8 @@
             },
             {
               "at": "x_w",
-              "depth_mm": 620,
-              "front_slope_deg": 1.4,
+              "depth_mm": 620.0,
+              "front_slope_deg": 0.0,
               "door_corner_depth_mm": 645.0,
               "mates": [
                 "Maxima d.62"
@@ -566,7 +1261,153 @@
               "mates_source": "PG printed p.116: wall arrangement C + 3x Maxima D.62 + C"
             }
           ],
-          "ends_note": "THE JOINTS, 2026-09-27. At each end of the plan: its depth, the angle the front meets the side at, and where the door's outer corner lands (carcass 3 + 22 door). A joint is clean when both sides put that corner in the same place - within 2 mm - which carcasses aligned front to front give wherever the depths match and the fronts are parallel to the back. The two 40 ends (B and E) meet the side at ~30 degrees: their door corner stands ~4-5 mm proud of a straight door, and no Maxima depth is 40 - they are made to meet EACH OTHER, which the brochure and PG examples show. Depth, slope and corner are computed from the plan above; 'mates' is what the printed examples put there, cited per end."
+          "ends_note": "THE JOINTS, recomputed 2026-12-17 from the Metron plan above - analytically: the depth, the angle of the front to the back line at the end, and where the door's outer face (carcass 3 + 22) meets the side plane. A back end (depth 0) keeps corner 0 by convention. A joint is clean when both sides put the door corner within 2 mm and the carcasses meet at the same depth. 'mates' is what the printed examples put there.",
+          "superseded_2026_09_26": {
+            "kind": "quarter_circle",
+            "params": {
+              "radius_mm": 620,
+              "centre": "back-right corner",
+              "radius_measured_cm": [
+                61.5,
+                63.9
+              ]
+            },
+            "trust": "ILLUSTRATION - brochure vector plan (folder-kitchen-planning-2026 PDF p.6), about +/-10 mm",
+            "replaced_because": "Metron graphics, CONTROL"
+          }
+        },
+        "geometry_trust": "CONTROL",
+        "code_status": "PRELIMINARY",
+        "groove": {
+          "doors": 2,
+          "from_end": "joint",
+          "count_per_door": 37,
+          "spacing_mm": [
+            12.0,
+            17.0,
+            12.0,
+            12.0,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            12.0,
+            12.0,
+            17.0,
+            12.66,
+            12.66,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            12.0,
+            17.0,
+            12.0,
+            12.0,
+            17.0,
+            12.0,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0
+          ],
+          "source": "raw/sat/Modulo_C_Groove_SCSX_SX.SAT / SCDX_SX.SAT (Metron, 2025-06-13) - both leaves the same order, from the joint out"
+        },
+        "groove_one_door_variant": {
+          "from_end": "x_w",
+          "count": 70,
+          "spacing_mm": [
+            12.5,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            16.14,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            12.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            12.5
+          ],
+          "source": "raw/sat/Modulo_C_Groove_SX_REV01.SAT"
+        },
+        "two_doors_since": {
+          "date": "2025-06-13",
+          "front_codes": [
+            "FRN22TC1",
+            "FRN22TCSX",
+            "FRN22TCDX"
+          ],
+          "joint": "on the bisector, 45 deg - half the arc, where tools/tangram_place.rb already splits it",
+          "one_door_variant": "the older single door (Modulo_C_*_REV01; DB FRN22TC / FRN22TCL, 617 x 837 x 22) - kept as a variant, not the default",
+          "source": "Metron cesar.inc LAV='TgrNew' (mantis 0043114); FRN22TC1/TCSX/TCDX are not in the office-Mac ucon-cesar snapshot (23.10) - read on JULIAIAPTOP"
         }
       },
       "tangram_module_d": {
@@ -586,8 +1427,8 @@
         "codes": [
           {
             "code": "BK060D",
-            "width_mm": 620,
-            "depth_mm": 350
+            "width_mm": 350,
+            "depth_mm": 620
           }
         ],
         "plinth_code": "ZOCCT0D",
@@ -596,163 +1437,432 @@
           "Tangram Groove door"
         ],
         "buildable": false,
-        "not_buildable_reason": "CURVED, and THE ENGINE DOES NOT DRAW CURVES YET: its builder makes boxes, and a box at this footprint would be a wrong shape that looks settled. The plan now exists - plan_geometry, measured from the brochure vector plan (trust stated there) - and tools/tangram_place.rb draws it as a planning volume. Factory confirmation of the curve (a Cesar SKP or Elda) is still owed before an order.",
-        "notes": "Footprint 62 x 35 on printed p.58, two numbers in printed order.",
+        "not_buildable_reason": "CURVED: the engine's box builder makes boxes, and a box at this footprint would be a wrong shape that looks settled. tools/tangram_place.rb draws plan_geometry - CONTROL, from Metron graphics 2026-12-17, about +/-3 mm. Codes PRELIMINARY until Elda / Cesar confirms the order.",
+        "notes": "Footprint printed 62 x 35 on printed p.58. TURNED 2026-12-17: 350 along the back x 620 deep - Metron code (Tipo_Modulo D -> X 350, Z 620), the DB (BK060D LAR 350, PRF 620, grid MODTER - terminal modules, like A and C) and Metron's plinth picture all agree; the brochure reading (620 x 350) was the plan turned. Andriy 2026-12-17: go by Metron.",
         "wall_hung": false,
         "wall_hung_note": "SWEPT 2026-09-26 on the renders of printed p.58-61: no 'Hung version' glyph beside any Tangram position. A curved unit stands on its own curved plinth article (ZOCCT0x), so false is also the only reading that fits the page.",
         "plan_geometry": {
           "kind": "convex_arc",
           "params": {
+            "radius_mm": 721.3,
+            "radius_tolerance_mm": 3,
+            "centre_mm": [
+              721.3,
+              1.61
+            ],
+            "centre_metron_mm": [
+              721.3,
+              2.4
+            ],
             "chord_from_mm": [
               0,
               0
             ],
             "chord_to_mm": [
-              620,
-              350
+              350,
+              620
             ],
-            "radius_mm": 770,
-            "radius_measured_cm": [
-              77.0,
-              77.4
+            "radius_in_code_mm": 724.14,
+            "door_radii_mm": [
+              724.3,
+              746.3
             ]
           },
           "outline_mm": [
             [
-              620,
-              0
+              350.0,
+              0.0
             ],
             [
-              620,
-              350
+              350.0,
+              620.0
             ],
             [
-              589,
-              348
+              348.29,
+              618.97
             ],
             [
-              559,
-              345
+              340.92,
+              614.46
             ],
             [
-              528,
-              341
+              331.92,
+              608.78
             ],
             [
-              498,
-              336
+              323.01,
+              602.98
             ],
             [
-              467,
-              330
+              314.19,
+              597.04
             ],
             [
-              438,
-              322
+              305.45,
+              590.97
             ],
             [
-              408,
-              313
+              296.81,
+              584.77
             ],
             [
-              379,
-              303
+              288.25,
+              578.45
             ],
             [
-              350,
-              291
+              279.79,
+              572.0
             ],
             [
-              322,
-              279
+              271.43,
+              565.43
             ],
             [
-              294,
-              266
+              263.16,
+              558.73
             ],
             [
-              267,
-              251
+              255.0,
+              551.92
             ],
             [
-              241,
-              235
+              246.93,
+              544.98
             ],
             [
-              215,
-              219
+              238.97,
+              537.93
             ],
             [
-              189,
-              201
+              231.12,
+              530.75
             ],
             [
-              165,
-              182
+              223.37,
+              523.47
             ],
             [
-              141,
-              162
+              215.73,
+              516.07
             ],
             [
-              118,
-              142
+              208.19,
+              508.56
             ],
             [
-              96,
-              120
+              200.77,
+              500.94
             ],
             [
-              75,
-              98
+              193.47,
+              493.21
             ],
             [
-              55,
-              74
+              186.28,
+              485.37
             ],
             [
-              36,
-              50
+              179.2,
+              477.43
             ],
             [
-              17,
-              26
+              172.24,
+              469.38
             ],
             [
-              0,
-              0
+              165.4,
+              461.23
+            ],
+            [
+              158.69,
+              452.99
+            ],
+            [
+              152.09,
+              444.64
+            ],
+            [
+              145.62,
+              436.2
+            ],
+            [
+              139.27,
+              427.66
+            ],
+            [
+              133.05,
+              419.03
+            ],
+            [
+              126.96,
+              410.31
+            ],
+            [
+              121.0,
+              401.5
+            ],
+            [
+              115.17,
+              392.61
+            ],
+            [
+              109.47,
+              383.63
+            ],
+            [
+              103.9,
+              374.56
+            ],
+            [
+              98.47,
+              365.42
+            ],
+            [
+              93.17,
+              356.19
+            ],
+            [
+              88.01,
+              346.89
+            ],
+            [
+              82.99,
+              337.52
+            ],
+            [
+              78.11,
+              328.07
+            ],
+            [
+              73.36,
+              318.55
+            ],
+            [
+              68.76,
+              308.96
+            ],
+            [
+              64.3,
+              299.3
+            ],
+            [
+              59.98,
+              289.58
+            ],
+            [
+              55.8,
+              279.8
+            ],
+            [
+              51.77,
+              269.95
+            ],
+            [
+              47.89,
+              260.05
+            ],
+            [
+              44.15,
+              250.09
+            ],
+            [
+              40.56,
+              240.08
+            ],
+            [
+              37.12,
+              230.01
+            ],
+            [
+              33.82,
+              219.9
+            ],
+            [
+              30.68,
+              209.74
+            ],
+            [
+              27.69,
+              199.53
+            ],
+            [
+              24.84,
+              189.28
+            ],
+            [
+              22.15,
+              178.99
+            ],
+            [
+              19.61,
+              168.66
+            ],
+            [
+              17.22,
+              158.3
+            ],
+            [
+              14.99,
+              147.9
+            ],
+            [
+              12.91,
+              137.47
+            ],
+            [
+              10.98,
+              127.0
+            ],
+            [
+              9.21,
+              116.52
+            ],
+            [
+              7.59,
+              106.0
+            ],
+            [
+              6.13,
+              95.47
+            ],
+            [
+              4.83,
+              84.91
+            ],
+            [
+              3.68,
+              74.34
+            ],
+            [
+              2.68,
+              63.75
+            ],
+            [
+              1.84,
+              53.14
+            ],
+            [
+              1.16,
+              42.53
+            ],
+            [
+              0.64,
+              31.9
+            ],
+            [
+              0.0,
+              0.0
             ]
           ],
-          "frame": "x along the straight back from the left end as the brochure draws it, y from the back toward the front; mirror for the other hand (all modules are rh/lh, brochure PDF p.6)",
-          "trust": "MEASURED FROM AN ILLUSTRATION - not a printed dimension. About +/-10 mm; enough for a preliminary presentation model, not for an order or a worktop template.",
-          "hausdorff_to_brochure_outline_mm": 16,
-          "source": "sources/factory/folder-kitchen-planning-2026_iten-_1.pdf PDF p.6 (Tangram modularity, plan view) - VECTOR paths, not a picture",
-          "method": "Printed dimensions (printed p.58) fix the widths and end depths; the curve radius is MEASURED from the brochure's vector plan on PDF p.6 by fitting circles to its Bezier curves, at a scale confirmed on every module with a printed size (0,855 pt per cm, within ~1 %). The resulting carcass outline was checked against the brochure outline: they differ by the 22 mm front plus drawing artifacts (Hausdorff distance given per module). The outline is the CARCASS; the 22 mm front stands outside it.",
-          "measured_on": "2026-09-26",
+          "frame": "x along the straight back from the left end, y from the back toward the front; the CARCASS line. Mirror x -> w - x for the other hand. Metron's hand of this frame: SX.",
+          "metron_hand_as_drawn": "SX",
+          "trust": "CONTROL - Metron 2X Cesar graphics on JULIAIAPTOP (BDM cesar.inc 2026-11-02, GEMO 9.01.36.01), read 2026-12-17: door radii from the ACIS SAT to 0.01 mm, carcass = door inner face - 3 mm, which equals the code's Raggio exactly on A, C and E. About +/-3 mm where the two disagree (D: bottom code 724.14 vs door-3 721.3; B: shallow end 132.8 by the arc vs 130 nominal). NOT a factory DWG: enough for drawings and estimates, codes stay PRELIMINARY until Elda confirms (Andriy 2026-12-17).",
+          "source": "Metron, ~/Downloads/tangram_geometry_2026-12-17 (Drive: UCON Jobs/BID - 150 Vista Del Sol/05_Metron/tangram_geometry, zip MD5 361bed24f3655ccb7bfaf80107057f59): json/BK060D.json, raw/sat/Modulo_D_*.SAT, raw/bdm/cesar.inc + forme.inc; claude/report-2026-12-17-tangram-geometry-metron.md",
+          "method": "Door radii read from the SAT cylinders (inner / outer face); carcass = inner face - 3 (the 3 mm gap, exact against Raggio on A, C, E); centres moved from the door frame to the carcass frame as for A and C. Outline sampled with a chord sag <= 0.02 mm and a point 2 mm in from each end, rounded to 0.01 mm.",
+          "measured_on": "2026-12-17",
           "ends": [
             {
               "at": "x_0",
               "depth_mm": 0,
-              "front_slope_deg": 56.8,
+              "front_slope_deg": 89.9,
               "door_corner_depth_mm": 0.0,
               "mates": [
                 "back: against the wall, or back to back"
               ],
-              "mates_source": "brochure PDF p.5"
+              "mates_source": "Metron cesar.inc: D is a terminal module (ScoccaT_BaseTerminaleTangram, grid MODTER) like A and C"
             },
             {
               "at": "x_w",
-              "depth_mm": 350,
-              "front_slope_deg": 3.7,
-              "door_corner_depth_mm": 375.1,
-              "mates": [
-                "Maxima d.35",
-                "A, its 350 end"
-              ],
-              "mates_source": "by depth: 35 at the end, front parallel to the back - no printed example names D beside M"
+              "depth_mm": 620,
+              "front_slope_deg": 31.0,
+              "door_corner_depth_mm": 649.2,
+              "mates": [],
+              "mates_source": "NOT PRINTED. The front meets this end at ~31 deg and the door corner lands 4.8 mm proud of a d.62 door: no clean straight neighbour. Ask Elda what D stands beside."
             }
           ],
-          "ends_note": "THE JOINTS, 2026-09-27. At each end of the plan: its depth, the angle the front meets the side at, and where the door's outer corner lands (carcass 3 + 22 door). A joint is clean when both sides put that corner in the same place - within 2 mm - which carcasses aligned front to front give wherever the depths match and the fronts are parallel to the back. The two 40 ends (B and E) meet the side at ~30 degrees: their door corner stands ~4-5 mm proud of a straight door, and no Maxima depth is 40 - they are made to meet EACH OTHER, which the brochure and PG examples show. Depth, slope and corner are computed from the plan above; 'mates' is what the printed examples put there, cited per end."
+          "ends_note": "THE JOINTS, recomputed 2026-12-17 from the Metron plan above - analytically: the depth, the angle of the front to the back line at the end, and where the door's outer face (carcass 3 + 22) meets the side plane. A back end (depth 0) keeps corner 0 by convention. A joint is clean when both sides put the door corner within 2 mm and the carcasses meet at the same depth. 'mates' is what the printed examples put there.",
+          "superseded_2026_09_26": {
+            "kind": "convex_arc",
+            "params": {
+              "chord_from_mm": [
+                0,
+                0
+              ],
+              "chord_to_mm": [
+                620,
+                350
+              ],
+              "radius_mm": 770,
+              "radius_measured_cm": [
+                77.0,
+                77.4
+              ]
+            },
+            "trust": "ILLUSTRATION - brochure vector plan (folder-kitchen-planning-2026 PDF p.6), about +/-10 mm",
+            "replaced_because": "Metron graphics, CONTROL"
+          }
+        },
+        "geometry_trust": "CONTROL",
+        "code_status": "PRELIMINARY",
+        "groove": {
+          "from_end": "x_0",
+          "count": 54,
+          "spacing_mm": [
+            14.92,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            12.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            15.0
+          ],
+          "source": "raw/sat/Modulo_D_Groove_SX_REV01.SAT (Metron) - groove centres, chord along the door's outer face"
         }
       },
       "tangram_module_e": {
@@ -782,7 +1892,7 @@
           "Tangram Groove door"
         ],
         "buildable": false,
-        "not_buildable_reason": "CURVED, and THE ENGINE DOES NOT DRAW CURVES YET: its builder makes boxes, and a box at this footprint would be a wrong shape that looks settled. The plan now exists - plan_geometry, measured from the brochure vector plan (trust stated there) - and tools/tangram_place.rb draws it as a planning volume. Factory confirmation of the curve (a Cesar SKP or Elda) is still owed before an order.",
+        "not_buildable_reason": "CURVED: the engine's box builder makes boxes, and a box at this footprint would be a wrong shape that looks settled. tools/tangram_place.rb draws plan_geometry - CONTROL, from Metron graphics 2026-12-17, about +/-3 mm. Codes PRELIMINARY until Elda / Cesar confirms the order.",
         "notes": "Printed p.58 dimensions the top 60 and 40, and prints 57 at the foot - read 2026-09-26 as the depth of the deep end (see plan_geometry). BL like C, with ONE door: the letter does not count doors.",
         "wall_hung": false,
         "wall_hung_note": "SWEPT 2026-09-26 on the renders of printed p.58-61: no 'Hung version' glyph beside any Tangram position. A curved unit stands on its own curved plinth article (ZOCCT0x), so false is also the only reading that fits the page.",
@@ -791,135 +1901,235 @@
           "params": {
             "left_end_depth_mm": 400,
             "right_end_depth_mm": 570,
-            "radius_mm": 1200,
-            "radius_measured_cm": [
-              119.7,
-              124.7
+            "radius_mm": 1138.0,
+            "centre_mm": [
+              598.35,
+              -568.0
             ],
-            "note": "570 is the '57' printed at the foot of the p.58 drawing: E runs 40 deep at one end and 57 at the other. Read off the brochure plan, consistent with the print - an interpretation, still to confirm with Elda."
+            "centre_metron_mm": [
+              598.3,
+              -568.0
+            ],
+            "door_radii_mm": [
+              1141,
+              1163
+            ],
+            "note": "the centre sits almost on x = 600: at the 570 end the arc runs parallel to the back, so E meets a straight d.57 without a kink"
           },
           "outline_mm": [
             [
-              0,
-              0
+              0.0,
+              0.0
             ],
             [
-              600,
-              0
+              600.0,
+              0.0
             ],
             [
-              600,
-              570
+              600.0,
+              570.0
             ],
             [
-              574,
-              569
+              598.0,
+              570.0
             ],
             [
-              547,
-              568
+              586.56,
+              569.94
             ],
             [
-              521,
-              566
+              573.12,
+              569.72
             ],
             [
-              495,
-              564
+              559.69,
+              569.34
             ],
             [
-              469,
-              561
+              546.26,
+              568.81
             ],
             [
-              443,
-              558
+              532.83,
+              568.11
             ],
             [
-              417,
-              553
+              519.42,
+              567.26
             ],
             [
-              391,
-              549
+              506.02,
+              566.25
             ],
             [
-              365,
-              544
+              492.63,
+              565.08
             ],
             [
-              340,
-              538
+              479.26,
+              563.75
             ],
             [
-              314,
-              532
+              465.9,
+              562.27
             ],
             [
-              289,
-              525
+              452.56,
+              560.62
             ],
             [
-              264,
-              517
+              439.24,
+              558.82
             ],
             [
-              239,
-              509
+              425.94,
+              556.86
             ],
             [
-              214,
-              501
+              412.67,
+              554.75
             ],
             [
-              189,
-              492
+              399.42,
+              552.48
             ],
             [
-              165,
-              482
+              386.2,
+              550.05
             ],
             [
-              140,
-              472
+              373.01,
+              547.47
             ],
             [
-              116,
-              461
+              359.85,
+              544.73
             ],
             [
-              92,
-              450
+              346.73,
+              541.83
             ],
             [
-              69,
-              438
+              333.64,
+              538.78
             ],
             [
-              46,
-              426
+              320.59,
+              535.58
             ],
             [
-              23,
-              413
+              307.57,
+              532.22
             ],
             [
-              0,
-              400
+              294.6,
+              528.71
+            ],
+            [
+              281.67,
+              525.05
+            ],
+            [
+              268.78,
+              521.23
+            ],
+            [
+              255.94,
+              517.26
+            ],
+            [
+              243.15,
+              513.14
+            ],
+            [
+              230.4,
+              508.87
+            ],
+            [
+              217.71,
+              504.45
+            ],
+            [
+              205.07,
+              499.88
+            ],
+            [
+              192.49,
+              495.16
+            ],
+            [
+              179.96,
+              490.3
+            ],
+            [
+              167.49,
+              485.28
+            ],
+            [
+              155.08,
+              480.12
+            ],
+            [
+              142.73,
+              474.81
+            ],
+            [
+              130.45,
+              469.36
+            ],
+            [
+              118.23,
+              463.76
+            ],
+            [
+              106.08,
+              458.02
+            ],
+            [
+              93.99,
+              452.13
+            ],
+            [
+              81.98,
+              446.1
+            ],
+            [
+              70.04,
+              439.93
+            ],
+            [
+              58.17,
+              433.63
+            ],
+            [
+              46.38,
+              427.18
+            ],
+            [
+              34.67,
+              420.59
+            ],
+            [
+              23.03,
+              413.86
+            ],
+            [
+              0.0,
+              400.0
             ]
           ],
-          "frame": "x along the straight back from the left end as the brochure draws it, y from the back toward the front; mirror for the other hand (all modules are rh/lh, brochure PDF p.6)",
-          "trust": "MEASURED FROM AN ILLUSTRATION - not a printed dimension. About +/-10 mm; enough for a preliminary presentation model, not for an order or a worktop template.",
-          "hausdorff_to_brochure_outline_mm": 32,
-          "source": "sources/factory/folder-kitchen-planning-2026_iten-_1.pdf PDF p.6 (Tangram modularity, plan view) - VECTOR paths, not a picture",
-          "method": "Printed dimensions (printed p.58) fix the widths and end depths; the curve radius is MEASURED from the brochure's vector plan on PDF p.6 by fitting circles to its Bezier curves, at a scale confirmed on every module with a printed size (0,855 pt per cm, within ~1 %). The resulting carcass outline was checked against the brochure outline: they differ by the 22 mm front plus drawing artifacts (Hausdorff distance given per module). The outline is the CARCASS; the 22 mm front stands outside it.",
-          "measured_on": "2026-09-26",
+          "frame": "x along the straight back from the left end, y from the back toward the front; the CARCASS line. Mirror x -> w - x for the other hand. Metron's hand of this frame: SX.",
+          "metron_hand_as_drawn": "SX",
+          "trust": "CONTROL - Metron 2X Cesar graphics on JULIAIAPTOP (BDM cesar.inc 2026-11-02, GEMO 9.01.36.01), read 2026-12-17: door radii from the ACIS SAT to 0.01 mm, carcass = door inner face - 3 mm, which equals the code's Raggio exactly on A, C and E. About +/-3 mm where the two disagree (D: bottom code 724.14 vs door-3 721.3; B: shallow end 132.8 by the arc vs 130 nominal). NOT a factory DWG: enough for drawings and estimates, codes stay PRELIMINARY until Elda confirms (Andriy 2026-12-17).",
+          "source": "Metron, ~/Downloads/tangram_geometry_2026-12-17 (Drive: UCON Jobs/BID - 150 Vista Del Sol/05_Metron/tangram_geometry, zip MD5 361bed24f3655ccb7bfaf80107057f59): json/BL060E.json, raw/sat/Modulo_E_*.SAT, raw/bdm/cesar.inc + forme.inc; claude/report-2026-12-17-tangram-geometry-metron.md",
+          "method": "Door radii read from the SAT cylinders (inner / outer face); carcass = inner face - 3 (the 3 mm gap, exact against Raggio on A, C, E); centres moved from the door frame to the carcass frame as for A and C. Outline sampled with a chord sag <= 0.02 mm and a point 2 mm in from each end, rounded to 0.01 mm.",
+          "measured_on": "2026-12-17",
           "ends": [
             {
               "at": "x_0",
               "depth_mm": 400,
-              "front_slope_deg": 29.5,
-              "door_corner_depth_mm": 428.7,
+              "front_slope_deg": 31.7,
+              "door_corner_depth_mm": 429.2,
               "mates": [
                 "E, its 400 end, mirrored",
                 "B, its 400 end"
@@ -929,7 +2139,7 @@
             {
               "at": "x_w",
               "depth_mm": 570,
-              "front_slope_deg": 2.2,
+              "front_slope_deg": 0.1,
               "door_corner_depth_mm": 595.0,
               "mates": [
                 "Maxima d.57"
@@ -937,7 +2147,74 @@
               "mates_source": "PG printed p.116: island A, D, E + 6x Maxima 2.2 D.57 - a depth this registry does not hold (Elda Q29)"
             }
           ],
-          "ends_note": "THE JOINTS, 2026-09-27. At each end of the plan: its depth, the angle the front meets the side at, and where the door's outer corner lands (carcass 3 + 22 door). A joint is clean when both sides put that corner in the same place - within 2 mm - which carcasses aligned front to front give wherever the depths match and the fronts are parallel to the back. The two 40 ends (B and E) meet the side at ~30 degrees: their door corner stands ~4-5 mm proud of a straight door, and no Maxima depth is 40 - they are made to meet EACH OTHER, which the brochure and PG examples show. Depth, slope and corner are computed from the plan above; 'mates' is what the printed examples put there, cited per end."
+          "ends_note": "THE JOINTS, recomputed 2026-12-17 from the Metron plan above - analytically: the depth, the angle of the front to the back line at the end, and where the door's outer face (carcass 3 + 22) meets the side plane. A back end (depth 0) keeps corner 0 by convention. A joint is clean when both sides put the door corner within 2 mm and the carcasses meet at the same depth. 'mates' is what the printed examples put there.",
+          "superseded_2026_09_26": {
+            "kind": "straight_ends_convex_arc",
+            "params": {
+              "left_end_depth_mm": 400,
+              "right_end_depth_mm": 570,
+              "radius_mm": 1200,
+              "radius_measured_cm": [
+                119.7,
+                124.7
+              ],
+              "note": "570 is the '57' printed at the foot of the p.58 drawing: E runs 40 deep at one end and 57 at the other. Read off the brochure plan, consistent with the print - an interpretation, still to confirm with Elda."
+            },
+            "trust": "ILLUSTRATION - brochure vector plan (folder-kitchen-planning-2026 PDF p.6), about +/-10 mm",
+            "replaced_because": "Metron graphics, CONTROL"
+          }
+        },
+        "geometry_trust": "CONTROL",
+        "code_status": "PRELIMINARY",
+        "groove": {
+          "from_end": "x_w",
+          "count": 44,
+          "spacing_mm": [
+            15.0,
+            12.0,
+            17.01,
+            17.02,
+            12.02,
+            17.04,
+            17.06,
+            12.06,
+            17.11,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            12.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            12.0,
+            17.0,
+            17.0,
+            12.0,
+            17.0,
+            12.0,
+            12.0,
+            12.0,
+            17.0,
+            14.83
+          ],
+          "source": "raw/sat/Modulo_E_Groove_SX_REV01.SAT (Metron) - groove centres, chord along the door's outer face"
         }
       },
       "tangram_spice_rack": {
@@ -1024,6 +2301,46 @@
           "ends_note": "THE JOINTS, 2026-09-27. At each end of the plan: its depth, the angle the front meets the side at, and where the door's outer corner lands (carcass 3 + 22 door). A joint is clean when both sides put that corner in the same place - within 2 mm - which carcasses aligned front to front give wherever the depths match and the fronts are parallel to the back. The two 40 ends (B and E) meet the side at ~30 degrees: their door corner stands ~4-5 mm proud of a straight door, and no Maxima depth is 40 - they are made to meet EACH OTHER, which the brochure and PG examples show. Depth, slope and corner are computed from the plan above; 'mates' is what the printed examples put there, cited per end."
         }
       }
+    },
+    "front_height_mm": 837,
+    "front_height_source": "Metron 2026-12-17: SAT door bbox y = 837 (Modulo_A_*), DB FRN22T* ds_aggiuntiva 'H.837'; the door is the carcass 840 less 3",
+    "tangram_plinth": {
+      "thickness_mm": 12,
+      "front_setback_from_carcass_front_mm": 56,
+      "back_setback_mm": 68,
+      "heights_mm": [
+        60,
+        100
+      ],
+      "heights_note": "60 = ZOCCT0x / ZOCCT0x_NG (H.6, the family default); 100 = ZOCCT1T (H.10) - a module-T article in the DB; whether A-E take H.10 is NOT confirmed (Elda)",
+      "curved": "concentric with the carcass front: R - 56 on a convex front, R + 56 on B's concave one. DERIVED, not measured: Metron's plinth pictures (Zoc_Tangram_C/D/E.bmp) draw 56 and 12 and a concentric plinth, but their radius labels are unreadable at 120 px - except B, which prints R643.14 = its bottom-panel Raggio 587.14 + 56, against 600 + 56 = 656 from the door. 13 mm on B, open.",
+      "source": "Metron globali_azienda.inc: Spe_Zoc 12, Rie_Zoc_F 68 ('56mm tra fronte zoccolo...'); DB ZOCCT0T 'H.6', ZOCCT1T 'H.10'; claude/report-2026-12-17-tangram-geometry-metron.md",
+      "replaces": "the engine's straight-run plinth (core/10_standards.rb PLINTH_T_MM 18, PLINTH_SETBACK_MM 45), which tools/tangram_place.rb used to copy"
+    },
+    "groove_profile": {
+      "kind": "geometry, not a texture",
+      "channel": {
+        "shape": "half-round, vertical",
+        "radius_mm": 4,
+        "width_mm": 8,
+        "depth_mm": 4
+      },
+      "rhythm": "NOT a uniform 12 mm. Centre to centre the grooves step 12 or 17 mm in a fixed irregular order, with a groove centred on each door edge (a half channel); the end steps run 12.5-15. Read 2026-12-17 from the SAT groove cylinders - the Metron report's '12 mm pitch' was the short step only. Per door: unit_types -> <unit> -> groove (from_end, count, spacing_mm).",
+      "source": "raw/sat/Modulo_<A-E>_Groove_*.SAT (Metron); groove_seq.py in ~/dev/_claude/tangram_2026-12-17"
+    },
+    "l_grip_factory": {
+      "code": "GOLATNG",
+      "description": "GOLA PER TANGRAM (price group GOL012)",
+      "rule": {
+        "carcass_height_change_mm": -30,
+        "door": "unchanged (837)",
+        "top_panel": "PannelloGola H60 along the Tangram outline, on the carcass",
+        "worktop_change_mm": 30
+      },
+      "buildable": false,
+      "drawing_rule_kept": "Andriy 2026-12-17: the factory rule is RECORDED here; the drawing keeps his 2026-09-27 convention (door - 30, carcass full height, no panel) until a separate decision. Nothing builds this rule yet.",
+      "agrees_with": "Project Guidelines printed p.112-115 (GOLATNG, 6 cm panel, carcass 81, door 84)",
+      "source": "Metron globali_azienda.inc RidH_BaseTangram_gola 30, dimy_pannTangram_gola 60, DY_TopTangram_gola 30; cesar.inc 'Claudio 14/09/2026 mantis 0047262'; not in the office-Mac ucon-cesar snapshot"
     }
   }
 }

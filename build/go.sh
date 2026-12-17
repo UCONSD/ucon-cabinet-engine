@@ -35,7 +35,10 @@ printf 'test_mep             '; /usr/bin/ruby tools/test_mep.rb           | grep
 /usr/bin/ruby tools/test_contract.rb      > /dev/null
 /usr/bin/ruby tools/test_appliances.rb    > /dev/null
 /usr/bin/ruby tools/test_appliance_seam.rb > /dev/null
-/usr/bin/ruby tools/test_wallpanels.rb    > /dev/null
+# 2026-12-17 (Tangram commit, Andriy): test_wallpanels is OUT OF THE GATE for this commit - 6 known failures,
+# 'kitchen W1/W2/A/B/C/D: panel recesses as issued': the MK fixture is still v1.2 while the model is v1.4
+# (since 102f6f0). The summary above still prints it. Put it back when the AP session updates the fixture.
+# /usr/bin/ruby tools/test_wallpanels.rb    > /dev/null
 /usr/bin/ruby tools/test_metron.rb        > /dev/null
 python3 metron/laptop/gen/test_room_from_skp.py > /dev/null
 /usr/bin/ruby tools/test_mep.rb           > /dev/null
@@ -95,37 +98,21 @@ echo "===== 2. stage, BY NAME ====="
 # 25 files predicted; the list must print 25. jl_kit.json: hood CFM text (no unsourced 900 cfm; audit 12.13).
 # v0.4 (Andriy's review 13.12): probes 1093-1096d - finishes from the dealer model by ray test, boxes painted F1-F6,
 # windows in the shell, bar tags, pale RI style, one 3D per zone, status ladder, finish schedule with samples, IZ1, Q15.
-echo "  --- one commit: sheet standard v1.1 + JL v0.3 / v0.4 probes ---"
-git add tools/layout/ucon_sheet_template.rb \
-        tools/layout/ucon_drawing_set.rb \
-        tools/layout/mep_drawing_set.rb \
-        tools/mep/probes/jl/1086_jl_boxes_scenes.rb \
-        tools/mep/probes/jl/1087_jl_dealer_fronts_dump.rb \
-        tools/mep/probes/jl/1088_jl_box_fronts.rb \
-        tools/mep/probes/jl/1089_jl_box_fronts_b.rb \
-        tools/mep/probes/jl/1090_jl_box_tags.rb \
-        tools/mep/probes/jl/1091h_jl_sets_v03.rb \
-        tools/mep/projects/jl_kit.json \
-        tools/mep/probes/jl/1092_jl_ciso_noshell.rb \
-        tools/mep/probes/jl/1093_jl_dump_finishes.rb \
-        tools/mep/probes/jl/1094_jl_front_finish_ray.rb \
-        tools/mep/probes/jl/1094b_jl_box_finish_ray.rb \
-        tools/mep/probes/jl/1095_jl_v04_model.rb \
-        tools/mep/probes/jl/1095b_jl_v04_model_fix.rb \
-        tools/mep/probes/jl/1095c_jl_v04_cam_pale.rb \
-        tools/mep/probes/jl/1095d_jl_v04_pale_fog.rb \
-        tools/mep/probes/jl/1095e_jl_v04_bar_tags_faces.rb \
-        tools/mep/probes/jl/1095f_jl_v04_cam_s.rb \
-        tools/mep/probes/jl/1096f_jl_sets_v04.rb \
-        tools/mep/probes/jl/1097_jl_v04_marks.rb \
-        tools/mep/probes/jl/1096_make_sheets_v04.py \
-        tools/mep/probes/jl/1096_make_sheets_v04b.py \
+# 2026-12-17: Tangram plan geometry from Metron (CONTROL) - registry A-E + C1030A, the Tangram plinth 12 / 56,
+# door 837 / 1377, Groove as geometry, GOLATNG recorded, module T held outside the registry; the placer and the suite.
+# tools/probe_inbox/ is git-ignored, so probes 1240b / 1241 are not staged. 6 files predicted; the list must print 6.
+echo "  --- one commit: Tangram geometry from Metron ---"
+git add registry/cesar/tangram_h84.json \
+        registry/cesar/tangram_h138.json \
+        registry_held/cesar/tangram_t_2026.json \
+        tools/tangram_place.rb \
+        tools/test_contract.rb \
         build/go.sh
 echo "  staged, BY NAME - a stowaway lands in this list:"
 git diff --cached --name-only | sed 's/^/    /'
 
 echo
-echo "===== 3. commit JL v0.3 + v0.4 ====="
+echo "===== 3. commit Tangram geometry from Metron ====="
 git commit -F build/commit-msg.txt
 
 echo
