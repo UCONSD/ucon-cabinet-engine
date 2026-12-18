@@ -856,6 +856,116 @@ module UCON
       leaves
     end
 
+    # ---- MODULE T 2026 (2026-12-17) -----------------------------------------
+    # The 300 wide terminal module of Tangram 2026: one front corner rounded,
+    # the rounded door wrapping it, a FIXED door on the rest of that side.
+    # HELD - not in the printed catalog, 0 points (registry_held/cesar/
+    # tangram_t_2026.json). Drawn for presentation, priced only through Elda.
+    # Numbers from Metron cesar.inc (Ass_BasPenCol_TeminaleCurva,
+    # PosaAntaFissa_BasPenCol_TeminaleCurva, R_TerminaleCurvo) and the
+    # FrontaleTerminaleCurvo SAT doors; read 2026-12-17.
+    #
+    # Frame AS DRAWN = Metron SX: the rounded corner on the LEFT seen from the
+    # front. x along the back from the left, y from the back to the front.
+    # DX (rounded corner on the right) is the mirror.
+    T_HELD_FILE = File.expand_path('../registry_held/cesar/tangram_t_2026.json', __dir__)
+    T_W        = 300.0
+    T_DOOR_R   = 180.0   # door face radius
+    T_DOOR_W   = 298.5   # L_AntaCurva
+    T_DOOR_P   = 235.0   # P_AntaCurva: the rounded door runs this far back along the side
+    T_CARC_R   = 155.5   # R_TerminaleCurvo
+    T_SIDE_T   = 22.0    # the fixed side door; the carcass is X - 22 wide
+    T_ON_TOP_RAISE = 2.0 # SeiSovraTop: the door sits 2 mm up
+
+    def t_held
+      @t_held ||= JSON.parse(File.read(T_HELD_FILE))
+    end
+
+    def t_arc(cx, cy, r, a0, a1, seg = 24)
+      (0..seg).map { |i| a = a0 + (a1 - a0) * i / seg; [cx + r * Math.cos(a), cy + r * Math.sin(a)] }
+    end
+
+    # carcass, rounded door (inner / outer faces), fixed side door - in mm.
+    # depth: the carcass depth (the front of the door is depth + 25).
+    def t_parts(depth, mirrored)
+      d = depth.to_f
+      fy = d + front_gap + front_t            # the door face
+      cx = T_DOOR_R                           # the door's corner centre
+      cy = fy - T_DOOR_R
+      outer = [[0.0, fy - T_DOOR_P]] + t_arc(cx, cy, T_DOOR_R, Math::PI, Math::PI / 2) + [[T_DOOR_W, fy]]
+      ri = T_DOOR_R - front_t
+      inner = [[front_t, fy - T_DOOR_P]] + t_arc(cx, cy, ri, Math::PI, Math::PI / 2) + [[T_DOOR_W, fy - front_t]]
+      cr = T_CARC_R
+      ccy = d - cr
+      ccx = cx
+      carcass = [[ccx - cr, 0.0], [T_W, 0.0], [T_W, d]] + t_arc(ccx, ccy, cr, Math::PI / 2, Math::PI)
+      side = [[0.0, front_gap], [T_SIDE_T, front_gap], [T_SIDE_T, fy - T_DOOR_P - front_gap], [0.0, fy - T_DOOR_P - front_gap]]
+      parts = { carcass: carcass, outer: outer, inner: inner, side: side }
+      if mirrored
+        fx = ->(pl) { pl.map { |x, y| [T_W - x, y] } }
+        parts = { carcass: fx.(carcass).reverse, outer: fx.(outer), inner: fx.(inner), side: fx.(side).reverse }
+      end
+      parts[:carcass] = clean(parts[:carcass])
+      parts
+    end
+
+    # Place one module T. code: a T code in registry_held (C1030T, PE030T ...);
+    # height_mm: the carcass height drawn (a custom height is a modification -
+    # recorded, not checked); on_worktop: SeiSovraTop (door +2).
+    # mount_bottom_mm goes to the Contract (wall_hung). Returns the instance at
+    # the origin - the caller moves it.
+    def place_t(code, mirrored, height_mm:, mount_bottom_mm:, on_worktop: false, groove: true, model: Sketchup.active_model)
+      held = t_held
+      c = held['codes'].find { |k| k['code'] == code } or raise ArgumentError, "#{code}: not a module T code"
+      depth = c['depth_mm'].to_f
+      h = height_mm.to_f
+      model.start_operation("Tangram T #{code}", true)
+      defn = model.definitions.add("Tangram T #{code}")
+      ents = defn.entities
+      p = t_parts(depth, mirrored)
+      m_front = material(model, 'UCON_Front_White', [245, 245, 245])
+      prism(ents, 'CARCASS', p[:carcass], 0, h, material(model, 'UCON_Carcass_Light_Gray', [220, 220, 216]))
+      z0 = on_worktop ? T_ON_TOP_RAISE : 1.5
+      fh = h - z0 - 1.5
+      face = p[:outer]
+      gr = held.dig('geometry', 'groove')
+      if groove && gr
+        face = grooved_face(p[:outer], p[:inner], gr['spacing_mm'], true)
+      end
+      band = p[:inner] + face.reverse
+      g = prism(ents, groove ? 'FRONT (Groove, rounded)' : 'FRONT (rounded)', band, z0, fh, m_front)
+      soften_grooves(g, [band.first, band.last, band[p[:inner].size - 1], band[p[:inner].size]]) if groove
+      prism(ents, 'FRONT_FIXED_SIDE', p[:side], z0, fh, m_front)
+      contract = defined?(::UCON::CabinetEngine::Contract) ? ::UCON::CabinetEngine::Contract : nil
+      if contract
+        contract.write!(defn, {
+          'schema_version' => contract::SCHEMA_VERSION, 'object_class' => 'cabinet', 'manufacturer' => 'cesar',
+          'collection' => 'Tangram', 'family' => 'Tangram module T 2026 (HELD)',
+          'unit_type' => "Tangram module T #{c['class']} - rounded door R180 + fixed side door",
+          'geometry_kind' => 'curved', 'code' => code,
+          'width_mm' => T_W.to_i, 'depth_mm' => depth.to_i, 'height_mm' => h.round,
+          'mounting' => 'wall_hung', 'mount_bottom_mm' => mount_bottom_mm.to_f.round,
+          'opening' => 'door', 'opening_method' => 'push_to_open', 'front_height_mm' => fh.round,
+          'hinge_side' => mirrored ? 'lh' : 'rh',
+          'code_status' => 'PRELIMINARY', 'status' => 'SOURCE',
+          'source_ref' => "registry_held/cesar/tangram_t_2026.json (Metron 2026-12-17); cesar.inc TerminaleCurva",
+          'notes' => "HELD - module T 2026: not in the printed catalog, 0 points, order and price only through Elda. " \
+                     "#{h.round == c['height_mm'].to_i ? '' : "Height #{h.round} vs catalog #{c['height_mm']} - modification. "}" \
+                     "#{on_worktop ? 'Stands on the worktop (SeiSovraTop, door +2). ' : ''}Drawn by tools/tangram_place.rb place_t."
+        })
+      end
+      { 'code' => code, 'hand' => mirrored ? 'DX (mirrored)' : 'SX (as drawn)', 'groove' => groove ? 'yes' : 'no',
+        'module' => 'T', 'held' => 'yes', 'height_mm' => h.round, 'on_worktop' => on_worktop ? 'yes' : 'no' }
+        .each { |k, v| defn.set_attribute(DICT, k, v) }
+      inst = model.active_entities.add_instance(defn, Geom::Transformation.new)
+      inst.layer = model.layers[TAG] || model.layers.add(TAG)
+      model.commit_operation
+      inst
+    rescue StandardError
+      model&.abort_operation
+      raise
+    end
+
     def ask
       codes = catalogue.keys
       labels = codes.map { |c| "#{c}  #{catalogue[c]['label']}" }
